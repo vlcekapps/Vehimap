@@ -113,6 +113,8 @@ Android APK se v této fázi instaluje pouze lokálně přes vývojářské nás
 
 Pro běžné používání vybírejte stabilní vydání. Nightly verze jsou určené pro odvážnější testery a mohou obsahovat rozpracované změny.
 
+Nové nightly vydáváme pouze na výslovný pokyn správce projektu, nikoli automaticky každou noc. Poslední vydaná verze zůstává ke stažení; kontrola aktualizací nabídne novější až po jejím ručním vydání.
+
 ## Rychlý Start
 
 1. Po spuštění zvolte `Vozidlo` -> `Přidat vozidlo`.

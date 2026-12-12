@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Vehimap.Tests.Unit;
 
-public sealed class DesktopReleaseWorkflowTests
+public sealed partial class DesktopReleaseWorkflowTests
 {
     [Fact]
     public void Dotnet_desktop_workflow_publishes_stable_release_channel()

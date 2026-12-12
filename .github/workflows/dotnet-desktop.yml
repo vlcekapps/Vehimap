@@ -11,15 +11,13 @@ on:
     tags:
       - "dotnet-v*"
       - "dotnet-beta-v*"
-      - "dotnet-nightly"
   pull_request:
     paths:
       - "dotnet/**"
       - ".github/workflows/dotnet-desktop.yml"
       - "src/VERSION"
       - "update/latest-dotnet-*.ini"
-  schedule:
-    - cron: "17 2 * * *"
+  # Public nightly releases require an explicit maintainer request and manual dispatch.
   workflow_dispatch:
     inputs:
       release_channel:
@@ -50,6 +48,8 @@ jobs:
       - uses: actions/checkout@v6
       - id: version
         shell: bash
+        env:
+          RELEASE_CHANNEL: ${{ inputs.release_channel }}
         run: |
           version="$(tr -d '\r\n' < src/VERSION)"
           effective_version="${version}"
@@ -58,20 +58,14 @@ jobs:
           should_release="false"
 
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            channel="${{ inputs.release_channel }}"
+            channel="${RELEASE_CHANNEL:-stable}"
             if [[ "${channel}" == "nightly" ]]; then
               prerelease="true"
               should_release="true"
             fi
           fi
 
-          if [[ "${GITHUB_EVENT_NAME}" == "schedule" ]]; then
-            channel="nightly"
-            prerelease="true"
-            should_release="true"
-          fi
-
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_TYPE}" == "tag" ]]; then
             case "${GITHUB_REF_NAME}" in
               "dotnet-v${version}")
                 channel="stable"
@@ -79,10 +73,6 @@ jobs:
                 ;;
               "dotnet-beta-v${version}")
                 channel="beta"
-                prerelease="true"
-                ;;
-              "dotnet-nightly")
-                channel="nightly"
                 prerelease="true"
                 ;;
               *)
@@ -119,7 +109,7 @@ jobs:
               ;;
           esac
 
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_TYPE}" == "tag" ]]; then
             if [[ "${GITHUB_REF_NAME}" != "${release_tag}" ]]; then
               echo "Tag ${GITHUB_REF_NAME} neodpovida ocekavanemu release tagu ${release_tag}." >&2
               exit 1
@@ -338,7 +328,10 @@ jobs:
           path: dotnet/artifacts/${{ matrix.rid }}/release/*
 
   release:
-    if: needs.metadata.outputs.should_release == 'true'
+    if: >-
+      needs.metadata.outputs.should_release == 'true' &&
+      (needs.metadata.outputs.channel != 'nightly' ||
+        (github.event_name == 'workflow_dispatch' && inputs.release_channel == 'nightly'))
     needs:
       - metadata
       - publish
@@ -385,7 +378,10 @@ jobs:
             "${prerelease_args[@]}"
 
   update-manifests:
-    if: needs.metadata.outputs.should_release == 'true'
+    if: >-
+      needs.metadata.outputs.should_release == 'true' &&
+      (needs.metadata.outputs.channel != 'nightly' ||
+        (github.event_name == 'workflow_dispatch' && inputs.release_channel == 'nightly'))
     needs:
       - metadata
       - release

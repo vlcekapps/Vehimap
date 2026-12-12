@@ -7,6 +7,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+### Změněno
+- Automatické veřejné nightly jsou od 12. prosince 2026 vypnuté. Nová nightly vznikne pouze na výslovný pokyn správce ručním spuštěním workflow s kanálem `nightly`; noční plán ani push tagu `dotnet-nightly` už vydání nespustí. Běžné CI, lokální buildy a vydávání beta/stable zůstávají beze změny. Dosavadní veřejná nightly a její aktualizační manifesty zůstávají dostupné.
+
 ### Přidáno
 - Desktopová nightly přidává samostatnou evidenci závad a jednorázových plánovaných oprav v menu Vozidlo i detailu vozidla. Modalní dialogy umí založení, úpravu, přesun termínu s dohledatelným původním datem, dokončení a stav Nelze opravit s důvodem. Audit a dashboard upozorní na blížící se či uplynulý termín; systémová oznámení se pro závady neposílají. Dokončení vytvoří jediný záznam historie nebo propojí existující, bez dvojí ceny. Všechny nové texty jsou česky i anglicky.
 - SQLite při prvním zápisu doplní tabulku oprav v transakci a před rozšířením staršího schématu vytvoří kopii databáze v `schema-backups`. Zálohy zahrnují opravy; balíčky vozidel mají verzi 2, zachovávají přesuny termínů i vazby na historii a dál načítají verzi 1. Starší aplikace nové schéma/balíčky odmítnou místo ztráty nových údajů.

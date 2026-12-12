@@ -12,6 +12,10 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+if ($Channel -eq "nightly") {
+    throw "Nightly releases require manual workflow_dispatch with release_channel=nightly, only on explicit maintainer request. Do not create or push dotnet-nightly tags."
+}
+
 $dotnetRoot = Split-Path -Parent $PSScriptRoot
 $repositoryRoot = Split-Path -Parent $dotnetRoot
 $versionPath = Join-Path $repositoryRoot "src\VERSION"
@@ -60,7 +64,6 @@ if ([string]::IsNullOrWhiteSpace($version)) {
 
 $tagName = switch ($Channel) {
     "beta" { "dotnet-beta-v$version" }
-    "nightly" { "dotnet-nightly" }
     default { "dotnet-v$version" }
 }
 

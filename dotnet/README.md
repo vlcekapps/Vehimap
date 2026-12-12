@@ -397,13 +397,30 @@ CI workflow `.github/workflows/dotnet-desktop.yml` umi:
 - pridat ke kazdemu balicku `.sha256` a `.json` metadata
 - pri pushi tagu `dotnet-v<verze>` vytvorit publikovany GitHub release
 - pri pushi tagu `dotnet-beta-v<verze>` vytvorit prerelease pro beta kanal
-- pri nocnim schedule, rucnim workflow dispatchi s kanalem `nightly` nebo tagu `dotnet-nightly` vytvorit/nahradit rolling nightly prerelease
-- pro nightly pouzit unikatni efektivni verzi `<verze-ze-src/VERSION>-nightly.<run>.<attempt>`, aby updater poznal kazdy novy nocni instalator jako skutecne novejsi build
+- pouze pri rucnim workflow dispatchi s kanalem `nightly` vytvorit/nahradit rolling nightly prerelease
+- pro nightly pouzit unikatni efektivni verzi `<verze-ze-src/VERSION>-nightly.<run>.<attempt>`, aby updater poznal kazdy vyzadany novy instalator jako skutecne novejsi build
 - po release zapsat runtime-specific desktop manifesty do `update/`
 - zapsat i prechodove `latest-dotnet-preview-<rid>.ini` aliasy pro uz vydane preview buildy
 - pred commitem vygenerovanych manifestu overit vsechny runtime manifesty pres `Test-DotnetPublishedRelease.ps1 -RuntimeIdentifier <rid> -Channel <kanal> -SkipNetwork`; stable navic hlida prechodovy preview alias
 - pred uploadem Windows release artefaktu spustit `Test-DotnetInstallerSmoke.ps1`, aby se setup EXE, `.sha256` a JSON metadata overily uz v publish jobu
 - na Windows runneru spustit Appium smoke nad publish buildem desktop release vcetne kontroly app-level menu a dostupnosti rychlych akci; CI instaluje WinAppDriver z pevneho MSI assetu se SHA-256 kontrolou misto anonymniho Appium `install-wad` GitHub API dotazu a UI testy spousti izolovanou aplikaci pres WinAppDriver s pracovnim adresarem testovaci kopie; pokud primarni attach selze, fallback dohleda okno pres Appium `Root` UI Automation session a pripoji se pres `appTopLevelWindow`
+
+### Nightly publication policy
+
+Since 2026-12-12, public nightly releases are manual-only and require an explicit
+maintainer request for each release. Do not publish a nightly as an automatic
+follow-up to implementation, tests, commits, pushes or local builds.
+Only after that request, run **Vehimap .NET Desktop** on `main` with
+`release_channel=nightly` using **Run workflow** (or `gh workflow run
+dotnet-desktop.yml --ref main -f release_channel=nightly`). There is no scheduled
+trigger; pushing `dotnet-nightly` no longer publishes a release. The rolling tag
+remains the output of the release job, not its trigger. Do not rerun historical
+scheduled release jobs to bypass this policy. Existing installers and manifests
+remain available until the next explicitly requested release.
+
+`New-DotnetDesktopReleaseTag.ps1` is for beta/stable promotion only and rejects
+`-Channel nightly`. Normal CI checks and local readiness builds do not publish
+a GitHub release or update the public manifest.
 
 Pred vytvorenim tagu lze lokalne spustit stejnou release readiness branu:
 
