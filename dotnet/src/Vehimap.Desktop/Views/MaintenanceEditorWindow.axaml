@@ -37,39 +37,43 @@
                   AutomationProperties.Name="{i18n:Loc MaintenanceEditor.FieldsName}"
                   AutomationProperties.AutomationId="MaintenanceEditorScrollViewer">
       <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-        <TextBlock FontWeight="SemiBold" Text="{i18n:Loc MaintenanceEditor.TemplateLabel}" />
+        <TextBlock x:Name="MaintenanceTemplateLabel" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceEditor.TemplateLabel}" />
         <ComboBox x:Name="MaintenanceTemplateComboBox"
                   Grid.Row="1"
                   Margin="0,6,0,0"
                   ItemsSource="{Binding MaintenanceTemplateOptions}"
                   SelectedItem="{Binding SelectedMaintenanceTemplate}"
+                  AutomationProperties.LabeledBy="{Binding #MaintenanceTemplateLabel}"
                   AutomationProperties.Name="{i18n:Loc MaintenanceEditor.TemplateName}"
                   AutomationProperties.AutomationId="MaintenanceTemplateComboBox" />
-        <TextBlock Grid.Row="2" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceEditor.TitleLabel}" />
+        <TextBlock x:Name="MaintenanceEditorTitleLabel" Grid.Row="2" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceEditor.TitleLabel}" />
         <TextBox x:Name="MaintenanceEditorTitleBox"
                  Grid.Row="3"
                  Margin="0,6,0,0"
                  Text="{Binding MaintenanceEditorTitle}"
                  PlaceholderText="{i18n:Loc MaintenanceEditor.TitleExample}"
+                 AutomationProperties.LabeledBy="{Binding #MaintenanceEditorTitleLabel}"
                  AutomationProperties.Name="{i18n:Loc MaintenanceEditor.TitleName}"
                  AutomationProperties.HelpText="{i18n:Loc MaintenanceEditor.TitleExample}"
                  AutomationProperties.AutomationId="MaintenanceEditorTitleBox"
                  AutomationProperties.IsRequiredForForm="True" />
         <Grid Grid.Row="4" Margin="0,14,0,0" ColumnDefinitions="*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{Binding MaintenanceEditorIntervalDistanceLabel}" />
+            <TextBlock x:Name="MaintenanceEditorIntervalDistanceLabel" FontWeight="SemiBold" Text="{Binding MaintenanceEditorIntervalDistanceLabel}" />
             <TextBox x:Name="MaintenanceEditorIntervalDistanceBox"
                      Text="{Binding MaintenanceEditorIntervalDistance}"
                      PlaceholderText="{i18n:Loc MaintenanceEditor.IntervalDistanceExample}"
+                     AutomationProperties.LabeledBy="{Binding #MaintenanceEditorIntervalDistanceLabel}"
                      AutomationProperties.Name="{Binding MaintenanceEditorIntervalDistanceName}"
                      AutomationProperties.HelpText="{Binding MaintenanceEditorIntervalDistanceHelp}"
                      AutomationProperties.AutomationId="MaintenanceEditorIntervalDistanceBox" />
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc MaintenanceEditor.IntervalMonthsLabel}" />
+            <TextBlock x:Name="MaintenanceEditorIntervalMonthsLabel" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceEditor.IntervalMonthsLabel}" />
             <TextBox x:Name="MaintenanceEditorIntervalMonthsBox"
                      Text="{Binding MaintenanceEditorIntervalMonths}"
                      PlaceholderText="{i18n:Loc MaintenanceEditor.IntervalMonthsExample}"
+                     AutomationProperties.LabeledBy="{Binding #MaintenanceEditorIntervalMonthsLabel}"
                      AutomationProperties.Name="{i18n:Loc MaintenanceEditor.IntervalMonthsName}"
                      AutomationProperties.HelpText="{i18n:Loc MaintenanceEditor.IntervalMonthsExample}"
                      AutomationProperties.AutomationId="MaintenanceEditorIntervalMonthsBox" />
@@ -77,19 +81,21 @@
         </Grid>
         <Grid Grid.Row="5" Margin="0,14,0,0" ColumnDefinitions="*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc MaintenanceEditor.LastServiceDateLabel}" />
+            <TextBlock x:Name="MaintenanceEditorLastServiceDateLabel" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceEditor.LastServiceDateLabel}" />
             <TextBox x:Name="MaintenanceEditorLastServiceDateBox"
                      Text="{Binding MaintenanceEditorLastServiceDate}"
                      PlaceholderText="{Binding MaintenanceEditorLastServiceDateExample}"
+                     AutomationProperties.LabeledBy="{Binding #MaintenanceEditorLastServiceDateLabel}"
                      AutomationProperties.Name="{i18n:Loc MaintenanceEditor.LastServiceDateName}"
                      AutomationProperties.HelpText="{Binding MaintenanceEditorLastServiceDateExample}"
                      AutomationProperties.AutomationId="MaintenanceEditorLastServiceDateBox" />
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{Binding MaintenanceEditorLastServiceOdometerLabel}" />
+            <TextBlock x:Name="MaintenanceEditorLastServiceOdometerLabel" FontWeight="SemiBold" Text="{Binding MaintenanceEditorLastServiceOdometerLabel}" />
             <TextBox x:Name="MaintenanceEditorLastServiceOdometerBox"
                      Text="{Binding MaintenanceEditorLastServiceOdometer}"
                      PlaceholderText="{i18n:Loc MaintenanceEditor.LastServiceOdometerExample}"
+                     AutomationProperties.LabeledBy="{Binding #MaintenanceEditorLastServiceOdometerLabel}"
                      AutomationProperties.Name="{Binding MaintenanceEditorLastServiceOdometerName}"
                      AutomationProperties.HelpText="{Binding MaintenanceEditorLastServiceOdometerHelp}"
                      AutomationProperties.AutomationId="MaintenanceEditorLastServiceOdometerBox" />
@@ -101,7 +107,7 @@
                   Content="{i18n:Loc MaintenanceEditor.IsActive}"
                   AutomationProperties.Name="{i18n:Loc MaintenanceEditor.IsActiveName}"
                   AutomationProperties.AutomationId="MaintenanceEditorIsActiveCheckBox" />
-        <TextBlock Grid.Row="7" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceEditor.NoteLabel}" />
+        <TextBlock x:Name="MaintenanceEditorNoteLabel" Grid.Row="7" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceEditor.NoteLabel}" />
         <TextBox Grid.Row="8"
                  Margin="0,6,0,0"
                  Height="120"
@@ -109,6 +115,7 @@
                  TextWrapping="Wrap"
                  VerticalContentAlignment="Top"
                  Text="{Binding MaintenanceEditorNote}"
+                 AutomationProperties.LabeledBy="{Binding #MaintenanceEditorNoteLabel}"
                  AutomationProperties.Name="{i18n:Loc MaintenanceEditor.NoteName}"
                  AutomationProperties.AutomationId="MaintenanceEditorNoteBox" />
       </Grid>

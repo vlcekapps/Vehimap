@@ -13,38 +13,48 @@
                   AutomationProperties.Name="{i18n:Loc Repairs.Fields}" AutomationProperties.AutomationId="RepairEditorScrollViewer">
       <StackPanel Spacing="8">
         <StackPanel Spacing="6" IsVisible="{Binding IsDefinition}">
-          <TextBlock Text="{i18n:Loc Repairs.TitleLabel}" />
-          <TextBox x:Name="RepairTitleBox" Text="{Binding RepairTitle}" AutomationProperties.Name="{i18n:Loc Repairs.TitleLabel}" AutomationProperties.AutomationId="RepairTitleBox" AutomationProperties.IsRequiredForForm="True" />
-          <TextBlock Text="{i18n:Loc Repairs.Description}" />
-          <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="75" AutomationProperties.Name="{i18n:Loc Repairs.Description}" AutomationProperties.AutomationId="RepairDescriptionBox" />
-          <TextBlock Text="{i18n:Loc Repairs.ReportedDate}" />
+          <TextBlock x:Name="RepairTitleLabel" Text="{i18n:Loc Repairs.TitleLabel}" />
+          <TextBox x:Name="RepairTitleBox" Text="{Binding RepairTitle}" AutomationProperties.LabeledBy="{Binding #RepairTitleLabel}"
+                   AutomationProperties.Name="{i18n:Loc Repairs.TitleLabel}" AutomationProperties.AutomationId="RepairTitleBox" AutomationProperties.IsRequiredForForm="True" />
+          <TextBlock x:Name="RepairDescriptionLabel" Text="{i18n:Loc Repairs.Description}" />
+          <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="75" AutomationProperties.LabeledBy="{Binding #RepairDescriptionLabel}"
+                   AutomationProperties.Name="{i18n:Loc Repairs.Description}" AutomationProperties.AutomationId="RepairDescriptionBox" />
+          <TextBlock x:Name="RepairReportedDateLabel" Text="{i18n:Loc Repairs.ReportedDate}" />
           <TextBox x:Name="RepairReportedDateBox" Text="{Binding ReportedDate}" PlaceholderText="{Binding DateExample}" AutomationProperties.HelpText="{Binding DateExample}"
+                   AutomationProperties.LabeledBy="{Binding #RepairReportedDateLabel}"
                    AutomationProperties.Name="{i18n:Loc Repairs.ReportedDate}" AutomationProperties.AutomationId="RepairReportedDateBox" AutomationProperties.IsRequiredForForm="True" />
-          <TextBlock Text="{i18n:Loc Repairs.ReminderDays}" />
-          <TextBox x:Name="RepairReminderDaysBox" Text="{Binding ReminderDays}" AutomationProperties.Name="{i18n:Loc Repairs.ReminderDays}" AutomationProperties.AutomationId="RepairReminderDaysBox" AutomationProperties.IsRequiredForForm="True" />
+          <TextBlock x:Name="RepairReminderDaysLabel" Text="{i18n:Loc Repairs.ReminderDays}" />
+          <TextBox x:Name="RepairReminderDaysBox" Text="{Binding ReminderDays}" AutomationProperties.LabeledBy="{Binding #RepairReminderDaysLabel}"
+                   AutomationProperties.Name="{i18n:Loc Repairs.ReminderDays}" AutomationProperties.AutomationId="RepairReminderDaysBox" AutomationProperties.IsRequiredForForm="True" />
         </StackPanel>
         <StackPanel Spacing="6" IsVisible="{Binding HasPlannedDate}">
-          <TextBlock Text="{i18n:Loc Repairs.PlannedDate}" />
+          <TextBlock x:Name="RepairPlannedDateLabel" Text="{i18n:Loc Repairs.PlannedDate}" />
           <TextBox x:Name="RepairPlannedDateBox" Text="{Binding PlannedDate}" PlaceholderText="{Binding DateExample}" AutomationProperties.HelpText="{Binding DateExample}"
+                   AutomationProperties.LabeledBy="{Binding #RepairPlannedDateLabel}"
                    AutomationProperties.Name="{i18n:Loc Repairs.PlannedDate}" AutomationProperties.AutomationId="RepairPlannedDateBox" AutomationProperties.IsRequiredForForm="{Binding IsReschedule}" />
         </StackPanel>
         <StackPanel Spacing="6" IsVisible="{Binding IsCompletion}">
-          <TextBlock Text="{i18n:Loc Repairs.History}" />
+          <TextBlock x:Name="RepairHistoryLabel" Text="{i18n:Loc Repairs.History}" />
           <ComboBox x:Name="RepairHistoryBox" ItemsSource="{Binding HistoryOptions}" SelectedItem="{Binding SelectedHistory}" HorizontalAlignment="Stretch"
+                    AutomationProperties.LabeledBy="{Binding #RepairHistoryLabel}"
                     AutomationProperties.Name="{i18n:Loc Repairs.History}" AutomationProperties.AutomationId="RepairHistoryBox" />
           <StackPanel Spacing="6" IsVisible="{Binding NeedsNewHistory}">
-            <TextBlock Text="{i18n:Loc Repairs.CompletedDate}" />
+            <TextBlock x:Name="RepairCompletedDateLabel" Text="{i18n:Loc Repairs.CompletedDate}" />
             <TextBox x:Name="RepairCompletedDateBox" Text="{Binding CompletedDate}" PlaceholderText="{Binding DateExample}" AutomationProperties.HelpText="{Binding DateExample}"
+                     AutomationProperties.LabeledBy="{Binding #RepairCompletedDateLabel}"
                      AutomationProperties.Name="{i18n:Loc Repairs.CompletedDate}" AutomationProperties.AutomationId="RepairCompletedDateBox" AutomationProperties.IsRequiredForForm="True" />
-            <TextBlock Text="{Binding OdometerLabel}" />
-            <TextBox x:Name="RepairOdometerBox" Text="{Binding Odometer}" AutomationProperties.Name="{Binding OdometerLabel}" AutomationProperties.AutomationId="RepairOdometerBox" />
-            <TextBlock Text="{i18n:Loc Repairs.Cost}" />
-            <TextBox x:Name="RepairCostBox" Text="{Binding Cost}" AutomationProperties.Name="{i18n:Loc Repairs.Cost}" AutomationProperties.AutomationId="RepairCostBox" />
+            <TextBlock x:Name="RepairOdometerLabel" Text="{Binding OdometerLabel}" />
+            <TextBox x:Name="RepairOdometerBox" Text="{Binding Odometer}" AutomationProperties.LabeledBy="{Binding #RepairOdometerLabel}"
+                     AutomationProperties.Name="{Binding OdometerLabel}" AutomationProperties.AutomationId="RepairOdometerBox" />
+            <TextBlock x:Name="RepairCostLabel" Text="{i18n:Loc Repairs.Cost}" />
+            <TextBox x:Name="RepairCostBox" Text="{Binding Cost}" AutomationProperties.LabeledBy="{Binding #RepairCostLabel}"
+                     AutomationProperties.Name="{i18n:Loc Repairs.Cost}" AutomationProperties.AutomationId="RepairCostBox" />
           </StackPanel>
         </StackPanel>
         <StackPanel Spacing="6" IsVisible="{Binding HasReason}">
-          <TextBlock Text="{Binding ReasonLabel}" />
+          <TextBlock x:Name="RepairReasonLabel" Text="{Binding ReasonLabel}" />
           <TextBox x:Name="RepairReasonBox" Text="{Binding Reason}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="85"
+                   AutomationProperties.LabeledBy="{Binding #RepairReasonLabel}"
                    AutomationProperties.Name="{Binding ReasonLabel}" AutomationProperties.AutomationId="RepairReasonBox" AutomationProperties.IsRequiredForForm="{Binding RequiresReason}" />
         </StackPanel>
       </StackPanel>

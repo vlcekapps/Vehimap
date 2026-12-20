@@ -58,6 +58,31 @@ The [12.2.2 TextBox peer](https://github.com/AvaloniaUI/Avalonia/blob/12.2.2/src
 still implements IValueProvider, not UIA TextPattern. Keep the temporary text
 navigation fallback. Neither general UIA selection fixes nor LabeledBy replace it.
 
+Desktop workaround review for 12.2.2:
+
+- The vehicle, history, fuel, record, reminder, maintenance and repair editors
+  now pair each TextBox and ComboBox with its visible TextBlock via
+  [LabeledBy](https://github.com/AvaloniaUI/Avalonia/pull/22671). Keep explicit
+  localized names, especially when they include context beyond the short label.
+  Check for missing or duplicate speech in NVDA and Narrator, including fields
+  whose labels change with the selected units. Label controls are not tab stops.
+- Track [TextBox issue #9770](https://github.com/AvaloniaUI/Avalonia/issues/9770)
+  and [proposed fix #22923](https://github.com/AvaloniaUI/Avalonia/pull/22923).
+  Retest caret and selection speech without the fallback once a released build
+  implements it, before removing the live region.
+- The [12.2.2 ComboBox](https://github.com/AvaloniaUI/Avalonia/blob/12.2.2/src/Avalonia.Controls/ComboBox.cs)
+  can change a closed selection with plain arrows rather than opening it. Keep
+  the open-on-arrow behavior. UIA scrolling support is not keyboard focus
+  restoration, and MenuItem automation does not cover the Windows tray NativeMenu.
+  Keep the current list, Alt/F10, dialog and tray focus paths under regression tests.
+
+Local Windows verification (`2.0.0-nightly.local.20261220102339`): UIA reported
+the expected Name, LabeledBy and control type for the vehicle name, category
+and make/model. Appium passed startup, keyboard F10 return and plain-arrow
+category expansion. The pointer-origin F10 scenario timed out once while
+acquiring row focus **before** F10 and passed on retry with a longer launch
+wait. Watch for recurrence; this is not evidence of NVDA speech output.
+
 Windows x64 check with .NET SDK 10.0.405, isolated Appium 3.9.1, Windows driver
 6.3.1 and WinAppDriver 1.2.1: initial VehicleListBox focus, F10 from the list,
 and keyboard opening of the category ComboBox passed. The separate pointer/F10

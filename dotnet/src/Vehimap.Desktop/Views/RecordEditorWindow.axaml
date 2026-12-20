@@ -39,19 +39,21 @@
       <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
         <Grid ColumnDefinitions="1.1*,1.4*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.TypeLabel}" />
+            <TextBlock x:Name="RecordEditorTypeLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.TypeLabel}" />
             <ComboBox x:Name="RecordEditorTypeBox"
                       ItemsSource="{Binding RecordTypeOptions}"
                       SelectedItem="{Binding SelectedRecordTypeOption}"
+                      AutomationProperties.LabeledBy="{Binding #RecordEditorTypeLabel}"
                       AutomationProperties.Name="{i18n:Loc RecordEditor.TypeName}"
                       AutomationProperties.AutomationId="RecordEditorTypeBox"
                       AutomationProperties.IsRequiredForForm="True" />
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.TitleLabel}" />
+            <TextBlock x:Name="RecordEditorTitleLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.TitleLabel}" />
             <TextBox x:Name="RecordEditorTitleBox"
                      Text="{Binding RecordEditorTitle}"
                      PlaceholderText="{i18n:Loc RecordEditor.TitleExample}"
+                     AutomationProperties.LabeledBy="{Binding #RecordEditorTitleLabel}"
                      AutomationProperties.Name="{i18n:Loc RecordEditor.TitleName}"
                      AutomationProperties.HelpText="{i18n:Loc RecordEditor.TitleExample}"
                      AutomationProperties.AutomationId="RecordEditorTitleBox"
@@ -60,48 +62,54 @@
         </Grid>
         <Grid Grid.Row="1" Margin="0,14,0,0" ColumnDefinitions="1.2*,*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.ProviderLabel}" />
+            <TextBlock x:Name="RecordEditorProviderLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.ProviderLabel}" />
             <TextBox Text="{Binding RecordEditorProvider}"
+                     AutomationProperties.LabeledBy="{Binding #RecordEditorProviderLabel}"
                      AutomationProperties.Name="{i18n:Loc RecordEditor.ProviderName}"
                      AutomationProperties.AutomationId="RecordEditorProviderBox" />
           </StackPanel>
           <StackPanel Grid.Column="1" Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.ValidFromLabel}" />
+            <TextBlock x:Name="RecordEditorValidFromLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.ValidFromLabel}" />
             <TextBox x:Name="RecordEditorValidFromBox"
                      Text="{Binding RecordEditorValidFrom}"
+                     AutomationProperties.LabeledBy="{Binding #RecordEditorValidFromLabel}"
                      AutomationProperties.Name="{i18n:Loc RecordEditor.ValidFromName}"
                      AutomationProperties.AutomationId="RecordEditorValidFromBox" />
           </StackPanel>
           <StackPanel Grid.Column="2" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.ValidToLabel}" />
+            <TextBlock x:Name="RecordEditorValidToLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.ValidToLabel}" />
             <TextBox x:Name="RecordEditorValidToBox"
                      Text="{Binding RecordEditorValidTo}"
+                     AutomationProperties.LabeledBy="{Binding #RecordEditorValidToLabel}"
                      AutomationProperties.Name="{i18n:Loc RecordEditor.ValidToName}"
                      AutomationProperties.AutomationId="RecordEditorValidToBox" />
           </StackPanel>
         </Grid>
         <Grid Grid.Row="2" Margin="0,14,0,0" ColumnDefinitions="180,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.PriceLabel}" />
+            <TextBlock x:Name="RecordEditorPriceLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.PriceLabel}" />
             <TextBox x:Name="RecordEditorPriceBox"
                      Text="{Binding RecordEditorPrice}"
+                     AutomationProperties.LabeledBy="{Binding #RecordEditorPriceLabel}"
                      AutomationProperties.Name="{i18n:Loc RecordEditor.PriceName}"
                      AutomationProperties.AutomationId="RecordEditorPriceBox" />
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.AttachmentModeLabel}" />
+            <TextBlock x:Name="RecordAttachmentModeLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.AttachmentModeLabel}" />
             <ComboBox ItemsSource="{Binding RecordAttachmentModes}"
                       SelectedItem="{Binding SelectedRecordEditorAttachmentMode}"
+                      AutomationProperties.LabeledBy="{Binding #RecordAttachmentModeLabel}"
                       AutomationProperties.Name="{i18n:Loc RecordEditor.AttachmentModeName}"
                       AutomationProperties.AutomationId="RecordAttachmentModeComboBox" />
           </StackPanel>
         </Grid>
-        <TextBlock Grid.Row="3" Margin="0,14,0,0" FontWeight="SemiBold" Text="{Binding RecordEditorPathInputLabel}" />
+        <TextBlock x:Name="RecordEditorPathInputLabel" Grid.Row="3" Margin="0,14,0,0" FontWeight="SemiBold" Text="{Binding RecordEditorPathInputLabel}" />
         <Grid Grid.Row="4" Margin="0,6,0,0" ColumnDefinitions="*,150">
           <TextBox x:Name="RecordEditorPathInputBox"
                    IsReadOnly="{Binding IsRecordEditorManaged}"
                    Text="{Binding RecordEditorPathInput}"
                    PlaceholderText="{Binding RecordEditorPathInputHelp}"
+                   AutomationProperties.LabeledBy="{Binding #RecordEditorPathInputLabel}"
                    AutomationProperties.Name="{Binding RecordEditorPathInputLabel}"
                    AutomationProperties.HelpText="{Binding RecordEditorPathInputHelp}"
                    AutomationProperties.AutomationId="RecordEditorPathInputBox" />
@@ -140,12 +148,13 @@
                    AutomationProperties.AutomationId="RecordEditorAvailabilityText"
                    AutomationProperties.LiveSetting="Polite" />
         <StackPanel Grid.Row="11" Margin="0,14,0,0" Spacing="6">
-          <TextBlock FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.NoteLabel}" />
+          <TextBlock x:Name="RecordEditorNoteLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.NoteLabel}" />
           <TextBox Height="100"
                    AcceptsReturn="True"
                    TextWrapping="Wrap"
                    VerticalContentAlignment="Top"
                    Text="{Binding RecordEditorNote}"
+                   AutomationProperties.LabeledBy="{Binding #RecordEditorNoteLabel}"
                    AutomationProperties.Name="{i18n:Loc RecordEditor.NoteName}"
                    AutomationProperties.AutomationId="RecordEditorNoteBox" />
         </StackPanel>

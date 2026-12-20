@@ -39,20 +39,22 @@
       <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
         <Grid ColumnDefinitions="*,180">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.DateLabel}" />
+            <TextBlock x:Name="FuelEditorDateLabel" FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.DateLabel}" />
             <TextBox x:Name="FuelEditorDateBox"
                      Text="{Binding FuelEditorDate}"
                      PlaceholderText="{Binding FuelEditorDateExample}"
+                     AutomationProperties.LabeledBy="{Binding #FuelEditorDateLabel}"
                      AutomationProperties.Name="{i18n:Loc FuelEditor.DateName}"
                      AutomationProperties.HelpText="{Binding FuelEditorDateExample}"
                      AutomationProperties.AutomationId="FuelEditorDateBox"
                      AutomationProperties.IsRequiredForForm="True" />
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.FuelTypeLabel}" />
+            <TextBlock x:Name="FuelEditorFuelTypeLabel" FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.FuelTypeLabel}" />
             <ComboBox x:Name="FuelEditorFuelTypeBox"
                       ItemsSource="{Binding FuelTypeOptions}"
                       SelectedItem="{Binding SelectedFuelTypeOption}"
+                      AutomationProperties.LabeledBy="{Binding #FuelEditorFuelTypeLabel}"
                       AutomationProperties.Name="{i18n:Loc FuelEditor.FuelTypeName}"
                       AutomationProperties.AutomationId="FuelEditorFuelTypeBox" />
           </StackPanel>
@@ -61,19 +63,21 @@
               Margin="0,14,0,0"
               ColumnDefinitions="*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.FuelDetailLabel}" />
+            <TextBlock x:Name="FuelEditorFuelDetailLabel" FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.FuelDetailLabel}" />
             <TextBox x:Name="FuelEditorFuelDetailBox"
                      Text="{Binding FuelEditorFuelDetail}"
                      PlaceholderText="{i18n:Loc FuelEditor.FuelDetailExample}"
+                     AutomationProperties.LabeledBy="{Binding #FuelEditorFuelDetailLabel}"
                      AutomationProperties.Name="{i18n:Loc FuelEditor.FuelDetailName}"
                      AutomationProperties.HelpText="{i18n:Loc FuelEditor.FuelDetailExample}"
                      AutomationProperties.AutomationId="FuelEditorFuelDetailBox" />
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.StationLabel}" />
+            <TextBlock x:Name="FuelEditorStationLabel" FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.StationLabel}" />
             <TextBox x:Name="FuelEditorStationBox"
                      Text="{Binding FuelEditorStation}"
                      PlaceholderText="{i18n:Loc FuelEditor.StationExample}"
+                     AutomationProperties.LabeledBy="{Binding #FuelEditorStationLabel}"
                      AutomationProperties.Name="{i18n:Loc FuelEditor.StationName}"
                      AutomationProperties.HelpText="{i18n:Loc FuelEditor.StationExample}"
                      AutomationProperties.AutomationId="FuelEditorStationBox" />
@@ -83,24 +87,27 @@
               Margin="0,14,0,0"
               ColumnDefinitions="*,*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{Binding FuelEditorVolumeLabel}" />
+            <TextBlock x:Name="FuelEditorVolumeLabel" FontWeight="SemiBold" Text="{Binding FuelEditorVolumeLabel}" />
             <TextBox x:Name="FuelEditorVolumeBox"
                      Text="{Binding FuelEditorVolume}"
+                     AutomationProperties.LabeledBy="{Binding #FuelEditorVolumeLabel}"
                      AutomationProperties.Name="{Binding FuelEditorVolumeName}"
                      AutomationProperties.HelpText="{Binding FuelEditorVolumeHelp}"
                      AutomationProperties.AutomationId="FuelEditorVolumeBox" />
           </StackPanel>
           <StackPanel Grid.Column="1" Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.TotalCostLabel}" />
+            <TextBlock x:Name="FuelEditorTotalCostLabel" FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.TotalCostLabel}" />
             <TextBox x:Name="FuelEditorTotalCostBox"
                      Text="{Binding FuelEditorTotalCost}"
+                     AutomationProperties.LabeledBy="{Binding #FuelEditorTotalCostLabel}"
                      AutomationProperties.Name="{i18n:Loc FuelEditor.TotalCostName}"
                      AutomationProperties.AutomationId="FuelEditorTotalCostBox" />
           </StackPanel>
           <StackPanel Grid.Column="2" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{Binding FuelEditorOdometerLabel}" />
+            <TextBlock x:Name="FuelEditorOdometerLabel" FontWeight="SemiBold" Text="{Binding FuelEditorOdometerLabel}" />
             <TextBox x:Name="FuelEditorOdometerBox"
                      Text="{Binding FuelEditorOdometer}"
+                     AutomationProperties.LabeledBy="{Binding #FuelEditorOdometerLabel}"
                      AutomationProperties.Name="{Binding FuelEditorOdometerName}"
                      AutomationProperties.HelpText="{Binding FuelEditorOdometerHelp}"
                      AutomationProperties.AutomationId="FuelEditorOdometerBox"
@@ -113,7 +120,7 @@
                   Content="{i18n:Loc FuelEditor.FullTank}"
                   AutomationProperties.Name="{i18n:Loc FuelEditor.FullTankName}"
                   AutomationProperties.AutomationId="FuelEditorFullTankCheckBox" />
-        <TextBlock Grid.Row="4" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.NoteLabel}" />
+        <TextBlock x:Name="FuelEditorNoteLabel" Grid.Row="4" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc FuelEditor.NoteLabel}" />
         <TextBox Grid.Row="5"
                  Margin="0,6,0,0"
                  Height="120"
@@ -121,6 +128,7 @@
                  TextWrapping="Wrap"
                  VerticalContentAlignment="Top"
                  Text="{Binding FuelEditorNote}"
+                 AutomationProperties.LabeledBy="{Binding #FuelEditorNoteLabel}"
                  AutomationProperties.Name="{i18n:Loc FuelEditor.NoteName}"
                  AutomationProperties.AutomationId="FuelEditorNoteBox" />
       </Grid>

@@ -41,20 +41,22 @@
       <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
         <Grid ColumnDefinitions="*,220">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Name}" />
+            <TextBlock x:Name="VehicleEditorNameLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Name}" />
             <TextBox x:Name="VehicleEditorNameBox"
                      Text="{Binding VehicleEditorName}"
                      PlaceholderText="{i18n:Loc VehicleEditor.NameHelp}"
+                     AutomationProperties.LabeledBy="{Binding #VehicleEditorNameLabel}"
                      AutomationProperties.Name="{i18n:Loc VehicleEditor.Name}"
                      AutomationProperties.HelpText="{i18n:Loc VehicleEditor.NameHelp}"
                      AutomationProperties.AutomationId="VehicleEditorNameBox"
                      AutomationProperties.IsRequiredForForm="True" />
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Category}" />
+            <TextBlock x:Name="VehicleEditorCategoryLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Category}" />
             <ComboBox x:Name="VehicleEditorCategoryBox"
                       ItemsSource="{Binding VehicleCategoryOptions}"
                       SelectedItem="{Binding SelectedVehicleCategoryOption}"
+                      AutomationProperties.LabeledBy="{Binding #VehicleEditorCategoryLabel}"
                       AutomationProperties.Name="{i18n:Loc VehicleEditor.CategoryName}"
                       AutomationProperties.AutomationId="VehicleEditorCategoryBox"
                       AutomationProperties.IsRequiredForForm="True" />
@@ -63,20 +65,22 @@
 
         <Grid Grid.Row="1" Margin="0,14,0,0" ColumnDefinitions="*,220">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.MakeModel}" />
+            <TextBlock x:Name="VehicleEditorMakeModelLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.MakeModel}" />
             <TextBox x:Name="VehicleEditorMakeModelBox"
                      Text="{Binding VehicleEditorMakeModel}"
                      PlaceholderText="{i18n:Loc VehicleEditor.MakeModelHelp}"
+                     AutomationProperties.LabeledBy="{Binding #VehicleEditorMakeModelLabel}"
                      AutomationProperties.Name="{i18n:Loc VehicleEditor.MakeModelName}"
                      AutomationProperties.HelpText="{i18n:Loc VehicleEditor.MakeModelHelp}"
                      AutomationProperties.AutomationId="VehicleEditorMakeModelBox"
                      AutomationProperties.IsRequiredForForm="True" />
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Plate}" />
+            <TextBlock x:Name="VehicleEditorPlateLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Plate}" />
             <TextBox x:Name="VehicleEditorPlateBox"
                      Text="{Binding VehicleEditorPlate}"
                      PlaceholderText="{i18n:Loc VehicleEditor.PlateHelp}"
+                     AutomationProperties.LabeledBy="{Binding #VehicleEditorPlateLabel}"
                      AutomationProperties.Name="{i18n:Loc VehicleEditor.PlateName}"
                      AutomationProperties.HelpText="{i18n:Loc VehicleEditor.PlateHelp}"
                      AutomationProperties.AutomationId="VehicleEditorPlateBox" />
@@ -85,24 +89,27 @@
 
         <Grid Grid.Row="2" Margin="0,14,0,0" ColumnDefinitions="160,160,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Year}" />
+            <TextBlock x:Name="VehicleEditorYearLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Year}" />
             <TextBox x:Name="VehicleEditorYearBox"
                      Text="{Binding VehicleEditorYear}"
+                     AutomationProperties.LabeledBy="{Binding #VehicleEditorYearLabel}"
                      AutomationProperties.Name="{i18n:Loc VehicleEditor.YearName}"
                      AutomationProperties.AutomationId="VehicleEditorYearBox" />
           </StackPanel>
           <StackPanel Grid.Column="1" Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Power}" />
+            <TextBlock x:Name="VehicleEditorPowerLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Power}" />
             <TextBox x:Name="VehicleEditorPowerBox"
                      Text="{Binding VehicleEditorPower}"
+                     AutomationProperties.LabeledBy="{Binding #VehicleEditorPowerLabel}"
                      AutomationProperties.Name="{i18n:Loc VehicleEditor.PowerName}"
                      AutomationProperties.AutomationId="VehicleEditorPowerBox" />
           </StackPanel>
           <StackPanel Grid.Column="2" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.State}" />
+            <TextBlock x:Name="VehicleEditorStateLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.State}" />
             <ComboBox x:Name="VehicleEditorStateBox"
                       ItemsSource="{Binding VehicleStateOptions}"
                       SelectedItem="{Binding SelectedVehicleStateOption}"
+                      AutomationProperties.LabeledBy="{Binding #VehicleEditorStateLabel}"
                       AutomationProperties.Name="{i18n:Loc VehicleEditor.StateName}"
                       AutomationProperties.AutomationId="VehicleEditorStateBox" />
           </StackPanel>
@@ -110,20 +117,22 @@
 
         <Grid Grid.Row="3" Margin="0,14,0,0" ColumnDefinitions="*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.LastTk}" />
+            <TextBlock x:Name="VehicleEditorLastTkLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.LastTk}" />
             <TextBox x:Name="VehicleEditorLastTkBox"
                      Text="{Binding VehicleEditorLastTk}"
                      PlaceholderText="{Binding VehicleEditorDateHelp}"
                      AutomationProperties.HelpText="{Binding VehicleEditorDateHelp}"
+                     AutomationProperties.LabeledBy="{Binding #VehicleEditorLastTkLabel}"
                      AutomationProperties.Name="{i18n:Loc VehicleEditor.LastTk}"
                      AutomationProperties.AutomationId="VehicleEditorLastTkBox" />
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.NextTk}" />
+            <TextBlock x:Name="VehicleEditorNextTkLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.NextTk}" />
             <TextBox x:Name="VehicleEditorNextTkBox"
                      Text="{Binding VehicleEditorNextTk}"
                      PlaceholderText="{Binding VehicleEditorDateHelp}"
                      AutomationProperties.HelpText="{Binding VehicleEditorDateHelp}"
+                     AutomationProperties.LabeledBy="{Binding #VehicleEditorNextTkLabel}"
                      AutomationProperties.Name="{i18n:Loc VehicleEditor.NextTk}"
                      AutomationProperties.AutomationId="VehicleEditorNextTkBox"
                      AutomationProperties.IsRequiredForForm="True" />
@@ -132,20 +141,22 @@
 
         <Grid Grid.Row="4" Margin="0,14,0,0" ColumnDefinitions="*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.GreenCardFrom}" />
+            <TextBlock x:Name="VehicleEditorGreenCardFromLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.GreenCardFrom}" />
             <TextBox x:Name="VehicleEditorGreenCardFromBox"
                      Text="{Binding VehicleEditorGreenCardFrom}"
                      PlaceholderText="{Binding VehicleEditorDateHelp}"
                      AutomationProperties.HelpText="{Binding VehicleEditorDateHelp}"
+                     AutomationProperties.LabeledBy="{Binding #VehicleEditorGreenCardFromLabel}"
                      AutomationProperties.Name="{i18n:Loc VehicleEditor.GreenCardFrom}"
                      AutomationProperties.AutomationId="VehicleEditorGreenCardFromBox" />
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.GreenCardTo}" />
+            <TextBlock x:Name="VehicleEditorGreenCardToLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.GreenCardTo}" />
             <TextBox x:Name="VehicleEditorGreenCardToBox"
                      Text="{Binding VehicleEditorGreenCardTo}"
                      PlaceholderText="{Binding VehicleEditorDateHelp}"
                      AutomationProperties.HelpText="{Binding VehicleEditorDateHelp}"
+                     AutomationProperties.LabeledBy="{Binding #VehicleEditorGreenCardToLabel}"
                      AutomationProperties.Name="{i18n:Loc VehicleEditor.GreenCardTo}"
                      AutomationProperties.AutomationId="VehicleEditorGreenCardToBox" />
           </StackPanel>
@@ -154,50 +165,55 @@
         <TextBlock Grid.Row="5" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.ServiceProfile}" />
         <Grid Grid.Row="6" Margin="0,6,0,0" ColumnDefinitions="*,*,*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Powertrain}" />
+            <TextBlock x:Name="VehicleEditorPowertrainLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Powertrain}" />
             <ComboBox x:Name="VehicleEditorPowertrainBox"
                       ItemsSource="{Binding VehiclePowertrainOptions}"
                       SelectedItem="{Binding SelectedVehiclePowertrainOption}"
+                      AutomationProperties.LabeledBy="{Binding #VehicleEditorPowertrainLabel}"
                       AutomationProperties.Name="{i18n:Loc VehicleEditor.PowertrainName}"
                       AutomationProperties.AutomationId="VehicleEditorPowertrainBox" />
           </StackPanel>
           <StackPanel Grid.Column="1" Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Climate}" />
+            <TextBlock x:Name="VehicleEditorClimateProfileLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Climate}" />
             <ComboBox x:Name="VehicleEditorClimateProfileBox"
                       ItemsSource="{Binding VehicleClimateProfileOptions}"
                       SelectedItem="{Binding SelectedVehicleClimateProfileOption}"
+                      AutomationProperties.LabeledBy="{Binding #VehicleEditorClimateProfileLabel}"
                       AutomationProperties.Name="{i18n:Loc VehicleEditor.ClimateName}"
                       AutomationProperties.AutomationId="VehicleEditorClimateProfileBox" />
           </StackPanel>
           <StackPanel Grid.Column="2" Margin="0,0,12,0" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.TimingDrive}" />
+            <TextBlock x:Name="VehicleEditorTimingDriveLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.TimingDrive}" />
             <ComboBox x:Name="VehicleEditorTimingDriveBox"
                       ItemsSource="{Binding VehicleTimingDriveOptions}"
                       SelectedItem="{Binding SelectedVehicleTimingDriveOption}"
+                      AutomationProperties.LabeledBy="{Binding #VehicleEditorTimingDriveLabel}"
                       AutomationProperties.Name="{i18n:Loc VehicleEditor.TimingDriveName}"
                       AutomationProperties.AutomationId="VehicleEditorTimingDriveBox" />
           </StackPanel>
           <StackPanel Grid.Column="3" Spacing="6">
-            <TextBlock FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Transmission}" />
+            <TextBlock x:Name="VehicleEditorTransmissionLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Transmission}" />
             <ComboBox x:Name="VehicleEditorTransmissionBox"
                       ItemsSource="{Binding VehicleTransmissionOptions}"
                       SelectedItem="{Binding SelectedVehicleTransmissionOption}"
+                      AutomationProperties.LabeledBy="{Binding #VehicleEditorTransmissionLabel}"
                       AutomationProperties.Name="{i18n:Loc VehicleEditor.TransmissionName}"
                       AutomationProperties.AutomationId="VehicleEditorTransmissionBox" />
           </StackPanel>
         </Grid>
 
-        <TextBlock Grid.Row="7" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Tags}" />
+        <TextBlock x:Name="VehicleEditorTagsLabel" Grid.Row="7" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Tags}" />
         <TextBox x:Name="VehicleEditorTagsBox"
                  Grid.Row="8"
                  Margin="0,6,0,0"
                  Text="{Binding VehicleEditorTags}"
                  PlaceholderText="{i18n:Loc VehicleEditor.TagsHelp}"
+                 AutomationProperties.LabeledBy="{Binding #VehicleEditorTagsLabel}"
                  AutomationProperties.Name="{i18n:Loc VehicleEditor.Tags}"
                  AutomationProperties.HelpText="{i18n:Loc VehicleEditor.TagsHelp}"
                  AutomationProperties.AutomationId="VehicleEditorTagsBox" />
 
-        <TextBlock Grid.Row="9" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Note}" />
+        <TextBlock x:Name="VehicleEditorNoteLabel" Grid.Row="9" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Note}" />
         <TextBox x:Name="VehicleEditorNoteBox"
                  Grid.Row="10"
                  Margin="0,6,0,0"
@@ -206,6 +222,7 @@
                  TextWrapping="Wrap"
                  VerticalContentAlignment="Top"
                  Text="{Binding VehicleEditorNote}"
+                 AutomationProperties.LabeledBy="{Binding #VehicleEditorNoteLabel}"
                  AutomationProperties.Name="{i18n:Loc VehicleEditor.NoteName}"
                  AutomationProperties.AutomationId="VehicleEditorNoteBox" />
         <TextBlock Grid.Row="11"

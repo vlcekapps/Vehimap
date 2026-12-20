@@ -14,6 +14,32 @@ namespace Vehimap.Tests.Unit;
 public sealed class DesktopAccessibilityLabelTests
 {
     [Fact]
+    public void Editor_fields_reference_their_own_visible_label_and_keep_their_accessible_name()
+    {
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var editors = ReadTopLevelDesktopWindowXamlFiles()
+            .Where(file => file.RelativePath.EndsWith("EditorWindow.axaml", StringComparison.Ordinal))
+            .ToArray();
+        Assert.NotEmpty(editors);
+        foreach (var (path, content) in editors)
+        {
+            var elements = XDocument.Parse(content).Descendants().ToList();
+            var fields = elements.Where(e => e.Name.LocalName is "TextBox" or "ComboBox").ToArray();
+            Assert.NotEmpty(fields);
+            foreach (var field in fields)
+            {
+                var id = (string?)field.Attribute("AutomationProperties.AutomationId");
+                var label = elements.TakeWhile(e => e != field).Last(e => e.Name.LocalName == "TextBlock");
+                var labelName = (string?)label.Attribute(xaml + "Name");
+                Assert.False(string.IsNullOrWhiteSpace(labelName), $"{path}: missing label for {id}");
+                Assert.False(string.IsNullOrWhiteSpace((string?)label.Attribute("Text")), $"{path}: empty label for {id}");
+                Assert.Equal($"{{Binding #{labelName}}}", (string?)field.Attribute("AutomationProperties.LabeledBy"));
+                Assert.False(string.IsNullOrWhiteSpace((string?)field.Attribute("AutomationProperties.Name")), $"{path}: missing name for {id}");
+            }
+        }
+    }
+
+    [Fact]
     public void Unplanned_repair_reuses_accessible_modal_history_editor_from_menu_and_workspace()
     {
         var menu = ReadViewFile("MainWindow.axaml");
