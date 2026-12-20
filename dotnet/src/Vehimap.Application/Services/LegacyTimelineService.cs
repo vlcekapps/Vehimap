@@ -390,10 +390,9 @@ public sealed class LegacyTimelineService : ITimelineService
             return L(localizer, "Timeline.Status.Overdue");
         }
 
-        var cutoff = today.AddDays(reminderDays);
-        if (dueDate <= cutoff)
+        var daysLeft = dueDate.DayNumber - today.DayNumber;
+        if (daysLeft <= reminderDays)
         {
-            var daysLeft = dueDate.DayNumber - today.DayNumber;
             return daysLeft < 1
                 ? L(localizer, "Timeline.Status.Today")
                 : PluralizationService.Format(localizer, culturePreferences, "Timeline.Status.DaysLeft", daysLeft, daysLeft);

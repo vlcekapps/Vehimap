@@ -1357,6 +1357,9 @@ Stav výpočtu: {8}</value></data>
   <data name="CostPeriod.PreferenceSaveFailed" xml:space="preserve"><value>Nepodařilo se uložit období nákladů</value></data>
   <data name="CostAnalysis.PeriodLabel" xml:space="preserve"><value>Od {0} do {1}</value></data>
   <data name="CostAnalysis.Status.NoCost" xml:space="preserve"><value>Bez nákladů</value></data>
+  <data name="CostAnalysis.Status.OutOfRange" xml:space="preserve"><value>Součet je mimo podporovaný číselný rozsah</value></data>
+  <data name="FuelAnalysis.Warning.OutOfRange.Title" xml:space="preserve"><value>Některé výpočty tankování nejsou dostupné</value></data>
+  <data name="FuelAnalysis.Warning.OutOfRange.Description" xml:space="preserve"><value>Zkontrolujte objemy a ceny tankování. Některé hodnoty jsou pro spolehlivý výpočet příliš velké nebo příliš malé.</value></data>
   <data name="CostAnalysis.Status.OdometerRegression" xml:space="preserve"><value>Nekonzistentní tachometr</value></data>
   <data name="CostAnalysis.Status.MissingDistanceWithCost" xml:space="preserve"><value>Chybí vzdálenost v období</value></data>
   <data name="CostAnalysis.Status.NoDistance" xml:space="preserve"><value>Bez vzdálenosti v období</value></data>

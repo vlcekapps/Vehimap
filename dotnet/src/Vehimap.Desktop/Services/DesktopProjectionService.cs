@@ -1345,10 +1345,10 @@ internal sealed class DesktopProjectionService
     private string FormatCurrentOdometer(int? value) =>
         value.HasValue ? FormatDistance(value.Value, decimalPlaces: 0) : L("Projection.Value.UnknownOdometer");
 
-    private string FormatMoney(decimal value) =>
-        _numberFormatService.FormatMoney(value, _culturePreferences, _currency);
+    private string FormatMoney(decimal? value) =>
+        value.HasValue ? _numberFormatService.FormatMoney(value.Value, _culturePreferences, _currency) : L("Cost.Value.Unavailable");
 
-    private string FormatDistance(int? value) =>
+    private string FormatDistance(long? value) =>
         value.HasValue
             ? FormatDistance((decimal)value.Value)
             : L("Cost.Value.Unavailable");
@@ -1364,15 +1364,17 @@ internal sealed class DesktopProjectionService
     private string FormatCostPerDistance(decimal value)
     {
         var normalized = _unitFormatService.Normalize(_unitPreferences);
-        var costPerDisplayedDistance = value * _unitFormatService.ConvertDistanceToKilometers(1m, normalized);
+        if (AnalysisMath.Multiply(value, _unitFormatService.ConvertDistanceToKilometers(1m, normalized)) is not decimal costPerDisplayedDistance)
+            return L("Cost.Value.Unavailable");
         return LF("Cost.Value.CostPerDistance", FormatMoney(costPerDisplayedDistance), _unitFormatService.GetDistanceUnitLabel(normalized));
     }
 
-    private string FormatSignedMoney(decimal value)
+    private string FormatSignedMoney(decimal? value)
     {
+        if (!value.HasValue) return L("Cost.Value.Unavailable");
         return value >= 0m
             ? LF("Cost.Value.SignedMoney.Positive", FormatMoney(value))
-            : LF("Cost.Value.SignedMoney.Negative", FormatMoney(Math.Abs(value)));
+            : LF("Cost.Value.SignedMoney.Negative", FormatMoney(Math.Abs(value.Value)));
     }
 
     private string FormatSignedCostPerDistance(decimal? value)
@@ -1383,7 +1385,8 @@ internal sealed class DesktopProjectionService
         }
 
         var normalized = _unitFormatService.Normalize(_unitPreferences);
-        var absoluteValue = Math.Abs(value.Value) * _unitFormatService.ConvertDistanceToKilometers(1m, normalized);
+        if (AnalysisMath.Multiply(Math.Abs(value.Value), _unitFormatService.ConvertDistanceToKilometers(1m, normalized)) is not decimal absoluteValue)
+            return L("Cost.Value.Unavailable");
         return value.Value >= 0m
             ? LF("Cost.Value.SignedCostPerDistance.Positive", FormatMoney(absoluteValue), _unitFormatService.GetDistanceUnitLabel(normalized))
             : LF("Cost.Value.SignedCostPerDistance.Negative", FormatMoney(absoluteValue), _unitFormatService.GetDistanceUnitLabel(normalized));
@@ -1443,13 +1446,15 @@ internal sealed class DesktopProjectionService
         }
 
         var normalized = _unitFormatService.Normalize(_unitPreferences);
-        var pricePerDisplayedVolume = value.Value * _unitFormatService.ConvertVolumeToLiters(1m, normalized);
+        if (AnalysisMath.Multiply(value, _unitFormatService.ConvertVolumeToLiters(1m, normalized)) is not decimal pricePerDisplayedVolume)
+            return L("FuelAnalysis.Value.PricePerVolumeUnavailable");
         return LF("FuelAnalysis.Value.PricePerVolume", FormatMoney(pricePerDisplayedVolume), _unitFormatService.GetVolumeUnitLabel(normalized));
     }
 
-    private string FormatFuelAnalysisMoney(decimal value) => FormatMoney(value);
+    private string FormatFuelAnalysisMoney(decimal? value) => FormatMoney(value);
 
-    private string FormatFuelAnalysisVolume(decimal value) => FormatVolume(value);
+    private string FormatFuelAnalysisVolume(decimal? value) =>
+        value.HasValue ? FormatVolume(value.Value) : L("Cost.Value.Unavailable");
 
     private string FormatVolume(decimal liters)
     {
@@ -1468,16 +1473,18 @@ internal sealed class DesktopProjectionService
         if (normalized.DistanceUnit == AppUnitFormatService.Miles
             && normalized.VolumeUnit is AppUnitFormatService.UsGallons or AppUnitFormatService.ImperialGallons)
         {
-            var kilometersPerDisplayedVolume = _unitFormatService.ConvertVolumeToLiters(1m, normalized) * 100m / litersPer100Km;
-            var milesPerDisplayedVolume = _unitFormatService.ConvertDistanceFromKilometers(kilometersPerDisplayedVolume, normalized);
+            var milesPer100Volumes = _unitFormatService.ConvertDistanceFromKilometers(
+                _unitFormatService.ConvertVolumeToLiters(100m, normalized), normalized);
+            if (AnalysisMath.Divide(milesPer100Volumes, litersPer100Km) is not decimal milesPerDisplayedVolume)
+                return L("FuelAnalysis.Value.ConsumptionUnavailable");
             return normalized.VolumeUnit == AppUnitFormatService.ImperialGallons
                 ? LF("FuelAnalysis.Value.ConsumptionMpgImperial", FormatDecimal(milesPerDisplayedVolume, 2))
                 : LF("FuelAnalysis.Value.ConsumptionMpg", FormatDecimal(milesPerDisplayedVolume, 2));
         }
 
-        var kilometersPer100DisplayedDistance = _unitFormatService.ConvertDistanceToKilometers(100m, normalized);
-        var litersPer100DisplayedDistance = litersPer100Km * kilometersPer100DisplayedDistance / 100m;
-        var volumePer100DisplayedDistance = _unitFormatService.ConvertVolumeFromLiters(litersPer100DisplayedDistance, normalized);
+        var factor = _unitFormatService.ConvertVolumeFromLiters(_unitFormatService.ConvertDistanceToKilometers(1m, normalized), normalized);
+        if (AnalysisMath.Multiply(litersPer100Km, factor) is not decimal volumePer100DisplayedDistance)
+            return L("FuelAnalysis.Value.ConsumptionUnavailable");
         return LF("FuelAnalysis.Value.ConsumptionPerDistance", FormatDecimal(volumePer100DisplayedDistance, 2), volumeUnit, distanceUnit);
     }
 
@@ -1535,6 +1542,7 @@ internal sealed class DesktopProjectionService
     private static readonly string[] CostStatusResourceKeys =
     [
         "CostAnalysis.Status.NoCost",
+        "CostAnalysis.Status.OutOfRange",
         "CostAnalysis.Status.OdometerRegression",
         "CostAnalysis.Status.MissingDistanceWithCost",
         "CostAnalysis.Status.NoDistance",

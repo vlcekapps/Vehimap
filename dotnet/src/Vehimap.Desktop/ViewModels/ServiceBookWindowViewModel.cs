@@ -209,8 +209,8 @@ public sealed partial class ServiceBookWindowViewModel : ObservableObject
         Record
     }
 
-    private string FormatMoney(decimal value) =>
-        _numberFormatService.FormatMoney(value, _culturePreferences, _currency);
+    private string FormatMoney(decimal? value) =>
+        value.HasValue ? _numberFormatService.FormatMoney(value.Value, _culturePreferences, _currency) : L("Cost.Value.Unavailable");
 
     private static DesktopSupportedSettingsSnapshot CreateDefaultSettingsSnapshot()
     {

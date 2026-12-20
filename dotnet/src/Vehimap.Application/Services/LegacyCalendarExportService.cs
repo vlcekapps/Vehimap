@@ -157,7 +157,9 @@ public sealed class LegacyCalendarExportService : ICalendarExportService
             lines.Add($"UID:{EscapeIcsText(item.Uid)}");
             lines.Add($"DTSTAMP:{dtStamp}");
             lines.Add($"DTSTART;VALUE=DATE:{item.Date:yyyyMMdd}");
-            lines.Add($"DTEND;VALUE=DATE:{item.Date.AddDays(1):yyyyMMdd}");
+            // A date-only event without DTEND lasts one day, including 9999-12-31.
+            if (item.Date < DateOnly.MaxValue)
+                lines.Add($"DTEND;VALUE=DATE:{item.Date.AddDays(1):yyyyMMdd}");
             lines.Add($"SUMMARY:{EscapeIcsText(item.Summary)}");
             lines.Add($"DESCRIPTION:{EscapeIcsText(item.Description)}");
             lines.Add("END:VEVENT");

@@ -58,25 +58,27 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
             .ToList();
 
         AddOdometerRegressionWarnings(parsedEntries, warnings);
-        var segments = BuildConsumptionSegments(parsedEntries, warnings);
+        var segments = BuildConsumptionSegments(parsedEntries, warnings, out var incompleteConsumption);
         AddAvailabilityWarning(entries.Count, parsedEntries, segments, warnings);
-        AddConsumptionOutlierWarnings(segments, warnings);
         AddPriceOutlierWarnings(parsedEntries, warnings);
 
-        var totalLiters = parsedEntries
-            .Where(item => item.Liters.HasValue)
-            .Sum(item => item.Liters!.Value);
-        var totalCost = parsedEntries
-            .Where(item => item.TotalCost.HasValue)
-            .Sum(item => item.TotalCost!.Value);
+        var totalLiters = AnalysisMath.Sum(parsedEntries, item => item.Liters ?? 0m);
+        var totalCost = AnalysisMath.Sum(parsedEntries, item => item.TotalCost ?? 0m);
         var averagePrice = CalculateAveragePrice(parsedEntries);
-        var totalSegmentDistance = segments.Sum(item => item.DistanceKm);
-        var totalSegmentLiters = segments.Sum(item => item.Liters);
-        decimal? averageConsumption = totalSegmentDistance > 0
-            ? totalSegmentLiters / totalSegmentDistance * 100m
-            : null;
-        var bestSegment = segments.OrderBy(item => item.ConsumptionLitersPer100Km).FirstOrDefault();
-        var worstSegment = segments.OrderByDescending(item => item.ConsumptionLitersPer100Km).FirstOrDefault();
+        var totalSegmentDistance = segments.Sum(item => (long)item.DistanceKm);
+        var totalSegmentLiters = AnalysisMath.Sum(segments, item => item.Liters);
+        var averageConsumption = incompleteConsumption ? null : Consumption(totalSegmentLiters, totalSegmentDistance);
+        if (averageConsumption is decimal average)
+            AddConsumptionOutlierWarnings(segments, average, warnings);
+        if (incompleteConsumption || totalLiters is null || totalCost is null
+            || (segments.Count > 0 && averageConsumption is null)
+            || (averagePrice is null && parsedEntries.Any(item => item.Liters.HasValue && item.TotalCost.HasValue)))
+        {
+            warnings.Add(new FuelAnalysisWarning("fuel-analysis-range", null, FuelAnalysisWarningSeverity.Warning,
+                L("FuelAnalysis.Warning.OutOfRange.Title"), L("FuelAnalysis.Warning.OutOfRange.Description")));
+        }
+        var bestSegment = incompleteConsumption ? null : segments.MinBy(item => item.ConsumptionLitersPer100Km);
+        var worstSegment = incompleteConsumption ? null : segments.MaxBy(item => item.ConsumptionLitersPer100Km);
 
         return new FuelAnalysisSummary(
             vehicleId,
@@ -182,10 +184,21 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
         }
     }
 
+    private static decimal? Consumption(decimal? liters, long distance)
+    {
+        if (distance <= 0) return null;
+        // Scale first for tiny volumes, but divide first when scaling would overflow.
+        return AnalysisMath.Multiply(liters, 100m) is decimal scaled
+            ? AnalysisMath.Divide(scaled, distance)
+            : AnalysisMath.Multiply(AnalysisMath.Divide(liters, distance), 100m);
+    }
+
     private IReadOnlyList<FuelConsumptionSegment> BuildConsumptionSegments(
         IReadOnlyList<ParsedFuelEntry> parsedEntries,
-        ICollection<FuelAnalysisWarning> warnings)
+        ICollection<FuelAnalysisWarning> warnings,
+        out bool incompleteConsumption)
     {
+        incompleteConsumption = false;
         var segments = new List<FuelConsumptionSegment>();
         // An undated purchase cannot safely be placed outside any full-tank interval.
         if (parsedEntries.Any(item => !item.Date.HasValue))
@@ -206,14 +219,18 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
 
         ParsedFuelEntry? previousSample = null;
         ParsedFuelEntry? lastFullTank = null;
-        decimal windowLiters = 0m;
-        decimal windowCost = 0m;
+        decimal? windowLiters = 0m;
+        decimal? windowCost = 0m;
         var windowHasMissingLiters = false;
         var windowHasMissingCost = false;
         var windowHasOdometerRegression = false;
+        var hasAmbiguousOrder = false;
 
         foreach (var sample in orderedEntries)
         {
+            // Samples are date-ordered. A shared full-tank boundary belongs to both windows.
+            var ambiguousDay = ambiguousDates.Contains(sample.Date!.Value);
+            hasAmbiguousOrder |= ambiguousDay;
             if (sample.Odometer.HasValue && previousSample is not null && sample.Odometer.Value < previousSample.Odometer!.Value)
             {
                 windowHasOdometerRegression = true;
@@ -229,6 +246,7 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
                 if (sample.Entry.FullTank && sample.Odometer.HasValue)
                 {
                     lastFullTank = sample;
+                    hasAmbiguousOrder = ambiguousDay;
                     windowLiters = 0m;
                     windowCost = 0m;
                     windowHasMissingLiters = false;
@@ -241,7 +259,7 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
 
             if (sample.Liters.HasValue)
             {
-                windowLiters += sample.Liters.Value;
+                windowLiters = AnalysisMath.Add(windowLiters, sample.Liters);
             }
             else
             {
@@ -250,7 +268,7 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
 
             if (sample.TotalCost.HasValue)
             {
-                windowCost += sample.TotalCost.Value;
+                windowCost = AnalysisMath.Add(windowCost, sample.TotalCost);
             }
             else
             {
@@ -263,24 +281,29 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
             }
 
             var distance = sample.Odometer!.Value - lastFullTank.Odometer!.Value;
-            var hasAmbiguousOrder = ambiguousDates.Any(date => date >= lastFullTank.Date!.Value && date <= sample.Date!.Value);
-            if (distance > 0 && windowLiters > 0m && !windowHasMissingLiters && !windowHasOdometerRegression && !hasAmbiguousOrder)
+            if (distance > 0 && !windowHasMissingLiters && !windowHasOdometerRegression && !hasAmbiguousOrder)
             {
-                decimal? pricePerLiter = !windowHasMissingCost ? windowCost / windowLiters : null;
-                segments.Add(new FuelConsumptionSegment(
-                    $"fuel-segment-{lastFullTank.Entry.Id}-{sample.Entry.Id}",
-                    lastFullTank.Entry.Id,
-                    sample.Entry.Id,
-                    lastFullTank.Date!.Value,
-                    sample.Date!.Value,
-                    lastFullTank.Odometer.Value,
-                    sample.Odometer.Value,
-                    distance,
-                    windowLiters,
-                    windowCost,
-                    windowLiters / distance * 100m,
-                    pricePerLiter,
-                    !windowHasMissingCost ? windowCost / distance : null));
+                if (windowLiters is not decimal liters || Consumption(liters, distance) is not decimal consumption)
+                {
+                    incompleteConsumption = true;
+                }
+                else
+                {
+                    segments.Add(new FuelConsumptionSegment(
+                        $"fuel-segment-{lastFullTank.Entry.Id}-{sample.Entry.Id}",
+                        lastFullTank.Entry.Id,
+                        sample.Entry.Id,
+                        lastFullTank.Date!.Value,
+                        sample.Date!.Value,
+                        lastFullTank.Odometer.Value,
+                        sample.Odometer.Value,
+                        distance,
+                        liters,
+                        windowCost,
+                        consumption,
+                        !windowHasMissingCost ? AnalysisMath.Divide(windowCost, liters) : null,
+                        !windowHasMissingCost ? AnalysisMath.Divide(windowCost, distance) : null));
+                }
             }
             else if (distance <= 0)
             {
@@ -293,6 +316,7 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
             }
 
             lastFullTank = sample;
+            hasAmbiguousOrder = ambiguousDay;
             windowLiters = 0m;
             windowCost = 0m;
             windowHasMissingLiters = false;
@@ -329,6 +353,7 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
 
     private void AddConsumptionOutlierWarnings(
         IReadOnlyList<FuelConsumptionSegment> segments,
+        decimal average,
         ICollection<FuelAnalysisWarning> warnings)
     {
         if (segments.Count < 3)
@@ -336,10 +361,11 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
             return;
         }
 
-        var average = segments.Sum(item => item.Liters) / segments.Sum(item => item.DistanceKm) * 100m;
+        var high = AnalysisMath.Multiply(average, ConsumptionOutlierHighMultiplier);
+        var low = AnalysisMath.Multiply(average, ConsumptionOutlierLowMultiplier);
         foreach (var segment in segments)
         {
-            if (segment.ConsumptionLitersPer100Km > average * ConsumptionOutlierHighMultiplier)
+            if (segment.ConsumptionLitersPer100Km > high)
             {
                 warnings.Add(new FuelAnalysisWarning(
                     $"fuel-analysis-consumption-high-{segment.EndFuelEntryId}",
@@ -348,7 +374,7 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
                     L("FuelAnalysis.Warning.ConsumptionHigh.Title"),
                     LF("FuelAnalysis.Warning.ConsumptionHigh.Description", FormatDate(segment.EndDate))));
             }
-            else if (segment.ConsumptionLitersPer100Km < average * ConsumptionOutlierLowMultiplier)
+            else if (segment.ConsumptionLitersPer100Km < low)
             {
                 warnings.Add(new FuelAnalysisWarning(
                     $"fuel-analysis-consumption-low-{segment.EndFuelEntryId}",
@@ -372,17 +398,16 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
             return;
         }
 
-        var totalLiters = priceSamples.Sum(item => item.Liters!.Value);
-        var totalCost = priceSamples.Sum(item => item.TotalCost!.Value);
-        if (totalLiters <= 0m || totalCost <= 0m)
+        if (CalculateAveragePrice(priceSamples) is not decimal average || average <= 0)
         {
             return;
         }
 
-        var average = totalCost / totalLiters;
+        var high = AnalysisMath.Multiply(average, PriceOutlierHighMultiplier);
+        var low = AnalysisMath.Multiply(average, PriceOutlierLowMultiplier);
         foreach (var sample in priceSamples)
         {
-            if (sample.PricePerLiter!.Value > average * PriceOutlierHighMultiplier)
+            if (sample.PricePerLiter > high)
             {
                 warnings.Add(new FuelAnalysisWarning(
                     $"fuel-analysis-price-high-{sample.Entry.Id}",
@@ -391,7 +416,7 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
                     L("FuelAnalysis.Warning.PriceHigh.Title"),
                     LF("FuelAnalysis.Warning.PriceHigh.Description", FormatEntryDate(sample.Entry))));
             }
-            else if (sample.PricePerLiter.Value < average * PriceOutlierLowMultiplier)
+            else if (sample.PricePerLiter < low)
             {
                 warnings.Add(new FuelAnalysisWarning(
                     $"fuel-analysis-price-low-{sample.Entry.Id}",
@@ -414,8 +439,8 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
             })
             .Select(group =>
             {
-                var totalLiters = group.Where(item => item.Liters.HasValue).Sum(item => item.Liters!.Value);
-                var totalCost = group.Where(item => item.TotalCost.HasValue).Sum(item => item.TotalCost!.Value);
+                var totalLiters = AnalysisMath.Sum(group, item => item.Liters ?? 0m);
+                var totalCost = AnalysisMath.Sum(group, item => item.TotalCost ?? 0m);
                 var latest = group
                     .OrderByDescending(item => item.Date.HasValue)
                     .ThenByDescending(item => item.Date)
@@ -447,8 +472,7 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
     {
         // Missing prices/volumes are unknown, not free fuel or a zero-volume purchase.
         var samples = entries.Where(item => item.Liters is > 0m && item.TotalCost.HasValue).ToArray();
-        var liters = samples.Sum(item => item.Liters!.Value);
-        return liters > 0 ? samples.Sum(item => item.TotalCost!.Value) / liters : null;
+        return AnalysisMath.Divide(AnalysisMath.Sum(samples, item => item.TotalCost), AnalysisMath.Sum(samples, item => item.Liters));
     }
 
     private string BuildStatus(int entryCount, int segmentCount)
@@ -498,7 +522,7 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
     {
         public decimal? PricePerLiter =>
             Liters is > 0m && TotalCost is > 0m
-                ? TotalCost.Value / Liters.Value
+                ? AnalysisMath.Divide(TotalCost, Liters)
                 : null;
     }
 }

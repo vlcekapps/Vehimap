@@ -116,8 +116,8 @@ internal sealed class DesktopServiceBookExportService
 
     private static string Html(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
 
-    private string FormatMoney(decimal value) =>
-        _numberFormatService.FormatMoney(value, _culturePreferences, _currency);
+    private string FormatMoney(decimal? value) =>
+        value.HasValue ? _numberFormatService.FormatMoney(value.Value, _culturePreferences, _currency) : L("Cost.Value.Unavailable");
 
     private string L(string key) => _localizer.GetString(key);
 

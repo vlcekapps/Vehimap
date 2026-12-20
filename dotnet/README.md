@@ -1,5 +1,9 @@
 # Vehimap Developer README
 
+## Mezní hodnoty v přehledech
+
+`AnalysisMath` vrací pro nevyčíslitelný součet, podíl či převod `null`. Nezaměňovat za nulu a při dalším sčítání nevynechávat nedostupné mezisoučty. Přehledy i exporty použijí lokalizovaný text. Součet vzdáleností je `long`, jednotlivé tachometry zůstávají beze změny. Viz [předbeta audit](docs/PRE-BETA-AUDIT.md) a `AnalysisBoundaryTests`. Výpočty nemění uložené částky ani jednotky.
+
 ## Bezpečnost Importu Před Betou
 
 Zálohy SQLite i balíčky vozidel používají kontrolovaný ZIP import s limity velikosti/počtu souborů a striktními cestami; staré textové zálohy mají vlastní limit. Export ověří stejnou politiku před přepsáním cílového archivu. Čísla, kompatibilita ZIP64 a zbývající rizika jsou v [IMPORT-SAFETY.md](docs/IMPORT-SAFETY.md).

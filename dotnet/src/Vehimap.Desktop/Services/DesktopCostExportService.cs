@@ -306,8 +306,8 @@ internal sealed class DesktopCostExportService
         dataSet.Vehicles.FirstOrDefault(item => string.Equals(item.Id, vehicleId, StringComparison.Ordinal))?.Name
         ?? L("CostExport.Value.VehicleFallback");
 
-    private string Money(decimal value) =>
-        _numberFormatService.FormatMoney(value, _culturePreferences, _currency);
+    private string Money(decimal? value) =>
+        value.HasValue ? _numberFormatService.FormatMoney(value.Value, _culturePreferences, _currency) : L("Cost.Value.Unavailable");
 
     private string FormatDistance(decimal kilometers, int decimalPlaces) =>
         _unitFormatService.FormatDistanceFromKilometers(kilometers, _culturePreferences, _unitPreferences, decimalPlaces);
@@ -325,7 +325,9 @@ internal sealed class DesktopCostExportService
     {
         var normalized = _unitFormatService.Normalize(_unitPreferences);
         var kilometersPerDisplayedUnit = _unitFormatService.ConvertDistanceToKilometers(1m, normalized);
-        return LF("CostExport.Value.CostPerDistance", Money(costPerKm * kilometersPerDisplayedUnit), _unitFormatService.GetDistanceUnitLabel(normalized));
+        return AnalysisMath.Multiply(costPerKm, kilometersPerDisplayedUnit) is decimal cost
+            ? LF("CostExport.Value.CostPerDistance", Money(cost), _unitFormatService.GetDistanceUnitLabel(normalized))
+            : L("Cost.Value.Unavailable");
     }
 
     private string FormatCostStatus(string? status)
@@ -368,6 +370,7 @@ internal sealed class DesktopCostExportService
     private static readonly string[] CostStatusResourceKeys =
     [
         "CostAnalysis.Status.NoCost",
+        "CostAnalysis.Status.OutOfRange",
         "CostAnalysis.Status.OdometerRegression",
         "CostAnalysis.Status.MissingDistanceWithCost",
         "CostAnalysis.Status.NoDistance",

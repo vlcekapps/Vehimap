@@ -1357,6 +1357,9 @@ Calculation status: {8}</value></data>
   <data name="CostPeriod.PreferenceSaveFailed" xml:space="preserve"><value>Cost period could not be saved</value></data>
   <data name="CostAnalysis.PeriodLabel" xml:space="preserve"><value>From {0} to {1}</value></data>
   <data name="CostAnalysis.Status.NoCost" xml:space="preserve"><value>No costs</value></data>
+  <data name="CostAnalysis.Status.OutOfRange" xml:space="preserve"><value>Total outside the supported numeric range</value></data>
+  <data name="FuelAnalysis.Warning.OutOfRange.Title" xml:space="preserve"><value>Some fuel calculations are unavailable</value></data>
+  <data name="FuelAnalysis.Warning.OutOfRange.Description" xml:space="preserve"><value>Check fuel volumes and prices. Some values are too large or too small to calculate reliably.</value></data>
   <data name="CostAnalysis.Status.OdometerRegression" xml:space="preserve"><value>Inconsistent odometer</value></data>
   <data name="CostAnalysis.Status.MissingDistanceWithCost" xml:space="preserve"><value>Missing distance in period</value></data>
   <data name="CostAnalysis.Status.NoDistance" xml:space="preserve"><value>No distance in period</value></data>

@@ -8,7 +8,7 @@ public sealed record ServiceBookSummary(
     string VehicleMakeModel,
     string VehiclePlate,
     string CurrentOdometer,
-    decimal TotalHistoryCost,
+    decimal? TotalHistoryCost,
     string Status,
     IReadOnlyList<ServiceBookHistoryEntry> HistoryEntries,
     IReadOnlyList<ServiceBookMaintenanceEntry> MaintenancePlans,

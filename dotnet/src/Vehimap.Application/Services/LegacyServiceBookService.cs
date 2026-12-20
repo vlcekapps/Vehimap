@@ -51,9 +51,7 @@ public sealed class LegacyServiceBookService : IServiceBookService
         var history = BuildHistoryEntries(dataSet, vehicleId);
         var maintenance = BuildMaintenanceEntries(dataSet, vehicleId, today, currentOdometer);
         var records = BuildRecordEntries(dataSet, vehicleId);
-        var totalHistoryCost = history
-            .Where(item => item.ParsedCost.HasValue)
-            .Sum(item => item.ParsedCost!.Value);
+        var totalHistoryCost = AnalysisMath.Sum(history.Where(item => item.ParsedCost.HasValue), item => item.ParsedCost);
 
         var vehicleName = FormatValue(vehicle?.Name, L("ServiceBook.Value.UnknownVehicle"));
         var status = history.Count == 0 && maintenance.Count == 0 && records.Count == 0

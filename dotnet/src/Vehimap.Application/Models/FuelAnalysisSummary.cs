@@ -4,8 +4,8 @@ namespace Vehimap.Application.Models;
 public sealed record FuelAnalysisSummary(
     string VehicleId,
     int EntryCount,
-    decimal TotalLiters,
-    decimal TotalCost,
+    decimal? TotalLiters,
+    decimal? TotalCost,
     decimal? AveragePricePerLiter,
     decimal? AverageConsumptionLitersPer100Km,
     FuelConsumptionSegment? BestConsumptionSegment,
@@ -25,7 +25,7 @@ public sealed record FuelConsumptionSegment(
     int EndOdometer,
     int DistanceKm,
     decimal Liters,
-    decimal TotalCost,
+    decimal? TotalCost,
     decimal ConsumptionLitersPer100Km,
     decimal? PricePerLiter,
     decimal? CostPerKm);
@@ -37,8 +37,8 @@ public sealed record FuelGroupSummary(
     string FuelType,
     string FuelDetail,
     int EntryCount,
-    decimal Liters,
-    decimal TotalCost,
+    decimal? Liters,
+    decimal? TotalCost,
     decimal? AveragePricePerLiter,
     DateOnly? LatestDate);
 

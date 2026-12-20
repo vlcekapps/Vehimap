@@ -96,6 +96,29 @@ during import and recovery. The 71 opt-in live UI cases were skipped; this
 run did not exercise an installed update or a screen reader. The corresponding
 local Windows x64 build is `2.0.0-nightly.local.20261220105631`.
 
+## Numeric And Calendar Boundaries
+
+The desktop cost, fuel and service-book projections propagate unavailable
+aggregates instead of treating an overflow as zero or silently skipping a
+failed subtotal. Missing source fields retain their existing rules. A failed
+price calculation does not invalidate a measurable consumption segment.
+Unrepresentable consumption suppresses the overall average and rankings,
+not unrelated valid segments. No source data or storage types change.
+
+`AnalysisBoundaryTests` covers decimal overflow and loss of cents, combined
+distances beyond a single 32-bit odometer, price and consumption conversion
+in US units, localized desktop output and cost exports. A reversed fixture
+of 16,001 purchases exercises ambiguous same-day boundaries without a
+per-segment scan of all ambiguous dates. Calendar checks include a year-one
+cost period without a previous year, a maximum reminder lead time and an
+all-day event on the last representable date.
+
+Local verification on 20 December 2026: 880 unit (including 11 boundary
+cases), 99 compatibility and 37 UI configuration tests passed. The 71
+opt-in live UI tests were not run locally. The SQLite gate passed 87 + 34
+of these tests independently. Local Windows build:
+`2.0.0-nightly.local.20261220112316` (not a public release number).
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in
@@ -107,7 +130,7 @@ following list; they do not close it wholesale.
 
 - Follow-up: the process-termination part of restore safety now has a journal, repeatable rollback and real child-process kill regressions, described in [RESTORE-RECOVERY.md](RESTORE-RECOVERY.md). Physical power loss, filesystem durability and disk-full failure remain distinct validation work; do not advertise power-loss-atomic restore. The actual safety directory is `data/import-backups/<id>/`; preserve it with the journal on failure.
 - Explicit recovery into an already corrupt or incompatible live database needs a separate quarantined-replacement flow. Current load/save guards correctly refuse to overwrite it; do not weaken them just to make a restore test pass. `DesktopSessionController.LoadAsync` only sets its data root after successful bootstrap, while the restore menu currently uses `CanUseDataActions`/`IsLoaded`. Recovery therefore needs a separately resolved root and an explicit confirmed action without enabling ordinary editors over an unloaded dataset. Use a new isolated data root to recover a backup until this workflow is implemented.
-- ZIP expansion/entry-count limits and bounded legacy imports now have focused regressions; see [IMPORT-SAFETY.md](IMPORT-SAFETY.md). Extreme imported datasets still need systematic arithmetic/row-count/memory fuzzing (aggregate decimal totals and enormous date ranges); archive bounds are not a total memory guarantee.
+- ZIP expansion/entry-count limits and bounded legacy imports have focused regressions; see [IMPORT-SAFETY.md](IMPORT-SAFETY.md). Numeric boundary tests are not exhaustive fuzzing. Extremely large imported fleets still need row-count and peak-memory measurements; archive bounds are not a total memory guarantee.
 - Optimistic concurrency across unrelated external database writers remains open. Test disk-full scenarios separately from the child-process interruption tests.
 - The complete extended UI suite, slow-save cancellation, NVDA/Narrator, high contrast/scaling, real installer update/relaunch and macOS/Linux/Android execution remain independent acceptance work. Current TextBox/UIA and native-tray limitations remain in `ACCESSIBILITY.md`; no new ACR conformance claim is made.
 - Some shell cards intentionally hide editing actions while their workspace windows expose them. The tests now use the implemented entry points; making all cards consistent is a separate UX decision, not grounds for silently changing an assertion or bringing inline editors back.

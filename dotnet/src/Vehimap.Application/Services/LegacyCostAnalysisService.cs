@@ -38,12 +38,14 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
             (periodStart, periodEnd) = (periodEnd, periodStart);
         }
 
-        var duration = periodEnd.DayNumber - periodStart.DayNumber;
-        var previousStart = periodStart.AddYears(-1);
-        var previousEnd = previousStart.AddDays(duration);
-
         var current = BuildPeriodTotals(dataSet, periodStart, periodEnd);
-        var previous = BuildPeriodTotals(dataSet, previousStart, previousEnd);
+        CostAnalysisSummary? previous = null;
+        if (periodStart.Year > 1)
+        {
+            var previousStart = periodStart.AddYears(-1);
+            var previousEnd = previousStart.AddDays(periodEnd.DayNumber - periodStart.DayNumber);
+            previous = BuildPeriodTotals(dataSet, previousStart, previousEnd);
+        }
 
         return new CostAnalysisSummary(
             BuildPeriodLabel(periodStart, periodEnd),
@@ -52,10 +54,10 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
             current.TotalCost,
             current.DistanceKm,
             current.CostPerKm,
-            previous.TotalCost,
-            previous.CostPerKm,
-            current.TotalCost - previous.TotalCost,
-            current.CostPerKm.HasValue && previous.CostPerKm.HasValue ? current.CostPerKm.Value - previous.CostPerKm.Value : null,
+            previous?.TotalCost,
+            previous?.CostPerKm,
+            AnalysisMath.Add(current.TotalCost, -(previous?.TotalCost)),
+            AnalysisMath.Add(current.CostPerKm, -(previous?.CostPerKm)),
             current.ActiveVehicleCount,
             current.ActiveWithoutCostCount,
             current.CostPerKmUnavailableCount,
@@ -94,7 +96,7 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
                 && date <= periodEnd
                 && VehimapValueParser.TryParseMoney(entry.TotalCost, out var amount))
             {
-                row.FuelCost += amount;
+                row.FuelCost = AnalysisMath.Add(row.FuelCost, amount);
             }
         }
 
@@ -119,7 +121,7 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
                 && date <= periodEnd
                 && VehimapValueParser.TryParseMoney(entry.Cost, out var amount))
             {
-                row.HistoryCost += amount;
+                row.HistoryCost = AnalysisMath.Add(row.HistoryCost, amount);
             }
         }
 
@@ -136,7 +138,7 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
                 && date <= periodEnd
                 && VehimapValueParser.TryParseMoney(entry.Price, out var amount))
             {
-                row.RecordCost += amount;
+                row.RecordCost = AnalysisMath.Add(row.RecordCost, amount);
             }
         }
 
@@ -146,13 +148,13 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
             .ThenBy(item => item.VehicleName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
-        var totalCost = rows.Sum(item => item.TotalCost);
-        var distanceValues = rows.Where(item => item.DistanceKm.HasValue).Select(item => item.DistanceKm!.Value).ToList();
-        int? totalDistance = distanceValues.Count > 0 ? distanceValues.Sum() : null;
-        decimal? totalCostPerKm = totalDistance is > 0 ? totalCost / totalDistance.Value : null;
+        var totalCost = AnalysisMath.Sum(rows, item => item.TotalCost);
+        long? totalDistance = rows.Any(item => item.DistanceKm.HasValue)
+            ? rows.Sum(item => (long)item.DistanceKm.GetValueOrDefault()) : null;
+        var totalCostPerKm = AnalysisMath.Divide(totalCost, totalDistance);
         var activeVehicles = vehicleRows.Values.Count(item => !item.IsInactive);
         var activeWithoutCost = vehicleRows.Values.Count(item => !item.IsInactive && item.TotalCost <= 0m);
-        var unavailableCostPerKm = rows.Count(item => item.TotalCost > 0m && !item.CostPerKm.HasValue);
+        var unavailableCostPerKm = rows.Count(item => !item.TotalCost.HasValue || item.TotalCost > 0m && !item.CostPerKm.HasValue);
 
         return new CostAnalysisSummary(
             BuildPeriodLabel(periodStart, periodEnd),
@@ -214,7 +216,7 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
             distanceKm = Math.Max(0, last - first);
             if (distanceKm > 0)
             {
-                costPerKm = total / distanceKm.Value;
+                costPerKm = AnalysisMath.Divide(total, distanceKm);
                 status = L("CostAnalysis.Status.Ok");
             }
             else
@@ -225,7 +227,11 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
             }
         }
 
-        if (row.IsInactive && total <= 0m)
+        if (!total.HasValue)
+        {
+            status = L("CostAnalysis.Status.OutOfRange");
+        }
+        else if (row.IsInactive && total <= 0m)
         {
             status = L("CostAnalysis.Status.Inactive");
         }
@@ -275,13 +281,13 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
 
         public bool IsInactive { get; }
 
-        public decimal FuelCost { get; set; }
+        public decimal? FuelCost { get; set; } = 0m;
 
-        public decimal HistoryCost { get; set; }
+        public decimal? HistoryCost { get; set; } = 0m;
 
-        public decimal RecordCost { get; set; }
+        public decimal? RecordCost { get; set; } = 0m;
 
-        public decimal TotalCost => FuelCost + HistoryCost + RecordCost;
+        public decimal? TotalCost => AnalysisMath.Add(AnalysisMath.Add(FuelCost, HistoryCost), RecordCost);
 
         public List<OdometerPeriodSample> OdometerSamples { get; } = [];
     }

@@ -40,8 +40,8 @@ public sealed class AppUnitFormatService : IAppUnitFormatService
             ImperialGallons => LitersPerImperialGallon,
             _ => 1m
         };
-        if (input > decimal.MaxValue / factor) return false;
-        liters = input * factor;
+        if (AnalysisMath.Multiply(input, factor) is not decimal converted) return false;
+        liters = converted;
         return true;
     }
 

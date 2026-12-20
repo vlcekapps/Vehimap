@@ -19,6 +19,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 - Desktopová nightly nabízí v menu Vozidlo a v Historii akci pro zaznamenání již provedené neplánované opravy. Samostatný dialog uloží datum, popis, tachometr, cenu a poznámku do historie; náklad i servisní knížka používají tento jediný záznam. Servisní plány se nezakládají ani neoznačují za dokončené. Rozhraní je česky i anglicky a zrušení nic nezapisuje.
 
 ### Opraveno
+- Extrémní částky a objemy už nezpůsobí pád přehledů nákladů, tankování a servisní knížky. Nevyčíslitelný výsledek se zobrazí jako nedostupný, nikoli jako nula. Platné položky zůstanou čitelné i v exportech. Součet kilometrů zvládne i velké vozové parky.
+- Dlouhá historie tankování už při každém výpočtu úseku znovu neprochází všechny dny s nejasným pořadím záznamů.
+- Časová osa zvládá i mimořádně dlouhé lhůty připomínek. Kalendář umí vyexportovat poslední den roku 9999 a náklady pro rok 1 nevyžadují neexistující předchozí rok.
 - Po přerušení importu balíčku vozidla Vehimap při dalším spuštění zachová přílohy uloženého vozidla. Nedokončené kopie přesune mimo aktivní přílohy do `import-backups`. Pokud se zápis podařil, ale úklid nedoběhl, aplikace doporučí restart místo opakování importu.
 - Obnova zálohy před nahrazením původních dat ověřuje i úplnost evidence závad, oprav a historie přesunů termínů.
 - Živé UI testy při ztrátě spojení s Appiem nemažou testovací kopii, dokud nepotvrdí ukončení aplikace. Neúspěšné ukončení zůstává chybou testu a podklady se zachovají pro diagnostiku.
