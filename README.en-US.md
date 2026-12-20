@@ -113,7 +113,7 @@ At this stage the Android APK is installed locally through developer tools and U
 
 For everyday use, choose a stable release. Nightly builds are intended for braver testers and may contain work in progress.
 
-New nightly releases are published only on the project maintainer's explicit request, not automatically every night. The latest published version remains available for download; the update check offers a newer version only after it has been manually released.
+A new nightly build is scheduled every day at 02:17 UTC. Once the release succeeds, you can get it by checking for updates in Vehimap Nightly.
 
 ## Quick Start
 

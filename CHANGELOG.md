@@ -10,7 +10,8 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 ### Změněno
 - Desktop přechází z Avalonie 12.1.2 na 12.2.2. Přibylo předávání pozice položky v seznamu a vazby mezi polem a popiskem do Windows UI Automation, opravy hlášení fokusu v překryvných oknech a posouvání seznamů přes čtečku. Dočasná podpora čtení textu pod kurzorem zůstává. Android čeká na samostatné ověření s TalkBackem.
 - Aktualizovány závislosti .NET 10 pro SQLite a systémové události, SQLitePCLRaw a testovací balíčky. Formát uživatelských dat se nemění.
-- Automatické veřejné nightly jsou od 12. prosince 2026 vypnuté. Nová nightly vznikne pouze na výslovný pokyn správce ručním spuštěním workflow s kanálem `nightly`; noční plán ani push tagu `dotnet-nightly` už vydání nespustí. Běžné CI, lokální buildy a vydávání beta/stable zůstávají beze změny. Dosavadní veřejná nightly a její aktualizační manifesty zůstávají dostupné.
+- V sedmi desktopových editorech předáváme čtečkám přes Windows UI Automation vazbu textových polí a rozbalovacích seznamů na jejich viditelné popisky. Dosavadní přístupné názvy i klávesové ovládání zůstávají zachované.
+- Veřejné desktopové nightly se po dočasném pozastavení znovu sestavují každý den ve 02:17 UTC. Po úspěšných kontrolách GitHub Actions zveřejní balíčky a aktualizují manifesty. Ruční vydání zůstává dostupné. Sestavení pro Apple Silicon přechází z vyřazeného prostředí `macos-14` na `macos-15`, aby neblokovalo vydání pro všechny platformy.
 
 ### Přidáno
 - Desktopová nightly přidává samostatnou evidenci závad a jednorázových plánovaných oprav v menu Vozidlo i detailu vozidla. Modalní dialogy umí založení, úpravu, přesun termínu s dohledatelným původním datem, dokončení a stav Nelze opravit s důvodem. Audit a dashboard upozorní na blížící se či uplynulý termín; systémová oznámení se pro závady neposílají. Dokončení vytvoří jediný záznam historie nebo propojí existující, bez dvojí ceny. Všechny nové texty jsou česky i anglicky.

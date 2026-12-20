@@ -7,12 +7,12 @@ namespace Vehimap.Tests.Unit;
 public sealed partial class DesktopReleaseWorkflowTests
 {
     [Fact]
-    public void Nightly_publication_has_no_automatic_trigger_and_guards_both_publishing_jobs()
+    public void Nightly_publication_runs_once_per_night_or_on_manual_request_and_guards_both_jobs()
     {
         var workflow = NormalizeLineEndings(ReadWorkflow());
 
-        Assert.DoesNotContain("\n  schedule:", workflow, StringComparison.Ordinal);
-        Assert.DoesNotContain("cron:", workflow, StringComparison.Ordinal);
+        Assert.Contains("\n  schedule:\n    - cron: \"17 2 * * *\"", workflow, StringComparison.Ordinal);
+        Assert.Single(workflow.Split('\n'), line => line.TrimStart().StartsWith("- cron:", StringComparison.Ordinal));
         Assert.DoesNotContain("- \"dotnet-nightly\"", workflow, StringComparison.Ordinal);
         Assert.Contains("workflow_dispatch:", workflow, StringComparison.Ordinal);
         Assert.Contains("RELEASE_CHANNEL: ${{ inputs.release_channel }}", workflow, StringComparison.Ordinal);
@@ -24,9 +24,19 @@ public sealed partial class DesktopReleaseWorkflowTests
                     if: >-
                       needs.metadata.outputs.should_release == 'true' &&
                       (needs.metadata.outputs.channel != 'nightly' ||
+                        github.event_name == 'schedule' ||
                         (github.event_name == 'workflow_dispatch' && inputs.release_channel == 'nightly'))
                 """, workflow, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void Desktop_publication_pairs_each_mac_package_with_its_native_runner()
+    {
+        var workflow = NormalizeLineEndings(ReadWorkflow());
+
+        Assert.Contains("- os: macos-15-intel\n            rid: osx-x64", workflow, StringComparison.Ordinal);
+        Assert.Contains("- os: macos-15\n            rid: osx-arm64", workflow, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -37,13 +47,13 @@ public sealed partial class DesktopReleaseWorkflowTests
 
         Assert.True(rejection >= 0);
         Assert.True(rejection < script.IndexOf("$dotnetRoot =", StringComparison.Ordinal));
-        Assert.Contains("throw \"Nightly releases require manual workflow_dispatch", script, StringComparison.Ordinal);
+        Assert.Contains("throw \"Nightly releases run on schedule or via workflow_dispatch", script, StringComparison.Ordinal);
         Assert.DoesNotContain("\"nightly\" { \"dotnet-nightly\" }", script, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("schedule", "branch", "main", "", false, "stable", 0)]
-    [InlineData("schedule", "branch", "main", "nightly", false, "stable", 0)]
+    [InlineData("schedule", "branch", "main", "", true, "nightly", 0)]
+    [InlineData("schedule", "branch", "main", "stable", true, "nightly", 0)]
     [InlineData("push", "branch", "main", "nightly", false, "stable", 0)]
     [InlineData("pull_request", "branch", "feature", "nightly", false, "stable", 0)]
     [InlineData("workflow_dispatch", "branch", "main", "stable", false, "stable", 0)]

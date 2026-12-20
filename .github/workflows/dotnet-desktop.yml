@@ -17,7 +17,8 @@ on:
       - ".github/workflows/dotnet-desktop.yml"
       - "src/VERSION"
       - "update/latest-dotnet-*.ini"
-  # Public nightly releases require an explicit maintainer request and manual dispatch.
+  schedule:
+    - cron: "17 2 * * *" # Daily at 02:17 UTC
   workflow_dispatch:
     inputs:
       release_channel:
@@ -60,9 +61,11 @@ jobs:
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             channel="${RELEASE_CHANNEL:-stable}"
             if [[ "${channel}" == "nightly" ]]; then
-              prerelease="true"
               should_release="true"
             fi
+          elif [[ "${GITHUB_EVENT_NAME}" == "schedule" ]]; then
+            channel="nightly"
+            should_release="true"
           fi
 
           if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF_TYPE}" == "tag" ]]; then
@@ -267,7 +270,7 @@ jobs:
           - os: macos-15-intel
             rid: osx-x64
             artifact: vehimap-desktop-release-osx-x64
-          - os: macos-14
+          - os: macos-15
             rid: osx-arm64
             artifact: vehimap-desktop-release-osx-arm64
     defaults:
@@ -331,6 +334,7 @@ jobs:
     if: >-
       needs.metadata.outputs.should_release == 'true' &&
       (needs.metadata.outputs.channel != 'nightly' ||
+        github.event_name == 'schedule' ||
         (github.event_name == 'workflow_dispatch' && inputs.release_channel == 'nightly'))
     needs:
       - metadata
@@ -381,6 +385,7 @@ jobs:
     if: >-
       needs.metadata.outputs.should_release == 'true' &&
       (needs.metadata.outputs.channel != 'nightly' ||
+        github.event_name == 'schedule' ||
         (github.event_name == 'workflow_dispatch' && inputs.release_channel == 'nightly'))
     needs:
       - metadata

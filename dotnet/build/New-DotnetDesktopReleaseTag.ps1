@@ -13,7 +13,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 if ($Channel -eq "nightly") {
-    throw "Nightly releases require manual workflow_dispatch with release_channel=nightly, only on explicit maintainer request. Do not create or push dotnet-nightly tags."
+    throw "Nightly releases run on schedule or via workflow_dispatch with release_channel=nightly. Do not create or push dotnet-nightly tags."
 }
 
 $dotnetRoot = Split-Path -Parent $PSScriptRoot

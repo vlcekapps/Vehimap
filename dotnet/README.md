@@ -407,16 +407,12 @@ CI workflow `.github/workflows/dotnet-desktop.yml` umi:
 
 ### Nightly publication policy
 
-Since 2026-12-12, public nightly releases are manual-only and require an explicit
-maintainer request for each release. Do not publish a nightly as an automatic
-follow-up to implementation, tests, commits, pushes or local builds.
-Only after that request, run **Vehimap .NET Desktop** on `main` with
-`release_channel=nightly` using **Run workflow** (or `gh workflow run
-dotnet-desktop.yml --ref main -f release_channel=nightly`). There is no scheduled
-trigger; pushing `dotnet-nightly` no longer publishes a release. The rolling tag
-remains the output of the release job, not its trigger. Do not rerun historical
-scheduled release jobs to bypass this policy. Existing installers and manifests
-remain available until the next explicitly requested release.
+**Vehimap .NET Desktop** is scheduled daily at 02:17 UTC on the default branch
+(`main`). A successful run publishes the rolling `dotnet-nightly` prerelease
+and updates its manifests. The version is `<version>-nightly.<run>.<attempt>`.
+For an additional manual build and release, use **Run workflow** on `main` with
+`release_channel=nightly` (or `gh workflow run dotnet-desktop.yml --ref main -f release_channel=nightly`).
+The rolling tag is an output, not a release trigger.
 
 `New-DotnetDesktopReleaseTag.ps1` is for beta/stable promotion only and rejects
 `-Channel nightly`. Normal CI checks and local readiness builds do not publish
