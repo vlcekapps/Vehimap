@@ -19,14 +19,16 @@ public sealed partial class DesktopReleaseWorkflowTests
 
         foreach (var job in new[] { "release", "update-manifests" })
         {
-            Assert.Contains($"""
+            // The raw literal inherits the C# checkout's line endings, independently of the YAML.
+            var expectedGuard = NormalizeLineEndings($"""
                   {job}:
                     if: >-
                       needs.metadata.outputs.should_release == 'true' &&
                       (needs.metadata.outputs.channel != 'nightly' ||
                         github.event_name == 'schedule' ||
                         (github.event_name == 'workflow_dispatch' && inputs.release_channel == 'nightly'))
-                """, workflow, StringComparison.Ordinal);
+                """);
+            Assert.Contains(expectedGuard, workflow, StringComparison.Ordinal);
         }
     }
 

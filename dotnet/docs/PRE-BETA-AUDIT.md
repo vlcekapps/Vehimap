@@ -119,6 +119,11 @@ opt-in live UI tests were not run locally. The SQLite gate passed 87 + 34
 of these tests independently. Local Windows build:
 `2.0.0-nightly.local.20261220112316` (not a public release number).
 
+Public run [197](https://github.com/vlcekapps/Vehimap/actions/runs/50618857394)
+stopped before packaging: the C# raw string for the two release guards used
+CRLF in the Windows checkout while the YAML was normalized to LF. Both sides
+of the exact comparison now use LF. The publication rules are unchanged.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in
