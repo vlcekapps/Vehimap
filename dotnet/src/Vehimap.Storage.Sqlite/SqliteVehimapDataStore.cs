@@ -27,11 +27,16 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var lease = SqliteStorageLease.Enter(dataRoot);
-        SqliteRestoreJournal.RecoverUnderLease(dataRoot);
+        await SqliteStorageLease.RecoverUnderLeaseAsync(dataRoot, cancellationToken).ConfigureAwait(false);
         if (!File.Exists(SqliteStoragePaths.GetDatabasePath(dataRoot)))
         {
-            await SaveCoreAsync(dataRoot, new VehimapDataSet(), cancellationToken).ConfigureAwait(false);
+            await SaveUnderLeaseAsync(dataRoot, new VehimapDataSet(), cancellationToken).ConfigureAwait(false);
         }
+        return await ReadUnderLeaseAsync(dataRoot, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal static async Task<VehimapDataSet> ReadUnderLeaseAsync(VehimapDataRoot dataRoot, CancellationToken cancellationToken)
+    {
         var readConnection = new SqliteConnectionStringBuilder(BuildConnectionString(dataRoot)) { Mode = SqliteOpenMode.ReadOnly };
         await using var connection = new SqliteConnection(readConnection.ToString());
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -58,22 +63,21 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var lease = SqliteStorageLease.Enter(dataRoot);
+        if (PackageImportJournal.Exists(dataRoot))
+            throw new IOException("Reload the dataset after an interrupted vehicle import before saving changes.");
+        if (SqliteRestoreJournal.Exists(dataRoot))
+        {
+            SqliteRestoreJournal.RecoverUnderLease(dataRoot);
+            throw new IOException("Backup recovery completed; reload the dataset before saving changes.");
+        }
         await SaveUnderLeaseAsync(dataRoot, dataSet, cancellationToken).ConfigureAwait(false);
     }
 
-    // The package importer holds the same storage lease through attachment copy and commit.
-    internal static async Task SaveUnderLeaseAsync(VehimapDataRoot dataRoot, VehimapDataSet dataSet, CancellationToken cancellationToken)
+    // The package importer has already acquired a stable lease and owns its pending journal.
+    internal static async Task SaveUnderLeaseAsync(VehimapDataRoot dataRoot, VehimapDataSet dataSet,
+        CancellationToken cancellationToken, Action<string>? checkpoint = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var recovered = SqliteRestoreJournal.Exists(dataRoot);
-        SqliteRestoreJournal.RecoverUnderLease(dataRoot);
-        if (recovered)
-            throw new IOException("Backup recovery completed; reload the dataset before saving changes.");
-        await SaveCoreAsync(dataRoot, dataSet, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task SaveCoreAsync(VehimapDataRoot dataRoot, VehimapDataSet dataSet, CancellationToken cancellationToken)
-    {
         VehicleRepairService.ValidateReferences(dataSet);
         Directory.CreateDirectory(dataRoot.DataPath);
         var isNewDatabase = !File.Exists(SqliteStoragePaths.GetDatabasePath(dataRoot));
@@ -288,6 +292,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
                     ("$days", repair.ReminderDays), ("$state", repair.State), ("$resolution", repair.Resolution),
                     ("$history", repair.HistoryEntryId), ("$changes", JsonSerializer.Serialize(repair.ScheduleChanges))).ConfigureAwait(false);
             }
+            checkpoint?.Invoke("transaction-open");
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch

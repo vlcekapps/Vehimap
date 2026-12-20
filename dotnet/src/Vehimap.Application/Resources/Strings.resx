@@ -2020,6 +2020,7 @@ Status: {5}</value></data>
   <data name="AppShell.VehiclePackage.ImportNotLoaded" xml:space="preserve"><value>Vehicle package cannot be imported because no data is loaded.</value></data>
   <data name="AppShell.VehiclePackage.ImportAction" xml:space="preserve"><value>import vehicle package</value></data>
   <data name="AppShell.VehiclePackage.ImportSuccess" xml:space="preserve"><value>Vehicle package {0} was imported.</value></data>
+  <data name="AppShell.VehiclePackage.CleanupPending" xml:space="preserve"><value>Restart Vehimap to finish checking the attachments before making further changes. Do not import this vehicle again.</value></data>
   <data name="AppShell.VehiclePackage.RestoredAttachments.One" xml:space="preserve"><value>1 managed attachment was restored.</value></data>
   <data name="AppShell.VehiclePackage.RestoredAttachments.Few" xml:space="preserve"><value>{0} managed attachments were restored.</value></data>
   <data name="AppShell.VehiclePackage.RestoredAttachments.Other" xml:space="preserve"><value>{0} managed attachments were restored.</value></data>
@@ -2948,6 +2949,8 @@ Suggested action: {6}</value></data>
   <data name="Maintenance.Status.InvalidNextServiceDate" xml:space="preserve"><value>The next service date is outside the supported range. Check the date and interval.</value></data>
   <data name="DataStoreHealth.Report.SchemaMarkerUnsupported" xml:space="preserve"><value>The database contains a schema version not supported by this version of Vehimap. Do not overwrite it; use a compatible application version.</value></data>
   <data name="DataStoreHealth.Report.RestorePendingSummary" xml:space="preserve"><value>An interrupted backup restore needs recovery.</value></data>
+  <data name="DataStoreHealth.Report.PackagePendingSummary" xml:space="preserve"><value>A vehicle import needs to be checked.</value></data>
+  <data name="DataStoreHealth.Report.PackagePendingDetail" xml:space="preserve"><value>Restart Vehimap and check the vehicle list before importing again. If recovery fails, keep the entire data folder including .package-import.json, vehimap.db and attachments.</value></data>
   <data name="DataStoreHealth.Report.RestorePendingDetail" xml:space="preserve"><value>Restart Vehimap to finish recovery before editing data. If recovery fails, keep the entire data folder, including .restore-journal.json and import-backups; do not delete or replace individual database files.</value></data>
   <data name="VehicleEditor.DateHelp" xml:space="preserve"><value>Full date, e.g. {0}. Older month/year dates are still accepted.</value></data>
   <data name="Audit.Title.MonthPrecisionVehicleDate" xml:space="preserve"><value>Add an exact date: {0}</value></data>

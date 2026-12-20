@@ -69,6 +69,13 @@ public sealed class SqliteDataStoreHealthService : IDataStoreHealthService
                 [L("DataStoreHealth.Report.RestorePendingDetail")], databasePath, dataPath);
         }
 
+        if (PackageImportJournal.Exists(dataRoot))
+        {
+            return BuildReport(DataStoreHealthStatus.Error,
+                L("DataStoreHealth.Report.PackagePendingSummary"),
+                [L("DataStoreHealth.Report.PackagePendingDetail")], databasePath, dataPath);
+        }
+
         if (!File.Exists(databasePath))
         {
             return BuildReport(

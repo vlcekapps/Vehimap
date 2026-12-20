@@ -4,7 +4,7 @@
 
 Zálohy SQLite i balíčky vozidel používají kontrolovaný ZIP import s limity velikosti/počtu souborů a striktními cestami; staré textové zálohy mají vlastní limit. Export ověří stejnou politiku před přepsáním cílového archivu. Čísla, kompatibilita ZIP64 a zbývající rizika jsou v [IMPORT-SAFETY.md](docs/IMPORT-SAFETY.md).
 
-`IVehiclePackageService.ImportVehicleAsync` nyní samo potvrzuje SQLite transakci pod storage lease. Shell až potom převezme výsledek; druhý zápis se nesmí přidávat. Neúspěšný import uklízí své nové přílohy a odblokuje UI. Storage gate zahrnuje regresní testy výpadku zápisu, zrušení a limitů archivů. Nejde o záruku pro násilné ukončení procesu nebo výpadek napájení.
+`IVehiclePackageService.ImportVehicleAsync` potvrzuje SQLite transakci pod zámkem úložiště. Shell až potom převezme výsledek; druhý zápis se nesmí přidávat. Běžné zrušení uklidí nové soubory. Při ukončení procesu během kopírování spravovaných příloh umožní `.package-import.json` při dalším načtení oddělit nedokončené kopie od potvrzeného importu. Výsledek `RecoveryPending` znamená, že se vozidlo uložilo, ale úklid vyžaduje nové načtení dat. Testy ukončení procesu nenahrazují ověření při výpadku napájení nebo zaplnění disku.
 
 ## Závady A Plánované Opravy
 

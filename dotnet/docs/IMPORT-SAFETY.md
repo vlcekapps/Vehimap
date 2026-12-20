@@ -61,10 +61,29 @@ state/selection are published on the UI context; while importing, editing, a sec
 import, settings writes and normal shutdown are blocked with a localized status.
 The expensive import runs away from the UI thread.
 
-This is **not** a durable package-import journal: forcibly killing the process
-between copy and commit may leave unreferenced attachments. Existing restore
-journaling applies to full backup restore, not this package operation. Physical
-power-loss durability, explicit recovery of an already corrupt live database and
+## Interrupted Vehicle Import
+
+Before copying managed attachments, the importer publishes a small checksummed
+`data/.package-import.json` under the same storage lease. Each import gets a fresh
+`attachments/<vehicle-id>/import-<operation-id>/` directory. Only the relative
+paths already supported by the database and archive formats change. Packages
+without files to copy do not need an attachment journal.
+
+On restart, before migration or normal loading, Vehimap checks the vehicle and
+its managed record paths in SQLite. A committed import keeps its directory.
+Otherwise the interrupted directory moves to
+`data/import-backups/interrupted-package-<operation-id>/` before the journal
+is removed. If interrupted after that move, recovery can finish on the next
+start. It never searches for other unreferenced files or deletes older attachments.
+Pending recovery blocks competing storage operations and stale saves.
+
+Restart and check the vehicle list before retrying. Do not import a second copy
+if the vehicle was already saved. If the journal or database cannot be verified,
+preserve the entire data folder including the journal, database and sidecars,
+attachments and import-backups. Do not delete the journal to force a restart.
+Quarantined files can be incomplete. This is separate from full-backup recovery.
+
+Physical power-loss durability, explicit recovery of an already corrupt live database and
 optimistic concurrency with unrelated external writers remain separate work.
 Archive limits bound expansion, but do not establish a total memory limit for
 loading a SQLite dataset or replace arithmetic/row-count fuzzing.
@@ -78,6 +97,11 @@ loading a SQLite dataset or replace arithmetic/row-count fuzzing.
   SQLite trigger fails after attachment copy; cancellation at the same boundary;
   lease exclusion; old database/files preserved; retry commits once; oversized ZIP
   and legacy imports fail before touching active data.
+- `SqlitePackageRecoveryTests`: terminate a child process before/while copying,
+  before/during/after the SQLite transaction and during quarantine. Check a
+  second load, retry, backup round-trip, committed cleanup failure and unsafe
+  recovery evidence. `SqliteRepairTests` also verifies that a staged backup
+  missing repairs or changing their schedule history cannot replace live data.
 - `VehiclePackageImportLifecycleTests`: delayed import blocks competing commands
   and shutdown, failure/cancellation never publish incoming data, success requires
   no second caller save, and all outcomes release the UI lock.

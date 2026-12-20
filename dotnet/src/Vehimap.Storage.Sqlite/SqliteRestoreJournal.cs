@@ -17,12 +17,6 @@ internal static class SqliteRestoreJournal
 
     public static bool Exists(VehimapDataRoot root) => File.Exists(Path.Combine(root.DataPath, FileName));
 
-    public static void RecoverIfNeeded(VehimapDataRoot root)
-    {
-        using var lease = SqliteStorageLease.Enter(root);
-        RecoverUnderLease(root);
-    }
-
     public static RestoreJournal Prepare(VehimapDataRoot root, string backupPath, bool hadDatabase, bool hadAttachments)
     {
         var journal = new RestoreJournal(1, Path.GetFileName(backupPath), hadDatabase, hadAttachments,

@@ -19,6 +19,8 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 - Desktopová nightly nabízí v menu Vozidlo a v Historii akci pro zaznamenání již provedené neplánované opravy. Samostatný dialog uloží datum, popis, tachometr, cenu a poznámku do historie; náklad i servisní knížka používají tento jediný záznam. Servisní plány se nezakládají ani neoznačují za dokončené. Rozhraní je česky i anglicky a zrušení nic nezapisuje.
 
 ### Opraveno
+- Po přerušení importu balíčku vozidla Vehimap při dalším spuštění zachová přílohy uloženého vozidla. Nedokončené kopie přesune mimo aktivní přílohy do `import-backups`. Pokud se zápis podařil, ale úklid nedoběhl, aplikace doporučí restart místo opakování importu.
+- Obnova zálohy před nahrazením původních dat ověřuje i úplnost evidence závad, oprav a historie přesunů termínů.
 - Živé UI testy při ztrátě spojení s Appiem nemažou testovací kopii, dokud nepotvrdí ukončení aplikace. Neúspěšné ukončení zůstává chybou testu a podklady se zachovají pro diagnostiku.
 - Import záloh a balíčků vozidel omezuje rozbalenou velikost, počet souborů a paměť pro staré textové zálohy; odmítá konfliktní cesty a odkazy. Poškozený nebo příliš velký ZIP už nespadne do importu legacy textu. Limity jsou popsané v `dotnet/docs/IMPORT-SAFETY.md`, hlášky jsou česky i anglicky a nadlimitní export nepřepíše předchozí zálohu.
 - Import vozidla se v rozhraní objeví až po úspěšném zápisu SQLite. Při běžné chybě či zrušení před potvrzením importu se odstraní jen nově zkopírované přílohy; během importu nelze zahájit další editaci/import ani aplikaci běžně ukončit. Nucené ukončení procesu a výpadek napájení zatím tento mechanismus nepokrývá.

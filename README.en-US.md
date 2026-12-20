@@ -166,6 +166,8 @@ Data can be exported to a backup and restored later. Newer Vehimap versions use 
 
 Nightly 2.0 checks safe size limits when importing backups and vehicle packages. An oversized or unsafe archive is rejected with an explanation. Keep the original backup in that case; the limits are listed in the [import safety documentation](dotnet/docs/IMPORT-SAFETY.md).
 
+If Vehimap closes unexpectedly during a vehicle import, restart it and check the vehicle list. Import the package again only if the new vehicle is missing. If the data check fails, leave the entire data folder intact.
+
 ### Accessibility
 
 Vehimap is designed as a keyboard-first application. Important screens provide keyboard control, screen-reader-friendly labels, and separate dialogs for editing records.

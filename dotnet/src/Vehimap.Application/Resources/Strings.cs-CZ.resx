@@ -2020,6 +2020,7 @@ Stav: {5}</value></data>
   <data name="AppShell.VehiclePackage.ImportNotLoaded" xml:space="preserve"><value>Balíček vozidla nelze importovat, protože nejsou načtená data.</value></data>
   <data name="AppShell.VehiclePackage.ImportAction" xml:space="preserve"><value>importovat balíček vozidla</value></data>
   <data name="AppShell.VehiclePackage.ImportSuccess" xml:space="preserve"><value>Balíček vozidla {0} byl importován.</value></data>
+  <data name="AppShell.VehiclePackage.CleanupPending" xml:space="preserve"><value>Před dalšími změnami restartujte Vehimap, aby dokončil kontrolu příloh. Toto vozidlo už znovu neimportujte.</value></data>
   <data name="AppShell.VehiclePackage.RestoredAttachments.One" xml:space="preserve"><value>Byla obnovena 1 spravovaná příloha.</value></data>
   <data name="AppShell.VehiclePackage.RestoredAttachments.Few" xml:space="preserve"><value>Byly obnoveny {0} spravované přílohy.</value></data>
   <data name="AppShell.VehiclePackage.RestoredAttachments.Other" xml:space="preserve"><value>Bylo obnoveno {0} spravovaných příloh.</value></data>
@@ -2948,6 +2949,8 @@ Navržená akce: {6}</value></data>
   <data name="Maintenance.Status.InvalidNextServiceDate" xml:space="preserve"><value>Příští servisní termín je mimo podporovaný rozsah. Zkontrolujte datum a interval.</value></data>
   <data name="DataStoreHealth.Report.SchemaMarkerUnsupported" xml:space="preserve"><value>Databáze obsahuje verzi schématu, kterou tato verze Vehimapu nepodporuje. Nepřepisujte ji; použijte kompatibilní verzi aplikace.</value></data>
   <data name="DataStoreHealth.Report.RestorePendingSummary" xml:space="preserve"><value>Přerušená obnova zálohy vyžaduje dokončení zotavení.</value></data>
+  <data name="DataStoreHealth.Report.PackagePendingSummary" xml:space="preserve"><value>Import vozidla vyžaduje kontrolu.</value></data>
+  <data name="DataStoreHealth.Report.PackagePendingDetail" xml:space="preserve"><value>Restartujte Vehimap a před opakováním importu zkontrolujte seznam vozidel. Pokud se zotavení nezdaří, zachovejte celou datovou složku včetně souborů .package-import.json, vehimap.db a složky attachments.</value></data>
   <data name="DataStoreHealth.Report.RestorePendingDetail" xml:space="preserve"><value>Před úpravou dat restartujte Vehimap, aby dokončil zotavení. Pokud se nezdaří, zachovejte celou datovou složku včetně .restore-journal.json a import-backups; nemažte ani nenahrazujte jednotlivé databázové soubory.</value></data>
   <data name="VehicleEditor.DateHelp" xml:space="preserve"><value>Celé datum, např. {0}. Starší měsíc/rok je nadále podporován.</value></data>
   <data name="Audit.Title.MonthPrecisionVehicleDate" xml:space="preserve"><value>Doplňte přesné datum: {0}</value></data>

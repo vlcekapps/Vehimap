@@ -11,7 +11,7 @@ internal static class RestoreProcessWorker
     public static async Task<int> Main(string[] args)
     {
         // This executable is only a fault-injection fixture, never shipped with Vehimap.
-        if (args.Length != 3 || args[0] is not ("restore" or "recover")) return 2;
+        if (args.Length != 3 || args[0] is not ("restore" or "recover" or "package" or "package-recover")) return 2;
         var rootPath = Path.GetFullPath(args[1]);
         if (!rootPath.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase)
             || !File.Exists(Path.Combine(rootPath, "restore-process-fixture"))) return 3;
@@ -24,7 +24,20 @@ internal static class RestoreProcessWorker
             File.Move(marker + ".tmp", marker);
             Thread.Sleep(Timeout.Infinite);
         }
-        if (args[0] == "restore")
+        if (args[0] == "package")
+        {
+            var data = File.Exists(SqliteVehimapDataStore.GetDatabasePath(root))
+                ? await new SqliteVehimapDataStore().LoadAsync(root)
+                : new VehimapDataSet();
+            await new VehiclePackageService(null, Checkpoint)
+                .ImportVehicleAsync(Path.Combine(rootPath, "incoming.vehimapvehicle"), root, data);
+        }
+        else if (args[0] == "package-recover")
+        {
+            using var lease = SqliteStorageLease.Enter(root);
+            await PackageImportJournal.RecoverUnderLeaseAsync(root, CancellationToken.None, Checkpoint);
+        }
+        else if (args[0] == "restore")
         {
             await new SqliteBackupService(new SqliteVehimapDataStore(), new LegacyBackupService(), Checkpoint)
                 .RestoreAsync(root, new VehimapBackupBundle(Data("Incoming"), [new("attachments/record.txt", [2, 3, 4])]));

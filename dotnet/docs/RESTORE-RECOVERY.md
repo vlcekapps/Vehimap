@@ -10,7 +10,9 @@ This checkpoint addresses interrupted **backup restoration of a readable SQLite 
 4. Install staged attachments and copy the staged database through SQLite's backup API. This avoids renaming a live WAL database underneath existing SQLite connections.
 5. Publish the committed journal state only after both operations succeed. Remove the journal last. Keep the safety copies after success.
 
-Cancellation before the commit marker rolls back; after the commit marker the restore is complete. An error during rollback leaves the journal and safety copies in place. Application SQLite loads/saves, backup export and vehicle package copy operations share `.storage.lock` with restore; another cooperating access fails rather than seeing mixed state. The lock file deliberately remains after release to avoid separate lock-file identities on Unix. The active data root must be writable. This is not optimistic concurrency protection against stale datasets, the later caller save after package import, or unrelated programs editing the database directly.
+Cancellation before the commit marker rolls back; after the commit marker the restore is complete. An error during rollback leaves the journal and safety copies in place. Application SQLite loads/saves, backup export and vehicle package imports share `.storage.lock` with restore; another cooperating access fails rather than seeing mixed state. The lock file deliberately remains after release to avoid separate lock-file identities on Unix. The active data root must be writable. This is not optimistic concurrency protection against stale datasets or unrelated programs editing the database directly.
+
+Single-vehicle imports save under the same lease but use a separate attachment journal, not the full-restore rollback procedure. See [IMPORT-SAFETY.md](IMPORT-SAFETY.md).
 
 ## Restart And Recovery
 

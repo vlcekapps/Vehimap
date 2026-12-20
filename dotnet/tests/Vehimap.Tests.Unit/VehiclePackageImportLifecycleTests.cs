@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Models;
+using Vehimap.Desktop.Localization;
 using Vehimap.Domain.Models;
 using Xunit;
 
@@ -10,6 +11,7 @@ public sealed partial class MainWindowViewModelEditingTests
 {
     [Theory]
     [InlineData("success")]
+    [InlineData("cleanup-pending")]
     [InlineData("failure")]
     [InlineData("cancel")]
     public async Task Package_import_publishes_only_committed_data_and_blocks_competing_actions(string outcome)
@@ -40,15 +42,24 @@ public sealed partial class MainWindowViewModelEditingTests
         await vm.ImportVehiclePackageAsync("second.vehimapvehicle");
         Assert.Equal(1, importer.Calls);
 
-        if (outcome == "success") importer.Completion.SetResult(new(imported, "incoming", "Incoming", 0));
+        var committed = outcome is "success" or "cleanup-pending";
+        if (committed) importer.Completion.SetResult(new(imported, "incoming", "Incoming", 0, outcome == "cleanup-pending"));
         else if (outcome == "cancel") importer.Completion.SetCanceled();
         else importer.Completion.SetException(new IOException("Injected import failure"));
 
         if (outcome == "cancel") await Assert.ThrowsAnyAsync<OperationCanceledException>(() => operation);
         else await operation;
-        Assert.Equal(outcome == "success" ? "Incoming" : "Milena", Assert.Single(vm.Vehicles).Name);
+        Assert.Equal(committed ? "Incoming" : "Milena", Assert.Single(vm.Vehicles).Name);
+        if (outcome == "cleanup-pending")
+        {
+            Assert.Contains("Incoming", vm.ShellStatus);
+            Assert.Contains(DesktopLocalization.Localizer.GetString("AppShell.VehiclePackage.CleanupPending"), vm.ShellStatus);
+            await vm.ImportVehiclePackageAsync("fixture.vehimapvehicle");
+            Assert.Equal(1, importer.Calls);
+            Assert.True(await vm.ConfirmDiscardPendingEditsAsync("exit"));
+        }
         Assert.True(vm.CanUseVehicleList);
-        Assert.True(vm.CanImportVehiclePackage);
+        Assert.Equal(outcome != "cleanup-pending", vm.CanImportVehiclePackage);
         Assert.False(vm.BlockActionDuringDataImport());
         Assert.False(vm.HasPendingEdits);
         Assert.Equal("Milena", Assert.Single(data.Vehicles).Name);

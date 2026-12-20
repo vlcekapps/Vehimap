@@ -22,15 +22,15 @@ public sealed class VehiclePackageService : IVehiclePackageService
     };
 
     private readonly IAppLocalizer _localizer;
-    private readonly Action? _beforeCommit;
+    private readonly Action<string>? _checkpoint;
 
     public VehiclePackageService(IAppLocalizer? localizer = null)
         : this(localizer, null) { }
 
-    internal VehiclePackageService(IAppLocalizer? localizer, Action? beforeCommit)
+    internal VehiclePackageService(IAppLocalizer? localizer, Action<string>? checkpoint)
     {
         _localizer = localizer ?? new ResourceAppLocalizer();
-        _beforeCommit = beforeCommit;
+        _checkpoint = checkpoint;
     }
 
     public async Task<VehiclePackageExportResult> ExportVehicleAsync(
@@ -91,6 +91,8 @@ public sealed class VehiclePackageService : IVehiclePackageService
         using var lease = SqliteStorageLease.EnterStable(dataRoot);
         var tempDirectory = CreateTemporaryDirectory("vehimap-vehicle-package-import");
         var createdFiles = new List<string>();
+        PackageImportJournal? pending = null;
+        VehiclePackageImportResult? result = null;
         try
         {
             await SafeDataArchive.ExtractAsync(packagePath, tempDirectory, cancellationToken).ConfigureAwait(false);
@@ -114,31 +116,54 @@ public sealed class VehiclePackageService : IVehiclePackageService
             var importedVehicleId = ResolveImportedVehicleId(currentDataSet, sourceVehicle.Id);
             var remapped = RemapPackageData(packageData, currentDataSet, sourceVehicle.Id, importedVehicleId);
             VehicleRepairService.ValidateReferences(MergeDataSets(currentDataSet, remapped));
-            var restoredAttachments = await RestorePackageAttachmentsAsync(
-                tempDirectory,
-                dataRoot,
-                remapped.Records,
-                importedVehicleId,
-                createdFiles,
-                cancellationToken).ConfigureAwait(false);
+            var journal = new PackageImportJournal(Guid.NewGuid(), importedVehicleId,
+                File.Exists(SqliteStoragePaths.GetDatabasePath(dataRoot)));
+            var copies = PlanPackageAttachments(tempDirectory, dataRoot, remapped.Records, journal.RelativeDirectory, cancellationToken);
+            if (copies.Count > 0)
+            {
+                journal.Prepare(dataRoot);
+                pending = journal;
+                _checkpoint?.Invoke("prepared");
+                foreach (var (targetPath, sourcePath) in copies)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
+                    using var source = File.OpenRead(sourcePath);
+                    using var destination = new FileStream(targetPath, FileMode.CreateNew, FileAccess.Write);
+                    createdFiles.Add(targetPath);
+                    _checkpoint?.Invoke("file-created");
+                    await source.CopyToAsync(destination, cancellationToken).ConfigureAwait(false);
+                }
+            }
 
             var mergedData = MergeDataSets(currentDataSet, remapped);
             var importedVehicle = mergedData.Vehicles.First(item => string.Equals(item.Id, importedVehicleId, StringComparison.Ordinal));
-            _beforeCommit?.Invoke();
-            await SqliteVehimapDataStore.SaveUnderLeaseAsync(dataRoot, mergedData, cancellationToken).ConfigureAwait(false);
-            return new VehiclePackageImportResult(mergedData, importedVehicle.Id, importedVehicle.Name, restoredAttachments);
-        }
-        catch (Exception failure)
-        {
-            var cleanupFailures = new List<Exception>();
-            foreach (var path in createdFiles)
+            _checkpoint?.Invoke("before-commit");
+            cancellationToken.ThrowIfCancellationRequested();
+            result = new VehiclePackageImportResult(mergedData, importedVehicle.Id, importedVehicle.Name, copies.Count);
+            await SqliteVehimapDataStore.SaveUnderLeaseAsync(dataRoot, mergedData, cancellationToken, _checkpoint).ConfigureAwait(false);
+            if (pending is not null)
             {
-                try { File.Delete(path); }
-                catch (Exception cleanupFailure) when (cleanupFailure is IOException or UnauthorizedAccessException)
-                { cleanupFailures.Add(cleanupFailure); }
+                _checkpoint?.Invoke("committed");
+                PackageImportJournal.Finish(dataRoot);
             }
-            if (cleanupFailures.Count > 0)
-                throw new AggregateException("Package import failed and some new attachments could not be removed.", [failure, .. cleanupFailures]);
+            return result;
+        }
+        catch (Exception failure) when (pending is not null)
+        {
+            try
+            {
+                // A failed commit or journal removal is ambiguous. Never delete files
+                // that a committed SQLite transaction may already reference.
+                if (result is not null && await pending.IsCommittedAsync(dataRoot, CancellationToken.None).ConfigureAwait(false))
+                    return result with { RecoveryPending = true };
+                foreach (var path in createdFiles) File.Delete(path);
+                PackageImportJournal.Finish(dataRoot);
+            }
+            catch (Exception cleanupFailure)
+            {
+                throw new AggregateException("Package import requires recovery on reload.", failure, cleanupFailure);
+            }
             throw;
         }
         finally
@@ -314,7 +339,7 @@ public sealed class VehiclePackageService : IVehiclePackageService
         }
     }
 
-    private string BuildImportedAttachmentRelativePath(string vehicleId, string sourceRelativePath)
+    private static string BuildImportedAttachmentRelativePath(string directory, string sourceRelativePath)
     {
         var normalized = SqliteStoragePaths.NormalizeAttachmentRelativePath(sourceRelativePath);
         var fileName = Path.GetFileName(normalized.Replace('/', Path.DirectorySeparatorChar));
@@ -323,25 +348,25 @@ public sealed class VehiclePackageService : IVehiclePackageService
             fileName = AttachmentFallbackFileName;
         }
 
-        return $"{SqliteStoragePaths.AttachmentsDirectoryName}/{vehicleId}/{fileName}";
+        return $"{directory}/{fileName}";
     }
 
-    private async Task<int> RestorePackageAttachmentsAsync(
+    private Dictionary<string, string> PlanPackageAttachments(
         string packageDirectory,
         VehimapDataRoot dataRoot,
         List<VehicleRecord> records,
-        string importedVehicleId,
-        List<string> createdFiles,
+        string directory,
         CancellationToken cancellationToken)
     {
-        var restoredCount = 0;
         var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         var originalToTarget = new Dictionary<string, string>(comparer);
         var reservedTargets = new HashSet<string>(comparer);
         var plannedCopies = new Dictionary<string, string>(comparer);
-        foreach (var record in records.Where(record => record.AttachmentMode == VehicleRecordAttachmentMode.Managed).ToList())
+        for (var index = 0; index < records.Count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var record = records[index];
+            if (record.AttachmentMode != VehicleRecordAttachmentMode.Managed) continue;
             string expectedSourceRelativePath;
             try
             {
@@ -360,7 +385,7 @@ public sealed class VehiclePackageService : IVehiclePackageService
 
             if (!originalToTarget.TryGetValue(expectedSourceRelativePath, out var targetRelativePath))
             {
-                targetRelativePath = ResolveUniqueAttachmentRelativePath(dataRoot, importedVehicleId, expectedSourceRelativePath, reservedTargets);
+                targetRelativePath = ResolveUniqueAttachmentRelativePath(dataRoot, directory, expectedSourceRelativePath, reservedTargets);
                 originalToTarget[expectedSourceRelativePath] = targetRelativePath;
             }
 
@@ -368,28 +393,17 @@ public sealed class VehiclePackageService : IVehiclePackageService
             if (File.Exists(packageSourcePath))
                 plannedCopies[targetPath] = packageSourcePath;
 
-            var index = records.IndexOf(record);
             // Missing source files also receive a new, unoccupied path. Otherwise an
             // existing destination attachment could silently become the imported one.
             records[index] = record with { FilePath = targetRelativePath };
         }
 
-        foreach (var (targetPath, sourcePath) in plannedCopies)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
-            using var source = File.OpenRead(sourcePath);
-            using var destination = new FileStream(targetPath, FileMode.CreateNew, FileAccess.Write);
-            createdFiles.Add(targetPath);
-            await source.CopyToAsync(destination, cancellationToken).ConfigureAwait(false);
-            restoredCount++;
-        }
-        return restoredCount;
+        return plannedCopies;
     }
 
-    private string ResolveUniqueAttachmentRelativePath(VehimapDataRoot dataRoot, string vehicleId, string sourceRelativePath, HashSet<string> reservedTargets)
+    private static string ResolveUniqueAttachmentRelativePath(VehimapDataRoot dataRoot, string directory, string sourceRelativePath, HashSet<string> reservedTargets)
     {
-        var baseRelativePath = BuildImportedAttachmentRelativePath(vehicleId, sourceRelativePath);
+        var baseRelativePath = BuildImportedAttachmentRelativePath(directory, sourceRelativePath);
         if (!Path.Exists(SqliteStoragePaths.ResolveManagedAttachmentPath(dataRoot, baseRelativePath)) && reservedTargets.Add(baseRelativePath))
         {
             return baseRelativePath;

@@ -166,6 +166,8 @@ Data lze exportovat do zálohy a později obnovit. Novější verze Vehimapu pou
 
 Nightly 2.0 při importu kontroluje bezpečnou velikost záloh a balíčků vozidel. Příliš velký či nebezpečný archiv odmítne s vysvětlením. Původní zálohu v takovém případě ponechte; přehled omezení najdete v [dokumentaci bezpečnosti importu](dotnet/docs/IMPORT-SAFETY.md).
 
+Pokud se Vehimap během importu vozidla nečekaně ukončí, znovu ho spusťte a zkontrolujte seznam vozidel. Balíček importujte znovu jen tehdy, když přidané vozidlo chybí. Pokud se kontrola dat nezdaří, ponechte celou datovou složku beze změny.
+
 ### Přístupnost
 
 Vehimap je navržený jako keyboard-first aplikace. Důležité obrazovky mají klávesové ovládání, popsané prvky pro čtečky obrazovky a samostatné dialogy pro editaci záznamů.

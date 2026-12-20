@@ -37,7 +37,10 @@ public sealed class SqliteDataMigrationService : IDataMigrationService
     {
         Directory.CreateDirectory(dataRoot.DataPath);
 
-        SqliteRestoreJournal.RecoverIfNeeded(dataRoot);
+        using (var lease = SqliteStorageLease.Enter(dataRoot))
+        {
+            await SqliteStorageLease.RecoverUnderLeaseAsync(dataRoot, cancellationToken).ConfigureAwait(false);
+        }
 
         var databasePath = SqliteStoragePaths.GetDatabasePath(dataRoot);
         if (File.Exists(databasePath))
@@ -104,11 +107,18 @@ public sealed class SqliteDataMigrationService : IDataMigrationService
             || !expected.FuelEntries.SequenceEqual(actual.FuelEntries)
             || !expected.Records.SequenceEqual(actual.Records)
             || !expected.Reminders.SequenceEqual(actual.Reminders)
-            || !expected.MaintenancePlans.SequenceEqual(actual.MaintenancePlans))
+            || !expected.MaintenancePlans.SequenceEqual(actual.MaintenancePlans)
+            || expected.Repairs.Count != actual.Repairs.Count
+            || !expected.Repairs.Zip(actual.Repairs, SameRepair).All(equal => equal))
         {
             throw new InvalidDataException("SQLite staging verification failed; original data and safety backup were preserved.");
         }
     }
+
+    // Record equality compares the schedule arrays by reference, not their contents.
+    private static bool SameRepair(VehicleRepair expected, VehicleRepair actual) =>
+        expected with { ScheduleChanges = actual.ScheduleChanges } == actual
+        && expected.ScheduleChanges.SequenceEqual(actual.ScheduleChanges);
 
     private static IReadOnlyList<string> GetLiveLegacyFiles(VehimapDataRoot dataRoot) =>
         LegacyFileNames

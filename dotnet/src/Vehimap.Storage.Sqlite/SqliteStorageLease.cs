@@ -18,8 +18,30 @@ internal static class SqliteStorageLease
     public static FileStream EnterStable(VehimapDataRoot root)
     {
         var lease = Enter(root);
-        if (!SqliteRestoreJournal.Exists(root)) return lease;
-        lease.Dispose();
-        throw new IOException("Backup recovery is pending; reload the dataset before importing or exporting attachments.");
+        try
+        {
+            if (SqliteRestoreJournal.Exists(root) || PackageImportJournal.Exists(root))
+                throw new IOException("Storage recovery is pending; reload the dataset before importing or exporting attachments.");
+            return lease;
+        }
+        catch
+        {
+            lease.Dispose();
+            throw;
+        }
+    }
+
+    public static async Task RecoverUnderLeaseAsync(VehimapDataRoot root, CancellationToken cancellationToken)
+    {
+        if (PackageImportJournal.Exists(root))
+        {
+            if (SqliteRestoreJournal.Exists(root))
+                throw new InvalidDataException("Conflicting recovery journals; preserve the data folder for recovery.");
+            await PackageImportJournal.RecoverUnderLeaseAsync(root, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            SqliteRestoreJournal.RecoverUnderLease(root);
+        }
     }
 }

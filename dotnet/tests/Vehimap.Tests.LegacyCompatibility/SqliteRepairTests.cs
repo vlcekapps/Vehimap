@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using Vehimap.Application.Abstractions;
 using Vehimap.Application.Services;
 using Vehimap.Domain.Models;
+using Vehimap.Storage.Legacy;
 using Vehimap.Storage.Sqlite;
 using Xunit;
 
@@ -10,6 +12,47 @@ namespace Vehimap.Tests.LegacyCompatibility;
 
 public sealed partial class SqliteStorageCompatibilityTests
 {
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("changed")]
+    [InlineData("schedule")]
+    public async Task Restore_rejects_lost_or_changed_repairs_before_touching_live_data(string damage)
+    {
+        var directory = await PrepareProcessFixture(true);
+        var root = CreateDataRoot(directory);
+        try
+        {
+            var incoming = RestoreProcessWorker.Data("Incoming");
+            incoming.Repairs.Add(new VehicleRepair("repair", "v1", "Repair", "", "01.09.2026", "30.09.2026", 7,
+                VehicleRepair.Waiting, "", "", [new("02.09.2026", "20.09.2026", "30.09.2026", "Waiting for parts")]));
+            var backup = new SqliteBackupService(new DamagedRepairStore(damage), new LegacyBackupService());
+            await Assert.ThrowsAsync<InvalidDataException>(() => backup.RestoreAsync(root, new(incoming, [])));
+            Assert.False(SqliteRestoreJournal.Exists(root));
+            Assert.False(Directory.Exists(Path.Combine(root.DataPath, "import-backups")));
+            SqliteDataMigrationService.VerifyRoundTrip(RestoreProcessWorker.Data("Original"), await new SqliteVehimapDataStore().LoadAsync(root));
+            Assert.Equal(new byte[] { 1 }, await File.ReadAllBytesAsync(Path.Combine(root.DataPath, "attachments", "record.txt")));
+        }
+        finally { DeleteTempRoot(directory); }
+    }
+
+    private sealed class DamagedRepairStore(string damage) : IVehimapDataStore
+    {
+        private readonly SqliteVehimapDataStore _store = new();
+
+        public Task SaveAsync(VehimapDataRoot root, VehimapDataSet data, CancellationToken cancellationToken = default) =>
+            _store.SaveAsync(root, data, cancellationToken);
+
+        public async Task<VehimapDataSet> LoadAsync(VehimapDataRoot root, CancellationToken cancellationToken = default)
+        {
+            var data = await _store.LoadAsync(root, cancellationToken);
+            var repair = Assert.Single(data.Repairs);
+            if (damage == "missing") data.Repairs.Clear();
+            else if (damage == "changed") data.Repairs[0] = repair with { Title = "Unexpected title" };
+            else repair.ScheduleChanges[0] = repair.ScheduleChanges[0] with { Reason = "Unexpected reason" };
+            return data;
+        }
+    }
+
     [Fact]
     public async Task Repairs_upgrade_old_schema_with_backup_and_survive_backup_and_colliding_package_import()
     {

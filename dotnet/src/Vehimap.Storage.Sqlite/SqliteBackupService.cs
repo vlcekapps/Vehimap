@@ -151,6 +151,8 @@ public sealed class SqliteBackupService : IBackupService
             var verified = await _dataStore.LoadAsync(stagingRoot, cancellationToken).ConfigureAwait(false);
             SqliteDataMigrationService.VerifyRoundTrip(backupBundle.Data, verified);
             using var lease = SqliteStorageLease.Enter(dataRoot);
+            if (PackageImportJournal.Exists(dataRoot))
+                throw new IOException("Reload the dataset after an interrupted vehicle import before restoring a backup.");
             SqliteRestoreJournal.RecoverUnderLease(dataRoot);
             var preRestoreBackupPath = BackupCurrentDataBeforeRestore(dataRoot, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();

@@ -39,8 +39,9 @@ public sealed partial class SqliteStorageCompatibilityTests
                 command.CommandText = "CREATE TRIGGER reject_import BEFORE INSERT ON vehicles WHEN NEW.name = 'Incoming' BEGIN SELECT RAISE(ABORT, 'Injected import failure'); END;";
                 command.ExecuteNonQuery();
             }
-            var service = new VehiclePackageService(null, () =>
+            var service = new VehiclePackageService(null, phase =>
             {
+                if (phase != "before-commit") return;
                 beforeCommitReached = true;
                 Assert.Equal(2, Directory.GetFiles(Path.Combine(target.DataPath, "attachments"), "*", SearchOption.AllDirectories).Length);
                 Assert.Throws<IOException>(() => SqliteStorageLease.EnterStable(target));
@@ -51,6 +52,7 @@ public sealed partial class SqliteStorageCompatibilityTests
             if (cancel) Assert.IsAssignableFrom<OperationCanceledException>(exception);
             else Assert.IsType<Microsoft.Data.Sqlite.SqliteException>(exception);
             Assert.True(beforeCommitReached);
+            Assert.False(PackageImportJournal.Exists(target));
             Assert.Equal("Original", Assert.Single(current.Vehicles).Name);
             Assert.Equal("Original", Assert.Single((await store.LoadAsync(target)).Vehicles).Name);
             Assert.Equal(originalAttachment, Assert.Single(Directory.GetFiles(Path.Combine(target.DataPath, "attachments"), "*", SearchOption.AllDirectories)));

@@ -198,8 +198,16 @@ public sealed partial class MainWindowViewModel
         return ShellStatus;
     }
 
+    private bool _packageRecoveryPending;
+
     internal async Task<string> ImportVehiclePackageAsync(string packagePath, CancellationToken cancellationToken = default)
     {
+        if (_packageRecoveryPending)
+        {
+            ShellStatus = LO("AppShell.VehiclePackage.CleanupPending");
+            return ShellStatus;
+        }
+
         if (_dataRoot is null)
         {
             ShellStatus = LO("AppShell.VehiclePackage.ImportNotLoaded");
@@ -220,6 +228,7 @@ public sealed partial class MainWindowViewModel
                 .ImportVehicleAsync(packagePath, _dataRoot, _dataSet, cancellationToken), cancellationToken)
                 .ConfigureAwait(true);
             _session.RestoreDataSet(result.DataSet);
+            _packageRecoveryPending = result.RecoveryPending;
             _isImportingVehiclePackage = false;
             RefreshShellFromSessionState(result.ImportedVehicleId, DetailTabIndex, applyLaunchTabPreference: false);
             ShellStatus = LFO("AppShell.VehiclePackage.ImportSuccess", result.ImportedVehicleName);
@@ -231,7 +240,10 @@ public sealed partial class MainWindowViewModel
                     result.RestoredAttachmentCount);
             }
 
-            RequestBackgroundRefresh();
+            if (result.RecoveryPending)
+                ShellStatus += " " + LO("AppShell.VehiclePackage.CleanupPending");
+            else
+                RequestBackgroundRefresh();
         }
         catch (OperationCanceledException)
         {

@@ -7,4 +7,5 @@ public sealed record VehiclePackageImportResult(
     VehimapDataSet DataSet,
     string ImportedVehicleId,
     string ImportedVehicleName,
-    int RestoredAttachmentCount);
+    int RestoredAttachmentCount,
+    bool RecoveryPending = false);

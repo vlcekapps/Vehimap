@@ -19,6 +19,7 @@ Write-Host ""
 Write-Host "Overuji migraci legacy fixture dat, health check SQLite databaze, SQLite-only runtime zapis, SQLite backup, import stare zalohy a balicek vozidla."
 Write-Host "Includes restore journal recovery after process termination and interrupted rollback."
 Write-Host "Includes archive limits and package copy/commit rollback with shell lifecycle guards."
+Write-Host "Includes killed vehicle imports, repeatable quarantine and staged repair history verification."
 
 Push-Location $dotnetRoot
 try {

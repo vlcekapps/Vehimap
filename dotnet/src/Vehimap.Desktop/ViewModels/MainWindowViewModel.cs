@@ -157,7 +157,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool CanExportSelectedVehiclePackage => SelectedVehicle is not null && CanUseDataActions;
 
-    public bool CanImportVehiclePackage => CanUseDataActions;
+    public bool CanImportVehiclePackage => CanUseDataActions && !_packageRecoveryPending;
 
     public bool CanUseDataActions => _session.IsLoaded && !HasPendingEdits;
 
@@ -1243,6 +1243,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             _session.LoadAsync(AppContext.BaseDirectory).GetAwaiter().GetResult();
+            _packageRecoveryPending = false;
             RefreshShellFromSessionState(preferredVehicleId, preferredTabIndex, applyLaunchTabPreference);
             if (_session.LastMigrationResult is { } migrationResult
                 && (migrationResult.Migrated || !string.IsNullOrWhiteSpace(migrationResult.PreMigrationBackupPath)))

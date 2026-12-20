@@ -80,19 +80,35 @@ Live Core first passed 6/6 but produced teardown-only diagnostics: UIA exposed t
 
 Final solution rerun after the test-helper fix: 744 unit, 76 compatibility and 33 UI configuration cases passed, with 69 opt-in live cases explicitly skipped; TRX evidence is under `dotnet/artifacts/beta-audit/restore-final/`. There were no subsequent production-code changes after the published build above.
 
+## Interrupted Vehicle Import Follow-Up
+
+Package imports now use a separate attachment journal. On restart a committed
+vehicle retains its copies; an uncommitted import's directory moves to quarantine
+without deleting unrelated files. See [IMPORT-SAFETY.md](IMPORT-SAFETY.md).
+Full-backup staging also compares repairs and every schedule change by value
+before modifying the live root. This addresses process termination, not a
+physical power failure or writers ignoring the storage lease.
+
+On 20 December 2026 the Release solution passed 869 unit, 99 compatibility
+and 37 UI configuration tests. The storage gate independently reran 87
+compatibility and 34 unit tests, including termination of isolated workers
+during import and recovery. The 71 opt-in live UI cases were skipped; this
+run did not exercise an installed update or a screen reader. The corresponding
+local Windows x64 build is `2.0.0-nightly.local.20261220105631`.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in
 [IMPORT-SAFETY.md](IMPORT-SAFETY.md): 852 unit, 83 compatibility and 37 UI
 configuration cases passed; live Core passed 6/6 on repeat. The first Core run's
 backend disconnect is preserved separately, along with the safe-teardown correction.
-The local nightly is `2.0.0-nightly.local.20260909215058`. These results narrow the
+The September nightly was `2.0.0-nightly.local.20260909215058`. These results narrow the
 following list; they do not close it wholesale.
 
 - Follow-up: the process-termination part of restore safety now has a journal, repeatable rollback and real child-process kill regressions, described in [RESTORE-RECOVERY.md](RESTORE-RECOVERY.md). Physical power loss, filesystem durability and disk-full failure remain distinct validation work; do not advertise power-loss-atomic restore. The actual safety directory is `data/import-backups/<id>/`; preserve it with the journal on failure.
 - Explicit recovery into an already corrupt or incompatible live database needs a separate quarantined-replacement flow. Current load/save guards correctly refuse to overwrite it; do not weaken them just to make a restore test pass. `DesktopSessionController.LoadAsync` only sets its data root after successful bootstrap, while the restore menu currently uses `CanUseDataActions`/`IsLoaded`. Recovery therefore needs a separately resolved root and an explicit confirmed action without enabling ordinary editors over an unloaded dataset. Use a new isolated data root to recover a backup until this workflow is implemented.
 - ZIP expansion/entry-count limits and bounded legacy imports now have focused regressions; see [IMPORT-SAFETY.md](IMPORT-SAFETY.md). Extreme imported datasets still need systematic arithmetic/row-count/memory fuzzing (aggregate decimal totals and enormous date ranges); archive bounds are not a total memory guarantee.
-- Package import now holds the storage lease through copy and SQLite commit, cleans newly copied files on normal failure/cancellation and only then publishes shell state. There is no second caller save. Process-kill orphan cleanup for package imports and optimistic concurrency across unrelated external database writers remain open; full-backup restore journaling does not cover package imports.
+- Optimistic concurrency across unrelated external database writers remains open. Test disk-full scenarios separately from the child-process interruption tests.
 - The complete extended UI suite, slow-save cancellation, NVDA/Narrator, high contrast/scaling, real installer update/relaunch and macOS/Linux/Android execution remain independent acceptance work. Current TextBox/UIA and native-tray limitations remain in `ACCESSIBILITY.md`; no new ACR conformance claim is made.
 - Some shell cards intentionally hide editing actions while their workspace windows expose them. The tests now use the implemented entry points; making all cards consistent is a separate UX decision, not grounds for silently changing an assertion or bringing inline editors back.
 
