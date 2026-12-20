@@ -36,9 +36,39 @@ records two live Appium paths and their limits. Manual NVDA/Narrator speech,
 contrast and scaled-layout checks remain required; passing driver assertions
 does not establish conformance.
 
+## Desktop framework review (2026-12-20)
+
+Desktop now uses Avalonia **12.2.2**. Changes since 12.1.2 relevant to our checks:
+
+- [12.1.3](https://github.com/AvaloniaUI/Avalonia/releases/tag/12.1.3) fixes Windows
+  UIA selection reporting (#22151). [12.1.4](https://github.com/AvaloniaUI/Avalonia/releases/tag/12.1.4)
+  adds MenuItem expand/collapse and invoke (#22295), fixes focus after closing an
+  overlay (#22345) and exposes headings and list metadata to AT-SPI (#22383).
+- [12.2.0](https://github.com/AvaloniaUI/Avalonia/releases/tag/12.2.0) exposes
+  LabeledBy to Windows UIA (#22671), skips disabled controls in Tab navigation
+  (#22795) and keeps tab strips reachable (#22466).
+- [12.2.1](https://github.com/AvaloniaUI/Avalonia/releases/tag/12.2.1) improves
+  accessibility activation of list items and tabs on macOS (#22904).
+  [12.2.2](https://github.com/AvaloniaUI/Avalonia/releases/tag/12.2.2) reports
+  position and set size on Windows (#23122), fixes popup focus reporting (#23096)
+  and enables ListBox scrolling through automation (#23101).
+
+[#9770](https://github.com/AvaloniaUI/Avalonia/issues/9770) is still open.
+The [12.2.2 TextBox peer](https://github.com/AvaloniaUI/Avalonia/blob/12.2.2/src/Avalonia.Controls/Automation/Peers/TextBoxAutomationPeer.cs)
+still implements IValueProvider, not UIA TextPattern. Keep the temporary text
+navigation fallback. Neither general UIA selection fixes nor LabeledBy replace it.
+
+Windows x64 check with .NET SDK 10.0.405, isolated Appium 3.9.1, Windows driver
+6.3.1 and WinAppDriver 1.2.1: initial VehicleListBox focus, F10 from the list,
+and keyboard opening of the category ComboBox passed. The separate pointer/F10
+test timed out on both desktop versions. One trace showed focus on the selected
+ListBoxItem rather than its parent. The revised test clicks that row, waits for
+focus before F10 and checks return to the exact same row; it passed on 12.2.2.
+This does not establish NVDA/Narrator speech, all editor flows or tray behavior.
+
 ## Desktop framework review (2026-09-06)
 
-The desktop host now uses Avalonia **12.1.2**, independently of the Android/Mobile
+The desktop host was upgraded to Avalonia **12.1.2**, independently of the Android/Mobile
 12.0.4 baseline below. Relevant upstream changes include the detached-control focus
 restore fix (#22113), AccessKeyHandler handling with no focused descendant (#21920),
 ComboBox selected-item scrolling (#21764), Windows UIA ExpandCollapseState ordering
@@ -66,8 +96,8 @@ do not remove working accessibility behavior merely because the framework was up
   including menu items and radio-button based navigation controls.
 - Every interactive control must have a human accessible name through visible content
   or `AutomationProperties.Name`. `AutomationProperties.LabeledBy` is allowed for
-  targeted experiments, but it is not the mandatory baseline yet because the local
-  Avalonia 12.0.4 UIA documentation marks `LabeledByPropertyId` as not implemented.
+  label relationships on desktop since 12.2.0. Retain explicit names until verified
+  with NVDA and Narrator; a label relationship alone is not speech evidence.
 - Any `TextBlock` with an `AutomationProperties.AutomationId` is considered important
   content or diagnostics and must also expose an explicit `AutomationProperties.Name`.
   Do not rely on implicit text extraction for support-oriented summaries or details.
@@ -245,6 +275,12 @@ Avalonia shell. New entries require a regression test.
 ## Android and TalkBack framework status
 
 Last verified package: `Avalonia 12.0.4`.
+
+**Upstream update, 2026-12-20:** [Avalonia 12.2.0](https://github.com/AvaloniaUI/Avalonia/releases/tag/12.2.0)
+added [Android role mapping](https://github.com/AvaloniaUI/Avalonia/pull/22681)
+including Button, and accessibility focus reporting (#22849). Version 12.2.1
+also addresses node parenting (#23009) and focus requests (#23054). These are
+candidates for the next physical TalkBack check, not results from our pinned APK.
 
 The first Android nightly uses standard Avalonia controls and exposes accessible names,
 actions and selection state through Avalonia automation peers. On the tested Android 16

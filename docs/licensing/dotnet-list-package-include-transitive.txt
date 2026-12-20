@@ -7,46 +7,46 @@ Project 'Vehimap.Storage.Legacy' has the following package references
 Project 'Vehimap.Platform' has the following package references
    [net10.0]:
    Top-level Package                   Requested   Resolved
-   > Microsoft.Win32.SystemEvents      10.0.0      10.0.0
+   > Microsoft.Win32.SystemEvents      10.0.16     10.0.16
 
 Project 'Vehimap.Desktop' has the following package references
    [net10.0]:
    Top-level Package             Requested   Resolved
-   > Avalonia                    12.1.2      12.1.2
-   > Avalonia.Desktop            12.1.2      12.1.2
-   > Avalonia.Themes.Fluent      12.1.2      12.1.2
+   > Avalonia                    12.2.2      12.2.2
+   > Avalonia.Desktop            12.2.2      12.2.2
+   > Avalonia.Themes.Fluent      12.2.2      12.2.2
    > CommunityToolkit.Mvvm       8.4.2       8.4.2
 
    Transitive Package                            Resolved
    > Avalonia.Angle.Windows.Natives              2.1.27548.20260419
-   > Avalonia.BuildServices                      11.3.2
-   > Avalonia.FreeDesktop                        12.1.2
-   > Avalonia.FreeDesktop.AtSpi                  12.1.2
-   > Avalonia.HarfBuzz                           12.1.2
-   > Avalonia.Native                             12.1.2
-   > Avalonia.Remote.Protocol                    12.1.2
-   > Avalonia.Skia                               12.1.2
-   > Avalonia.Win32                              12.1.2
-   > Avalonia.X11                                12.1.2
+   > Avalonia.BuildServices                      12.0.0
+   > Avalonia.FreeDesktop                        12.2.2
+   > Avalonia.FreeDesktop.AtSpi                  12.2.2
+   > Avalonia.HarfBuzz                           12.2.2
+   > Avalonia.Native                             12.2.2
+   > Avalonia.Remote.Protocol                    12.2.2
+   > Avalonia.Skia                               12.2.2
+   > Avalonia.Win32                              12.2.2
+   > Avalonia.X11                                12.2.2
    > HarfBuzzSharp                               8.3.1.3
    > HarfBuzzSharp.NativeAssets.Linux            8.3.1.3
    > HarfBuzzSharp.NativeAssets.macOS            8.3.1.3
    > HarfBuzzSharp.NativeAssets.WebAssembly      8.3.1.3
    > HarfBuzzSharp.NativeAssets.Win32            8.3.1.3
-   > MicroCom.Runtime                            0.11.6
-   > Microsoft.Data.Sqlite                       10.0.0
-   > Microsoft.Data.Sqlite.Core                  10.0.0
-   > Microsoft.Win32.SystemEvents                10.0.0
+   > MicroCom.Runtime                            0.11.7
+   > Microsoft.Data.Sqlite                       10.0.16
+   > Microsoft.Data.Sqlite.Core                  10.0.16
+   > Microsoft.Win32.SystemEvents                10.0.16
    > SkiaSharp                                   3.119.4
    > SkiaSharp.NativeAssets.Linux                3.119.4
    > SkiaSharp.NativeAssets.macOS                3.119.4
    > SkiaSharp.NativeAssets.WebAssembly          3.119.4
    > SkiaSharp.NativeAssets.Win32                3.119.4
-   > SourceGear.sqlite3                          3.50.4.5
-   > SQLitePCLRaw.bundle_e_sqlite3               3.0.3
-   > SQLitePCLRaw.config.e_sqlite3               3.0.3
-   > SQLitePCLRaw.core                           3.0.3
-   > SQLitePCLRaw.provider.e_sqlite3             3.0.3
+   > SQLite                                      3.53.4
+   > SQLitePCLRaw.bundle_e_sqlite3               3.0.5
+   > SQLitePCLRaw.config.e_sqlite3               3.0.5
+   > SQLitePCLRaw.core                           3.0.5
+   > SQLitePCLRaw.provider.e_sqlite3             3.0.5
    > Tmds.DBus.Protocol                          0.94.1
 
 Project 'Vehimap.Updater' has the following package references
@@ -54,150 +54,150 @@ Project 'Vehimap.Updater' has the following package references
 Project 'Vehimap.Tests.Unit' has the following package references
    [net10.0]:
    Top-level Package                Requested   Resolved
-   > Microsoft.NET.Test.Sdk         17.11.1     17.11.1
-   > xunit                          2.9.0       2.9.0
+   > Microsoft.NET.Test.Sdk         17.14.2     17.14.2
+   > xunit                          2.9.3       2.9.3
    > xunit.runner.visualstudio      2.8.2       2.8.2
 
    Transitive Package                            Resolved
-   > Avalonia                                    12.1.2
+   > Avalonia                                    12.2.2
    > Avalonia.Angle.Windows.Natives              2.1.27548.20260419
-   > Avalonia.BuildServices                      11.3.2
-   > Avalonia.Desktop                            12.1.2
-   > Avalonia.FreeDesktop                        12.1.2
-   > Avalonia.FreeDesktop.AtSpi                  12.1.2
-   > Avalonia.HarfBuzz                           12.1.2
-   > Avalonia.Native                             12.1.2
-   > Avalonia.Remote.Protocol                    12.1.2
-   > Avalonia.Skia                               12.1.2
-   > Avalonia.Themes.Fluent                      12.1.2
-   > Avalonia.Win32                              12.1.2
-   > Avalonia.X11                                12.1.2
+   > Avalonia.BuildServices                      12.0.0
+   > Avalonia.Desktop                            12.2.2
+   > Avalonia.FreeDesktop                        12.2.2
+   > Avalonia.FreeDesktop.AtSpi                  12.2.2
+   > Avalonia.HarfBuzz                           12.2.2
+   > Avalonia.Native                             12.2.2
+   > Avalonia.Remote.Protocol                    12.2.2
+   > Avalonia.Skia                               12.2.2
+   > Avalonia.Themes.Fluent                      12.2.2
+   > Avalonia.Win32                              12.2.2
+   > Avalonia.X11                                12.2.2
    > CommunityToolkit.Mvvm                       8.4.2
    > HarfBuzzSharp                               8.3.1.3
    > HarfBuzzSharp.NativeAssets.Linux            8.3.1.3
    > HarfBuzzSharp.NativeAssets.macOS            8.3.1.3
    > HarfBuzzSharp.NativeAssets.WebAssembly      8.3.1.3
    > HarfBuzzSharp.NativeAssets.Win32            8.3.1.3
-   > MicroCom.Runtime                            0.11.6
-   > Microsoft.CodeCoverage                      17.11.1
-   > Microsoft.Data.Sqlite                       10.0.0
-   > Microsoft.Data.Sqlite.Core                  10.0.0
-   > Microsoft.TestPlatform.ObjectModel          17.11.1
-   > Microsoft.TestPlatform.TestHost             17.11.1
-   > Microsoft.Win32.SystemEvents                10.0.0
-   > Newtonsoft.Json                             13.0.1
+   > MicroCom.Runtime                            0.11.7
+   > Microsoft.CodeCoverage                      17.14.2
+   > Microsoft.Data.Sqlite                       10.0.16
+   > Microsoft.Data.Sqlite.Core                  10.0.16
+   > Microsoft.TestPlatform.ObjectModel          17.14.2
+   > Microsoft.TestPlatform.TestHost             17.14.2
+   > Microsoft.Win32.SystemEvents                10.0.16
+   > Newtonsoft.Json                             13.0.3
    > SkiaSharp                                   3.119.4
    > SkiaSharp.NativeAssets.Linux                3.119.4
    > SkiaSharp.NativeAssets.macOS                3.119.4
    > SkiaSharp.NativeAssets.WebAssembly          3.119.4
    > SkiaSharp.NativeAssets.Win32                3.119.4
-   > SourceGear.sqlite3                          3.50.4.5
-   > SQLitePCLRaw.bundle_e_sqlite3               3.0.3
-   > SQLitePCLRaw.config.e_sqlite3               3.0.3
-   > SQLitePCLRaw.core                           3.0.3
-   > SQLitePCLRaw.provider.e_sqlite3             3.0.3
+   > SQLite                                      3.53.4
+   > SQLitePCLRaw.bundle_e_sqlite3               3.0.5
+   > SQLitePCLRaw.config.e_sqlite3               3.0.5
+   > SQLitePCLRaw.core                           3.0.5
+   > SQLitePCLRaw.provider.e_sqlite3             3.0.5
    > Tmds.DBus.Protocol                          0.94.1
    > xunit.abstractions                          2.0.3
-   > xunit.analyzers                             1.15.0
-   > xunit.assert                                2.9.0
-   > xunit.core                                  2.9.0
-   > xunit.extensibility.core                    2.9.0
-   > xunit.extensibility.execution               2.9.0
+   > xunit.analyzers                             1.18.0
+   > xunit.assert                                2.9.3
+   > xunit.core                                  2.9.3
+   > xunit.extensibility.core                    2.9.3
+   > xunit.extensibility.execution               2.9.3
 
 Project 'Vehimap.Tests.LegacyCompatibility' has the following package references
    [net10.0]:
    Top-level Package                Requested   Resolved
-   > Microsoft.NET.Test.Sdk         17.11.1     17.11.1
-   > xunit                          2.9.0       2.9.0
+   > Microsoft.NET.Test.Sdk         17.14.2     17.14.2
+   > xunit                          2.9.3       2.9.3
    > xunit.runner.visualstudio      2.8.2       2.8.2
 
    Transitive Package                        Resolved
-   > Microsoft.CodeCoverage                  17.11.1
-   > Microsoft.Data.Sqlite                   10.0.0
-   > Microsoft.Data.Sqlite.Core              10.0.0
-   > Microsoft.TestPlatform.ObjectModel      17.11.1
-   > Microsoft.TestPlatform.TestHost         17.11.1
-   > Newtonsoft.Json                         13.0.1
-   > SourceGear.sqlite3                      3.50.4.5
-   > SQLitePCLRaw.bundle_e_sqlite3           3.0.3
-   > SQLitePCLRaw.config.e_sqlite3           3.0.3
-   > SQLitePCLRaw.core                       3.0.3
-   > SQLitePCLRaw.provider.e_sqlite3         3.0.3
+   > Microsoft.CodeCoverage                  17.14.2
+   > Microsoft.Data.Sqlite                   10.0.16
+   > Microsoft.Data.Sqlite.Core              10.0.16
+   > Microsoft.TestPlatform.ObjectModel      17.14.2
+   > Microsoft.TestPlatform.TestHost         17.14.2
+   > Newtonsoft.Json                         13.0.3
+   > SQLite                                  3.53.4
+   > SQLitePCLRaw.bundle_e_sqlite3           3.0.5
+   > SQLitePCLRaw.config.e_sqlite3           3.0.5
+   > SQLitePCLRaw.core                       3.0.5
+   > SQLitePCLRaw.provider.e_sqlite3         3.0.5
    > xunit.abstractions                      2.0.3
-   > xunit.analyzers                         1.15.0
-   > xunit.assert                            2.9.0
-   > xunit.core                              2.9.0
-   > xunit.extensibility.core                2.9.0
-   > xunit.extensibility.execution           2.9.0
+   > xunit.analyzers                         1.18.0
+   > xunit.assert                            2.9.3
+   > xunit.core                              2.9.3
+   > xunit.extensibility.core                2.9.3
+   > xunit.extensibility.execution           2.9.3
 
 Project 'Vehimap.Tests.UI' has the following package references
    [net10.0]:
    Top-level Package                Requested   Resolved
-   > Appium.WebDriver               8.2.0       8.2.0
-   > Microsoft.NET.Test.Sdk         17.11.1     17.11.1
-   > xunit                          2.9.0       2.9.0
+   > Appium.WebDriver               8.4.0       8.4.0
+   > Microsoft.NET.Test.Sdk         17.14.2     17.14.2
+   > xunit                          2.9.3       2.9.3
    > xunit.runner.visualstudio      2.8.2       2.8.2
 
    Transitive Package                            Resolved
-   > Avalonia                                    12.1.2
+   > Avalonia                                    12.2.2
    > Avalonia.Angle.Windows.Natives              2.1.27548.20260419
-   > Avalonia.BuildServices                      11.3.2
-   > Avalonia.Desktop                            12.1.2
-   > Avalonia.FreeDesktop                        12.1.2
-   > Avalonia.FreeDesktop.AtSpi                  12.1.2
-   > Avalonia.HarfBuzz                           12.1.2
-   > Avalonia.Native                             12.1.2
-   > Avalonia.Remote.Protocol                    12.1.2
-   > Avalonia.Skia                               12.1.2
-   > Avalonia.Themes.Fluent                      12.1.2
-   > Avalonia.Win32                              12.1.2
-   > Avalonia.X11                                12.1.2
+   > Avalonia.BuildServices                      12.0.0
+   > Avalonia.Desktop                            12.2.2
+   > Avalonia.FreeDesktop                        12.2.2
+   > Avalonia.FreeDesktop.AtSpi                  12.2.2
+   > Avalonia.HarfBuzz                           12.2.2
+   > Avalonia.Native                             12.2.2
+   > Avalonia.Remote.Protocol                    12.2.2
+   > Avalonia.Skia                               12.2.2
+   > Avalonia.Themes.Fluent                      12.2.2
+   > Avalonia.Win32                              12.2.2
+   > Avalonia.X11                                12.2.2
    > CommunityToolkit.Mvvm                       8.4.2
    > HarfBuzzSharp                               8.3.1.3
    > HarfBuzzSharp.NativeAssets.Linux            8.3.1.3
    > HarfBuzzSharp.NativeAssets.macOS            8.3.1.3
    > HarfBuzzSharp.NativeAssets.WebAssembly      8.3.1.3
    > HarfBuzzSharp.NativeAssets.Win32            8.3.1.3
-   > MicroCom.Runtime                            0.11.6
-   > Microsoft.CodeCoverage                      17.11.1
-   > Microsoft.Data.Sqlite                       10.0.0
-   > Microsoft.Data.Sqlite.Core                  10.0.0
-   > Microsoft.TestPlatform.ObjectModel          17.11.1
-   > Microsoft.TestPlatform.TestHost             17.11.1
-   > Microsoft.Win32.SystemEvents                10.0.0
-   > Newtonsoft.Json                             13.0.1
-   > Selenium.WebDriver                          4.36.0
+   > MicroCom.Runtime                            0.11.7
+   > Microsoft.CodeCoverage                      17.14.2
+   > Microsoft.Data.Sqlite                       10.0.16
+   > Microsoft.Data.Sqlite.Core                  10.0.16
+   > Microsoft.TestPlatform.ObjectModel          17.14.2
+   > Microsoft.TestPlatform.TestHost             17.14.2
+   > Microsoft.Win32.SystemEvents                10.0.16
+   > Newtonsoft.Json                             13.0.3
+   > Selenium.WebDriver                          4.46.0
    > SkiaSharp                                   3.119.4
    > SkiaSharp.NativeAssets.Linux                3.119.4
    > SkiaSharp.NativeAssets.macOS                3.119.4
    > SkiaSharp.NativeAssets.WebAssembly          3.119.4
    > SkiaSharp.NativeAssets.Win32                3.119.4
-   > SourceGear.sqlite3                          3.50.4.5
-   > SQLitePCLRaw.bundle_e_sqlite3               3.0.3
-   > SQLitePCLRaw.config.e_sqlite3               3.0.3
-   > SQLitePCLRaw.core                           3.0.3
-   > SQLitePCLRaw.provider.e_sqlite3             3.0.3
-   > System.Drawing.Common                       8.0.10
+   > SQLite                                      3.53.4
+   > SQLitePCLRaw.bundle_e_sqlite3               3.0.5
+   > SQLitePCLRaw.config.e_sqlite3               3.0.5
+   > SQLitePCLRaw.core                           3.0.5
+   > SQLitePCLRaw.provider.e_sqlite3             3.0.5
+   > System.Drawing.Common                       10.0.11
    > Tmds.DBus.Protocol                          0.94.1
    > xunit.abstractions                          2.0.3
-   > xunit.analyzers                             1.15.0
-   > xunit.assert                                2.9.0
-   > xunit.core                                  2.9.0
-   > xunit.extensibility.core                    2.9.0
-   > xunit.extensibility.execution               2.9.0
+   > xunit.analyzers                             1.18.0
+   > xunit.assert                                2.9.3
+   > xunit.core                                  2.9.3
+   > xunit.extensibility.core                    2.9.3
+   > xunit.extensibility.execution               2.9.3
 
 Project 'Vehimap.Storage.Sqlite' has the following package references
    [net10.0]:
    Top-level Package                    Requested   Resolved
-   > Microsoft.Data.Sqlite              10.0.0      10.0.0
-   > SQLitePCLRaw.bundle_e_sqlite3      3.0.3       3.0.3
+   > Microsoft.Data.Sqlite              10.0.16     10.0.16
+   > SQLitePCLRaw.bundle_e_sqlite3      3.0.5       3.0.5
 
    Transitive Package                     Resolved
-   > Microsoft.Data.Sqlite.Core           10.0.0
-   > SourceGear.sqlite3                   3.50.4.5
-   > SQLitePCLRaw.config.e_sqlite3        3.0.3
-   > SQLitePCLRaw.core                    3.0.3
-   > SQLitePCLRaw.provider.e_sqlite3      3.0.3
+   > Microsoft.Data.Sqlite.Core           10.0.16
+   > SQLite                               3.53.4
+   > SQLitePCLRaw.config.e_sqlite3        3.0.5
+   > SQLitePCLRaw.core                    3.0.5
+   > SQLitePCLRaw.provider.e_sqlite3      3.0.5
 
 Project 'Vehimap.Mobile' has the following package references
    [net10.0]:
@@ -210,10 +210,10 @@ Project 'Vehimap.Mobile' has the following package references
    > Avalonia.BuildServices               11.3.2
    > Avalonia.Remote.Protocol             12.0.4
    > MicroCom.Runtime                     0.11.4
-   > Microsoft.Data.Sqlite                10.0.0
-   > Microsoft.Data.Sqlite.Core           10.0.0
-   > SourceGear.sqlite3                   3.50.4.5
-   > SQLitePCLRaw.bundle_e_sqlite3        3.0.3
-   > SQLitePCLRaw.config.e_sqlite3        3.0.3
-   > SQLitePCLRaw.core                    3.0.3
-   > SQLitePCLRaw.provider.e_sqlite3      3.0.3
+   > Microsoft.Data.Sqlite                10.0.16
+   > Microsoft.Data.Sqlite.Core           10.0.16
+   > SQLite                               3.53.4
+   > SQLitePCLRaw.bundle_e_sqlite3        3.0.5
+   > SQLitePCLRaw.config.e_sqlite3        3.0.5
+   > SQLitePCLRaw.core                    3.0.5
+   > SQLitePCLRaw.provider.e_sqlite3      3.0.5

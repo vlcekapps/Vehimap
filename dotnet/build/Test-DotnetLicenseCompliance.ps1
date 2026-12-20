@@ -86,7 +86,7 @@ function Test-ThirdPartyNotices {
         "Microsoft.Win32.SystemEvents",
         "HarfBuzzSharp.NativeAssets.Win32",
         "SkiaSharp.NativeAssets.Win32",
-        "SourceGear.sqlite3",
+        "| SQLite |",
         "SQLitePCLRaw.provider.e_sqlite3",
         "Tmds.DBus.Protocol"
     )

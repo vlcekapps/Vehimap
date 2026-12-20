@@ -28,7 +28,7 @@ Install these tools on every development platform:
 
 Avalonia does not require a separate installation. `dotnet restore` downloads Avalonia 12 and all other NuGet packages declared by the solution.
 
-The desktop host currently pins Avalonia **12.1.2**. The independent Android/Mobile
+The desktop host currently pins Avalonia **12.2.2**. The independent Android/Mobile
 host remains on **12.0.4** until its own device/accessibility upgrade validation.
 Restoring or building the desktop solution does not require an Android workload or
 Avalonia templates. Keep the packages within each host consistent; desktop UIA
@@ -75,10 +75,10 @@ pwsh ./dotnet/build/Test-DotnetDeveloperEnvironment.ps1 -IncludeReleaseTools
 
 ### Windows Appium UI Tests
 
-The normal test suite can run without Appium; live desktop UI tests skip when the server is unavailable. To run the same UI smoke path as CI, install:
+The normal test suite can run without Appium; live desktop UI tests skip when the server is unavailable. The existing Windows smoke path uses:
 
-- Node.js 20 or later and npm.
-- Appium and its Windows driver: `npm install -g appium`, then `appium driver install windows`.
+- For Appium 3.9.1: Node.js 20.19+ (20.x), 22.12+ (22.x) or 24+, and npm 10+.
+- Appium 3 and its legacy Windows driver in an isolated test environment (see the maintenance warning below before installing or upgrading).
 - Microsoft WinAppDriver 1.2.1.
 - Windows Developer Mode if required by WinAppDriver on the machine.
 
@@ -94,6 +94,15 @@ dotnet test ./tests/Vehimap.Tests.UI/Vehimap.Tests.UI.csproj -c Release
 ```
 
 Use NVDA and Narrator for the documented manual accessibility matrix. Appium does not replace screen-reader testing.
+
+The [Windows driver](https://github.com/appium/appium-windows-driver) is deprecated
+and does not support Appium 4. Do not silently switch the existing tests to a new
+backend. Evaluate its WinCore successor separately, including the keyboard commands,
+focus assertions and session cleanup used here. The isolated 2026-12-20 trial of
+Appium 3.9.1 with Windows driver 6.3.1 found npm advisories in bundled dependencies,
+including [shell-quote](https://github.com/advisories/GHSA-pqg4-j6r4-53mv).
+Do not promote this combination to the shared test environment. Keep test servers
+on loopback and stop them after testing. These npm packages do not ship with Vehimap.
 
 #### Strict Local Verification
 

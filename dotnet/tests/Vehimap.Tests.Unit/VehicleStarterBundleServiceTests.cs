@@ -115,7 +115,7 @@ public sealed class VehicleStarterBundleServiceTests
         };
 
         var preview = _service.BuildPreview(dataSet, "veh_1", new DateOnly(2026, 4, 2));
-        var reminder = Assert.Single(preview.Items.Where(item => item.Section == Vehimap.Application.Models.VehicleStarterBundleSection.Reminder));
+        var reminder = Assert.Single(preview.Items, item => item.Section == Vehimap.Application.Models.VehicleStarterBundleSection.Reminder);
 
         Assert.Equal("2026-05-02", reminder.DueDate);
         Assert.True(VehimapValueParser.TryParseEventDate(reminder.DueDate, out var parsedDate));

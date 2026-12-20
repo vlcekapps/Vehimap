@@ -50,7 +50,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         Assert.Equal(1, backgroundRefreshCount);
         Assert.NotNull(viewModel.ReminderWorkspace.SelectedReminder);
         Assert.Equal("Objednat pneuservis", viewModel.ReminderWorkspace.SelectedReminder!.Title);
-        var savedReminder = Assert.Single(dataStore.CurrentDataSet.Reminders.Where(item => item.Title == "Objednat pneuservis" && item.VehicleId == "veh_1"));
+        var savedReminder = Assert.Single(dataStore.CurrentDataSet.Reminders, item => item.Title == "Objednat pneuservis" && item.VehicleId == "veh_1");
         Assert.Equal("Každý rok", savedReminder.RepeatMode);
         Assert.Equal("Nová připomínka byla uložena.", viewModel.ReminderWorkspace.ReminderEditorStatus);
     }
@@ -248,7 +248,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         var viewModel = CreateViewModel(dataRoot, dataStore);
         var requestedTargets = new List<DesktopFocusTarget>();
         viewModel.FocusRequested += requestedTargets.Add;
-        viewModel.SelectedVehicle = Assert.Single(viewModel.Vehicles.Where(item => item.Id == "veh_1"));
+        viewModel.SelectedVehicle = Assert.Single(viewModel.Vehicles, item => item.Id == "veh_1");
         viewModel.ConfirmVehicleDeleteHandler = _ => Task.FromResult(true);
 
         await viewModel.DeleteSelectedVehicleCommand.ExecuteAsync(null);
@@ -1004,7 +1004,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         Assert.NotNull(viewModel.SelectedVehicle);
         Assert.Equal("Božena", viewModel.SelectedVehicle!.Name);
         Assert.Contains(dataStore.CurrentDataSet.Vehicles, item => item.Name == "Božena");
-        var savedVehicle = Assert.Single(dataStore.CurrentDataSet.Vehicles.Where(item => item.Id == viewModel.SelectedVehicle.Id));
+        var savedVehicle = Assert.Single(dataStore.CurrentDataSet.Vehicles, item => item.Id == viewModel.SelectedVehicle.Id);
         Assert.Equal("Osobní vozidla", savedVehicle.Category);
         Assert.Equal("2AB3456", savedVehicle.Plate);
         Assert.Equal("05/2025", savedVehicle.LastTk);
@@ -1078,9 +1078,9 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         await viewModel.SaveVehicleCommand.ExecuteAsync(null);
 
         Assert.Equal("Milena po servisu", viewModel.SelectedVehicle?.Name);
-        var savedVehicle = Assert.Single(dataStore.CurrentDataSet.Vehicles.Where(item => item.Id == "veh_1"));
+        var savedVehicle = Assert.Single(dataStore.CurrentDataSet.Vehicles, item => item.Id == "veh_1");
         Assert.Equal("Milena po servisu", savedVehicle.Name);
-        var savedMeta = Assert.Single(dataStore.CurrentDataSet.VehicleMetaEntries.Where(item => item.VehicleId == "veh_1"));
+        var savedMeta = Assert.Single(dataStore.CurrentDataSet.VehicleMetaEntries, item => item.VehicleId == "veh_1");
         Assert.Equal("Odstaveno", savedMeta.State);
         Assert.Equal("Nafta", savedMeta.Powertrain);
         Assert.Equal("rodina, servis", savedMeta.Tags);
@@ -1183,7 +1183,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
 
         await viewModel.SaveVehicleCommand.ExecuteAsync(null);
 
-        var savedMeta = Assert.Single(dataStore.CurrentDataSet.VehicleMetaEntries.Where(item => item.VehicleId == "veh_1"));
+        var savedMeta = Assert.Single(dataStore.CurrentDataSet.VehicleMetaEntries, item => item.VehicleId == "veh_1");
         Assert.Equal("Neznámý stav", savedMeta.State);
         Assert.Equal("Benzín", savedMeta.Powertrain);
         Assert.Equal("klima", savedMeta.ClimateProfile);
@@ -1257,7 +1257,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         dataSet.VehicleMetaEntries.Add(new VehicleMeta("veh_1", "Běžný provoz", "rodina", "Benzín", "", "", ""));
         var dataStore = new MutableStubLegacyDataStore(dataSet);
         var viewModel = CreateViewModel(dataRoot, dataStore);
-        viewModel.SelectedVehicle = Assert.Single(viewModel.Vehicles.Where(item => item.Id == "veh_1"));
+        viewModel.SelectedVehicle = Assert.Single(viewModel.Vehicles, item => item.Id == "veh_1");
         string? confirmationMessage = null;
         viewModel.ConfirmVehicleDeleteHandler = message =>
         {

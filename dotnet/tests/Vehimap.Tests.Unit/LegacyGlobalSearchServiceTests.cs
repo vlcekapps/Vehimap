@@ -117,7 +117,7 @@ public sealed class LegacyGlobalSearchServiceTests
         var dataSet = CreateDataSet();
 
         var fuelResults = service.Search(DataRoot, dataSet, "FuelSave");
-        var fuelResult = Assert.Single(fuelResults.Where(item => item.EntityId == "fuel_1"));
+        var fuelResult = Assert.Single(fuelResults, item => item.EntityId == "fuel_1");
         Assert.Equal(ApplicationEntityKinds.Fuel, fuelResult.EntityKind);
         Assert.Equal("Fuel", fuelResult.SectionLabel);
         Assert.StartsWith("Fuel -", fuelResult.Title, StringComparison.Ordinal);
@@ -129,14 +129,14 @@ public sealed class LegacyGlobalSearchServiceTests
         Assert.DoesNotContain("32 l", fuelResult.Summary, StringComparison.Ordinal);
 
         var maintenanceResults = service.Search(DataRoot, dataSet, "Minerální");
-        var maintenanceResult = Assert.Single(maintenanceResults.Where(item => item.EntityId == "mnt_1"));
+        var maintenanceResult = Assert.Single(maintenanceResults, item => item.EntityId == "mnt_1");
         Assert.Equal(ApplicationEntityKinds.Maintenance, maintenanceResult.EntityKind);
         Assert.Equal("Maintenance", maintenanceResult.SectionLabel);
         Assert.Contains("6,214 mi", maintenanceResult.Summary, StringComparison.Ordinal);
         Assert.DoesNotContain("10000 km", maintenanceResult.Summary, StringComparison.Ordinal);
 
         var recordResults = service.Search(DataRoot, dataSet, "asistence.pdf");
-        var recordResult = Assert.Single(recordResults.Where(item => item.EntityId == "rec_2"));
+        var recordResult = Assert.Single(recordResults, item => item.EntityId == "rec_2");
         Assert.Equal(ApplicationEntityKinds.Record, recordResult.EntityKind);
         Assert.Equal("Documents", recordResult.SectionLabel);
         Assert.Contains("Managed copy", recordResult.Summary, StringComparison.Ordinal);

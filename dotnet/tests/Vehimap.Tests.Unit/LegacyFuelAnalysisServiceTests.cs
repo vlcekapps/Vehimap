@@ -246,7 +246,7 @@ public sealed class LegacyFuelAnalysisServiceTests
 
         var summary = service.BuildVehicleFuelAnalysis(dataSet, "veh_1");
 
-        var warning = Assert.Single(summary.Warnings.Where(item => item.Id == "fuel-analysis-odometer-regression-fuel_2"));
+        var warning = Assert.Single(summary.Warnings, item => item.Id == "fuel-analysis-odometer-regression-fuel_2");
         Assert.Contains("500 mi", warning.Description, StringComparison.Ordinal);
         Assert.Contains("1,000 mi", warning.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("805 km", warning.Description, StringComparison.Ordinal);

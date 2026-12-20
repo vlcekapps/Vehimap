@@ -98,6 +98,20 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         WaitForElementByAccessibilityId(automationId, timeoutSeconds).Click();
     }
 
+    public IWebElement ClickSelectedListItem(string listId)
+    {
+        // A pointer click focuses a row, not necessarily its list. Keep the actual UIA
+        // element so a return to a different row or just the list cannot pass the test.
+        var row = WaitUntil(() => _driver.FindElement(By.XPath(
+            $"{WindowScope}//*[@AutomationId='{listId}']//ListItem[@IsSelected='True' or @IsSelected='true' or @IsSelected='1']")), 12);
+        row.Click();
+        WaitForElementFocus(row);
+        return row;
+    }
+
+    public void WaitForElementFocus(IWebElement element) =>
+        WaitUntilCondition(() => IsElementFocused(element), "Expected keyboard focus on the same list item.");
+
     public void WithinWindow(string automationId)
     {
         // Scope UIA lookups only. Never activate/refocus a window to satisfy a focus assertion.

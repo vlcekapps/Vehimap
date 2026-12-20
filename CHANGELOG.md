@@ -8,6 +8,8 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 ## [Unreleased]
 
 ### Změněno
+- Desktop přechází z Avalonie 12.1.2 na 12.2.2. Přibylo předávání pozice položky v seznamu a vazby mezi polem a popiskem do Windows UI Automation, opravy hlášení fokusu v překryvných oknech a posouvání seznamů přes čtečku. Dočasná podpora čtení textu pod kurzorem zůstává. Android čeká na samostatné ověření s TalkBackem.
+- Aktualizovány závislosti .NET 10 pro SQLite a systémové události, SQLitePCLRaw a testovací balíčky. Formát uživatelských dat se nemění.
 - Automatické veřejné nightly jsou od 12. prosince 2026 vypnuté. Nová nightly vznikne pouze na výslovný pokyn správce ručním spuštěním workflow s kanálem `nightly`; noční plán ani push tagu `dotnet-nightly` už vydání nespustí. Běžné CI, lokální buildy a vydávání beta/stable zůstávají beze změny. Dosavadní veřejná nightly a její aktualizační manifesty zůstávají dostupné.
 
 ### Přidáno

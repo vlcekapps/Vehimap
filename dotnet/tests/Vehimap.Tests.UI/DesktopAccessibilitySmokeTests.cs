@@ -490,7 +490,7 @@ public sealed class DesktopAccessibilitySmokeTests
         var session = startedSession!;
         using (session)
         {
-            session.ClickByAccessibilityId("VehicleListBox");
+            var origin = session.ClickSelectedListItem("VehicleListBox");
             session.SendKeysToActiveElement(Keys.F10);
 
             var focusedId = session.WaitForFocusedAutomationId(12, "FileMenuRoot");
@@ -498,7 +498,7 @@ public sealed class DesktopAccessibilitySmokeTests
             Assert.Equal("FileMenuRoot", focusedId);
 
             session.SendKeysToActiveElement(Keys.F10);
-            Assert.Equal("VehicleListBox", session.WaitForFocusedAutomationId(12, "VehicleListBox"));
+            session.WaitForElementFocus(origin);
 
             session.SendKeysToActiveElement(Keys.F10);
             Assert.Equal("FileMenuRoot", session.WaitForFocusedAutomationId(12, "FileMenuRoot"));
