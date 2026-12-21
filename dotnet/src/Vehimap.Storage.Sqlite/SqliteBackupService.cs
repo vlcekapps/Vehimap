@@ -194,18 +194,29 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
             if (PackageImportJournal.Exists(dataRoot))
                 throw new IOException("Reload the dataset after an interrupted vehicle import before restoring a backup.");
             SqliteRestoreJournal.RecoverUnderLease(dataRoot);
-            var preRestoreBackupPath = BackupCurrentDataBeforeRestore(dataRoot, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
             var attachmentsRoot = SqliteRestoreJournal.SafePath(dataRoot.DataPath, SqliteStoragePaths.AttachmentsDirectoryName);
-            var previousAttachments = Path.Combine(preRestoreBackupPath, "replaced-attachments");
             var hadAttachments = Directory.Exists(attachmentsRoot);
-            var journal = SqliteRestoreJournal.Prepare(dataRoot, preRestoreBackupPath,
-                File.Exists(SqliteStoragePaths.GetDatabasePath(dataRoot)), hadAttachments);
+            var backupRoot = SqliteRestoreJournal.SafePath(dataRoot.DataPath, SqliteStoragePaths.ImportBackupsDirectoryName);
+            var preRestoreBackupPath = Path.Combine(backupRoot, Guid.NewGuid().ToString("N"));
+            RestoreJournal journal;
+            try
+            {
+                BackupCurrentDataBeforeRestore(dataRoot, preRestoreBackupPath, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                journal = SqliteRestoreJournal.Prepare(dataRoot, preRestoreBackupPath,
+                    File.Exists(SqliteStoragePaths.GetDatabasePath(dataRoot)), hadAttachments);
+            }
+            catch
+            {
+                // Only this attempt's unpublished copy is disposable. Live files are still untouched.
+                if (!SqliteRestoreJournal.Exists(dataRoot)) SqliteRestoreJournal.TryDiscardScratch(preRestoreBackupPath);
+                throw;
+            }
             try
             {
                 _restoreCheckpoint?.Invoke("prepared");
                 if (hadAttachments)
-                    Directory.Move(attachmentsRoot, previousAttachments);
+                    Directory.Move(attachmentsRoot, Path.Combine(preRestoreBackupPath, "replaced-attachments"));
                 _restoreCheckpoint?.Invoke("attachments-removed");
                 Directory.Move(SqliteStoragePaths.GetAttachmentsPath(stagingRoot), attachmentsRoot);
                 _restoreCheckpoint?.Invoke("attachments-installed");
@@ -324,14 +335,9 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         return new AttachmentCopyResult(includedCount, missingCount);
     }
 
-    private static string BackupCurrentDataBeforeRestore(VehimapDataRoot dataRoot, CancellationToken cancellationToken)
+    private static void BackupCurrentDataBeforeRestore(VehimapDataRoot dataRoot, string backupPath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        Directory.CreateDirectory(dataRoot.DataPath);
-
-        var backupRoot = SqliteRestoreJournal.SafePath(dataRoot.DataPath, SqliteStoragePaths.ImportBackupsDirectoryName);
-        Directory.CreateDirectory(backupRoot);
-        var backupPath = Path.Combine(backupRoot, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(backupPath);
 
         var databasePath = SqliteRestoreJournal.SafePath(dataRoot.DataPath, SqliteStoragePaths.DatabaseFileName);
@@ -355,8 +361,6 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         {
             SqliteRestoreJournal.CopyDirectory(attachmentsRoot, Path.Combine(backupPath, SqliteStoragePaths.AttachmentsDirectoryName), cancellationToken);
         }
-
-        return backupPath;
     }
 
     private static string StripAttachmentsPrefix(string relativePath)

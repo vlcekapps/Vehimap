@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Microsoft.Data.Sqlite;
+using Vehimap.Application.Abstractions;
 
 namespace Vehimap.Storage.Sqlite;
 
@@ -35,7 +36,16 @@ internal static class SqliteDatabaseSnapshot
         using var command = destination.CreateCommand();
         command.CommandText = "PRAGMA synchronous=FULL;";
         command.ExecuteNonQuery();
-        source.BackupDatabase(destination);
+        Backup(source, destination);
+    }
+
+    internal static void Backup(SqliteConnection source, SqliteConnection destination)
+    {
+        try { source.BackupDatabase(destination); }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 13) // SQLITE_FULL
+        {
+            throw new DataStoreFullException(ex);
+        }
     }
 
     public static void Copy(string sourcePath, string destinationPath)
@@ -55,7 +65,7 @@ internal static class SqliteDatabaseSnapshot
             {
                 source.Open();
                 destination.Open();
-                source.BackupDatabase(destination);
+                Backup(source, destination);
                 using var command = destination.CreateCommand();
                 command.CommandText = "PRAGMA journal_mode=DELETE;";
                 command.ExecuteNonQuery();

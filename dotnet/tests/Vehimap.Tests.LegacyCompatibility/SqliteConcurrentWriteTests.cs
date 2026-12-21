@@ -12,6 +12,45 @@ namespace Vehimap.Tests.LegacyCompatibility;
 public sealed partial class SqliteStorageCompatibilityTests
 {
     [Fact]
+    public async Task SQLite_snapshot_capacity_error_is_localized_and_the_destination_can_be_retried()
+    {
+        var temp = CreateTempRoot("vehimap-snapshot-full");
+        try
+        {
+            var source = CreateDataRoot(Path.Combine(temp, "source"));
+            var destination = CreateDataRoot(Path.Combine(temp, "destination"));
+            var store = new SqliteVehimapDataStore();
+            var incoming = RestoreProcessWorker.Data("Incoming");
+            incoming.Settings.SetValue("test", "large", new string('x', 1024 * 1024));
+            var original = RestoreProcessWorker.Data("Original");
+            await store.SaveAsync(source, incoming);
+            await store.SaveAsync(destination, original);
+            using (var from = OpenDatabase(source))
+            using (var to = OpenDatabase(destination))
+            using (var command = to.CreateCommand())
+            {
+                command.CommandText = "PRAGMA page_count;";
+                var pages = (long)command.ExecuteScalar()!;
+                command.CommandText = $"PRAGMA max_page_count={pages};";
+                Assert.Equal(pages, (long)command.ExecuteScalar()!);
+                var failure = Assert.Throws<DataStoreFullException>(() => SqliteDatabaseSnapshot.Backup(from, to));
+                Assert.Equal(13, Assert.IsType<SqliteException>(failure.InnerException).SqliteErrorCode);
+                foreach (var culture in new[] { "cs-CZ", "en-US" })
+                {
+                    var localizer = new ResourceAppLocalizer(CultureInfo.GetCultureInfo(culture));
+                    Assert.Equal(localizer.GetString("Error.Detail.DiskFull"),
+                        UserFacingExceptionMessageService.Describe(failure, localizer));
+                }
+            }
+            SqliteDataMigrationService.VerifyRoundTrip(original, await store.LoadAsync(destination));
+            SqliteDatabaseSnapshot.Replace(SqliteVehimapDataStore.GetDatabasePath(source),
+                SqliteVehimapDataStore.GetDatabasePath(destination));
+            SqliteDataMigrationService.VerifyRoundTrip(incoming, await store.LoadAsync(destination));
+        }
+        finally { DeleteTempRoot(temp); }
+    }
+
+    [Fact]
     public async Task SQLite_page_limit_during_insert_rolls_back_and_allows_retry()
     {
         var temp = CreateTempRoot("vehimap-sqlite-full");

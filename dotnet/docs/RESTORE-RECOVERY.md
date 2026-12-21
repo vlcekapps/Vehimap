@@ -35,7 +35,17 @@ The desktop shell offers **File -> Emergency restore from backup** only after a 
 
 If recovery cannot finish, close Vehimap and preserve the **entire data folder**, including SQLite WAL/journal files, `.restore-journal.json`, `import-backups`, attachments and any `.restore-*` staging directories. Do not delete the journal to force startup, downgrade to a binary that does not understand this journal, or mix individual database/attachment files from different copies.
 
-The durable journal and flush calls improve recovery ordering, but process termination is not a physical power-cut test. Filesystem directory-entry durability, faulty disks, network filesystems and full-disk conditions need separate fault testing. Free space must accommodate the existing safety copy, incoming staging and, during rollback, an additional copy of attachments. Interrupted staging/safety material is retained rather than aggressively garbage-collected.
+The durable journal and flush calls improve recovery ordering, but process termination is not a physical power-cut test. Filesystem directory-entry durability, faulty disks and network filesystems need separate fault testing. Free space must accommodate the existing safety copy, incoming staging and, during rollback, an additional copy of attachments.
+
+## Volume Capacity
+
+If space runs out, close Vehimap, free space on the affected volume **outside** the data root, then restart and verify the vehicle and its managed documents before retrying. Do not remove the journal. A failed operation can discard its own incomplete safety directory **before** journal publication or its own uninstalled attachment scratch copy during rollback. Cleanup is best effort, never a sweep of previous attempts. The published safety copy is retained. A kill or a filesystem that rejects deletion can still leave working files behind.
+
+The normal compatibility suite limits SQLite pages during online backup and checks the localized capacity error, the original destination and retry. It also interrupts rollback twice, checking for scratch leaks and preservation of unrelated files. These are not volume tests.
+
+For the volume test, manually run **Vehimap Windows restore capacity** (`restore-capacity.yml`) on GitHub Actions. This read-only workflow does not package or publish a release. It creates a new 128 MiB VHDX on a disposable hosted Windows runner. The worker accepts only the expected small, marked NTFS volume. There is no fallback to the runner's primary volume or the developer's data. Do not change the guards to point at a real drive.
+
+The test uses synthetic data and a bounded filler file to leave approximately 2 MiB free. It checks refusal of a 4 MiB staged attachment, failure copying the original 4 MiB attachment before journal publication, a larger SQLite replacement that cannot fit after attachment installation, and rollback after cancellation with the incoming database already installed. In the last two cases two more loads must fail without consuming the safety copy or leaking new scratch directories. After releasing space, verify original rows and attachment bytes, then retry and verify incoming data. The probe covers ordinary restore on NTFS, not emergency replacement, power loss or a physical device error.
 
 ## Automated Evidence
 

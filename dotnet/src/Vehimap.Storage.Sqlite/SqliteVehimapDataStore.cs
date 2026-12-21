@@ -110,7 +110,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
                 DataSource = Path.Combine(directory, $"before-repairs-{Guid.NewGuid():N}.db"), Pooling = false
             }.ToString());
             await backup.OpenAsync(cancellationToken).ConfigureAwait(false);
-            connection.BackupDatabase(backup);
+            SqliteDatabaseSnapshot.Backup(connection, backup);
         }
         await WriteSnapshotAsync(connection, dataSet, cancellationToken, checkpoint).ConfigureAwait(false);
     }

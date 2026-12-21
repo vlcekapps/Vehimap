@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Nedostatek místa při obnově
+
+Pokud se obnova nedokončí, ukončete Vehimap, uvolněte místo **na stejném disku mimo datovou složku Vehimapu** a aplikaci znovu spusťte. Ponechte celou datovou složku včetně příloh, souborů SQLite, `.restore-journal.json`, `import-backups` a pracovních složek. Při návratu k původnímu stavu potřebuje aplikace místo i na další kopii původních příloh. Před opakováním obnovy zkontrolujte vozidla a otevřete některou známou přílohu. Pokud se data stále nenačtou, nemažte záznam obnovy ani databázi.
+
+Ruční ověření **Vehimap Windows restore capacity** v GitHub Actions používá vlastní malý svazek NTFS na jednorázovém runneru. Nevydává aplikaci. Podrobnosti: [obnova a opakování po chybě](docs/RESTORE-RECOVERY.md#volume-capacity).
+
 ## Termíny a test větší flotily
 
 Pro přehledy termínů, upozornění a rychlé akce používejte `ITimelineService.BuildFleetDeadlines`. Úplná časová osa `BuildVehicleTimeline` obsahuje i tankování a historii, kde pole `Status` může obsahovat cenu, nikoli upozornění. Výpočet termínů čte tachometry i z těchto záznamů, ale nezahrnuje je mezi termíny.

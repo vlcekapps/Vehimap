@@ -70,24 +70,40 @@ internal static class SqliteRestoreJournal
 
             // Copy before touching live paths. Never consume the safety copy; if this
             // recovery is killed too, the next start repeats the same rollback.
-            var recoveredAttachments = SafePath(backupPath, $"recovery-{Guid.NewGuid():N}");
-            if (journal.HadAttachments)
-                CopyDirectory(attachmentCopy, recoveredAttachments, CancellationToken.None);
-            if (journal.HadDatabase)
-                SqliteDatabaseSnapshot.Replace(databaseCopy, SafePath(root.DataPath, SqliteStoragePaths.DatabaseFileName));
-            else
-                QuarantineNewDatabase(root, backupPath);
-            checkpoint?.Invoke("rollback-database");
+            var scratch = SafePath(backupPath, $"recovery-{Guid.NewGuid():N}");
+            try
+            {
+                if (journal.HadAttachments)
+                    CopyDirectory(attachmentCopy, scratch, CancellationToken.None);
+                if (journal.HadDatabase)
+                    SqliteDatabaseSnapshot.Replace(databaseCopy, SafePath(root.DataPath, SqliteStoragePaths.DatabaseFileName));
+                else
+                    QuarantineNewDatabase(root, backupPath);
+                checkpoint?.Invoke("rollback-database");
 
-            var activeAttachments = SafePath(root.DataPath, SqliteStoragePaths.AttachmentsDirectoryName);
-            if (Directory.Exists(activeAttachments))
-                Directory.Move(activeAttachments, SafePath(backupPath, $"interrupted-attachments-{Guid.NewGuid():N}"));
-            checkpoint?.Invoke("rollback-attachments-removed");
-            if (journal.HadAttachments)
-                Directory.Move(recoveredAttachments, activeAttachments);
+                var activeAttachments = SafePath(root.DataPath, SqliteStoragePaths.AttachmentsDirectoryName);
+                if (Directory.Exists(activeAttachments))
+                    Directory.Move(activeAttachments, SafePath(backupPath, $"interrupted-attachments-{Guid.NewGuid():N}"));
+                checkpoint?.Invoke("rollback-attachments-removed");
+                if (journal.HadAttachments)
+                    Directory.Move(scratch, activeAttachments);
+            }
+            catch
+            {
+                // A failed copy must not consume the remaining space again on every restart.
+                if (journal.HadAttachments) TryDiscardScratch(scratch);
+                throw;
+            }
             checkpoint?.Invoke("rollback-attachments-restored");
         }
         File.Delete(journalPath);
+    }
+
+    internal static void TryDiscardScratch(string path)
+    {
+        try { Directory.Delete(path, recursive: true); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     private static void QuarantineNewDatabase(VehimapDataRoot root, string backupPath)

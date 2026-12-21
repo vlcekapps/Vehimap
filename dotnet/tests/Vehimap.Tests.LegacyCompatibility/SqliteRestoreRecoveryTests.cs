@@ -110,6 +110,41 @@ public sealed partial class SqliteStorageCompatibilityTests
         finally { DeleteTempRoot(directory); }
     }
 
+    [Theory]
+    [InlineData("rollback-database")]
+    [InlineData("rollback-attachments-removed")]
+    public async Task Failed_rollback_discards_only_its_own_scratch_copy_and_can_retry(string failurePoint)
+    {
+        var directory = await PrepareProcessFixture(true);
+        var root = CreateDataRoot(directory);
+        try
+        {
+            await KillAtCheckpoint(directory, "restore", "database-installed");
+            var backup = Assert.Single(Directory.GetDirectories(Path.Combine(root.DataPath, "import-backups")));
+            var unrelated = Directory.CreateDirectory(Path.Combine(backup, "recovery-unrelated")).FullName;
+            var sentinel = Path.Combine(unrelated, "keep.txt");
+            await File.WriteAllTextAsync(sentinel, "keep");
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                using var lease = SqliteStorageLease.Enter(root);
+                var failure = new IOException("Synthetic disk full", unchecked((int)0x80070070));
+                Assert.Same(failure, Assert.Throws<IOException>(() => SqliteRestoreJournal.RecoverUnderLease(root, phase =>
+                {
+                    if (phase == failurePoint) throw failure;
+                })));
+                Assert.True(SqliteRestoreJournal.Exists(root));
+                Assert.Equal(unrelated, Assert.Single(Directory.GetDirectories(backup, "recovery-*")));
+                Assert.Equal("keep", await File.ReadAllTextAsync(sentinel));
+                Assert.Equal(new byte[] { 1 }, await File.ReadAllBytesAsync(Path.Combine(backup, "attachments", "record.txt")));
+            }
+            var data = await new SqliteVehimapDataStore().LoadAsync(root);
+            SqliteDataMigrationService.VerifyRoundTrip(RestoreProcessWorker.Data("Original"), data);
+            Assert.Equal(new byte[] { 1 }, await File.ReadAllBytesAsync(Path.Combine(root.DataPath, "attachments", "record.txt")));
+            Assert.False(SqliteRestoreJournal.Exists(root));
+        }
+        finally { DeleteTempRoot(directory); }
+    }
+
     [Fact]
     public async Task Save_after_interrupted_restore_requires_reload_instead_of_committing_stale_state()
     {
@@ -195,6 +230,7 @@ public sealed partial class SqliteStorageCompatibilityTests
                 await Assert.ThrowsAsync<InvalidDataException>(() => new SqliteBackupService().RestoreAsync(root,
                     new VehimapBackupBundle(RestoreProcessWorker.Data("Incoming"), [])));
                 Assert.False(SqliteRestoreJournal.Exists(root));
+                Assert.Empty(Directory.GetDirectories(Path.Combine(root.DataPath, "import-backups")));
                 Assert.Equal("Original", Assert.Single((await new SqliteVehimapDataStore().LoadAsync(root)).Vehicles).Name);
                 Assert.Equal("untouched", await File.ReadAllTextAsync(Path.Combine(outside, "keep.txt")));
             }

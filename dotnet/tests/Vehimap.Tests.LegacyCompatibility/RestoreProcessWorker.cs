@@ -11,6 +11,9 @@ internal static class RestoreProcessWorker
     public static async Task<int> Main(string[] args)
     {
         // This executable is only a fault-injection fixture, never shipped with Vehimap.
+        if (args is ["capacity-probe", var drive, var token])
+            return await RestoreCapacityProbe.RunAsync(drive, token);
+
         if (args.Length != 3 || args[0] is not ("restore" or "recover" or "package" or "package-recover" or "replace-damaged")) return 2;
         var rootPath = Path.GetFullPath(args[1]);
         if (!rootPath.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase)

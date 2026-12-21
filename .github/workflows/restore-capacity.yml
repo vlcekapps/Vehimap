@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Vehimap Windows restore capacity
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  restore-capacity:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build storage test worker
+        run: dotnet build dotnet/tests/Vehimap.Tests.LegacyCompatibility -c Release
+      - name: Exercise restore and retries on a disposable NTFS volume
+        shell: pwsh
+        env:
+          VEHIMAP_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: ./dotnet/build/Test-DotnetRestoreCapacity.ps1
