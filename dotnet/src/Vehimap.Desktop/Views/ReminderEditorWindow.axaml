@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<Window xmlns="https://github.com/avaloniaui"
+<Window Classes="form-dialog" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:i18n="using:Vehimap.Desktop.Localization"
         xmlns:vm="using:Vehimap.Desktop.ViewModels.Workspaces"
@@ -7,31 +7,32 @@
         x:DataType="vm:ReminderWorkspaceViewModel"
         Width="700"
         Height="560"
-        MinWidth="600"
-        MinHeight="460"
+        MinWidth="340"
+        MinHeight="200"
         CanResize="True"
         WindowStartupLocation="CenterOwner"
         Title="{Binding ReminderEditorHeading}"
         AutomationProperties.Name="{Binding ReminderEditorHeading}"
         AutomationProperties.AutomationId="ReminderEditorWindow"
         AutomationProperties.HelpText="{i18n:Loc ReminderEditor.HelpText}">
-  <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto">
+  <Grid Classes="form-layout" RowDefinitions="Auto,Auto,*,Auto">
     <TextBlock FontSize="20"
                FontWeight="SemiBold"
                Text="{Binding ReminderEditorHeading}"
                AutomationProperties.Name="{Binding ReminderEditorHeading}"
                AutomationProperties.AutomationId="ReminderEditorHeadingText"
                AutomationProperties.HeadingLevel="1" />
-    <TextBlock Grid.Row="1"
-               Margin="0,12,0,0"
-               Opacity="{DynamicResource SecondaryTextOpacity}"
-               Text="{Binding ReminderEditorStatus}"
-               TextWrapping="Wrap"
-               AutomationProperties.Name="{Binding ReminderEditorStatus}"
-               AutomationProperties.AutomationId="ReminderEditorStatusText"
-               AutomationProperties.LiveSetting="Polite" />
-    <ScrollViewer Grid.Row="2"
-                  Margin="0,16,0,0"
+    <ScrollViewer Grid.Row="1" Classes="form-message" Focusable="False" IsTabStop="False"
+                  AutomationProperties.Name="{Binding ReminderEditorStatus}" AutomationProperties.AutomationId="ReminderEditorMessageScrollViewer"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
+                 Text="{Binding ReminderEditorStatus}"
+                 TextWrapping="Wrap"
+                 AutomationProperties.Name="{Binding ReminderEditorStatus}"
+                 AutomationProperties.AutomationId="ReminderEditorStatusText"
+                 AutomationProperties.LiveSetting="Polite" />
+    </ScrollViewer>
+    <ScrollViewer Grid.Row="2" Classes="form-fields" Focusable="False" IsTabStop="False"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
                   AutomationProperties.Name="{i18n:Loc ReminderEditor.FieldsName}"
@@ -48,7 +49,7 @@
                  AutomationProperties.HelpText="{i18n:Loc ReminderEditor.TitleExample}"
                  AutomationProperties.AutomationId="ReminderEditorTitleBox"
                  AutomationProperties.IsRequiredForForm="True" />
-        <Grid Grid.Row="2" Margin="0,14,0,0" ColumnDefinitions="*,140">
+        <Grid Classes="form-columns" Grid.Row="2" Margin="0,14,0,0" ColumnDefinitions="*,140">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="ReminderEditorDueDateLabel" FontWeight="SemiBold" Text="{i18n:Loc ReminderEditor.DueDateLabel}" />
             <TextBox x:Name="ReminderEditorDueDateBox"
@@ -94,8 +95,7 @@
                  AutomationProperties.AutomationId="ReminderEditorNoteBox" />
       </Grid>
     </ScrollViewer>
-    <StackPanel Grid.Row="3"
-                Margin="0,18,0,0"
+    <StackPanel Grid.Row="3" Classes="form-actions"
                 Orientation="Horizontal"
                 HorizontalAlignment="Right"
                 Spacing="10">

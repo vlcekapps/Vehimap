@@ -3,7 +3,7 @@ param(
     [uri]$ServerUrl = 'http://127.0.0.1:4725/',
     [ValidateSet('Windows', 'NovaWindows')]
     [string]$AutomationName = 'Windows',
-    [ValidateSet('Startup', 'Shell', 'Recovery', 'Core', 'Editors', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'All')]
+    [ValidateSet('Startup', 'Shell', 'Settings', 'Recovery', 'Core', 'Editors', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'All')]
     [string]$Profile = 'Core',
     [string]$AppPath,
     [string]$Configuration = 'Release',
@@ -48,6 +48,7 @@ $core = @(
 $filter = switch ($Profile) {
     'Startup' { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$startup" }
     'Shell' { ($shell | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$_" }) -join '|' }
+    'Settings' { 'FullyQualifiedName~Settings_dialog_keeps_focusable_error_state|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Settings_dialog_persists_background_options|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Settings_dialog_saves_dashboard_launch_preference' }
     'Recovery' { ($recovery | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$_" }) -join '|' }
     'VehicleWrite' { 'FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Vehicle_editor_conflict|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Vehicle_detail_save_returns_focus' }
     'Core' { ($core | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$_" }) -join '|' }
@@ -68,43 +69,36 @@ $settings = @{
     VEHIMAP_UI_EVIDENCE_PATH = $runRoot
     VEHIMAP_UI_LAUNCH_WAIT_SECONDS = [string]$LaunchWaitSeconds
 }
-$previous = @{}
-try {
-    foreach ($key in $settings.Keys) {
-        $previous[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
-        [Environment]::SetEnvironmentVariable($key, $settings[$key], 'Process')
-    }
-
-    Write-Host "Live UI gate: $AutomationName / $Profile / $ServerUrl"
-    Write-Host "Application: $AppPath"
-    Write-Host "Evidence: $runRoot"
-    & dotnet test (Join-Path $repoRoot 'dotnet/tests/Vehimap.Tests.UI/Vehimap.Tests.UI.csproj') `
-        --configuration $Configuration --filter $filter `
-        --logger 'trx;LogFileName=windows-ui.trx' --results-directory $runRoot
-    $testExitCode = $LASTEXITCODE
-
-    $exitDeadline = [DateTime]::UtcNow.AddSeconds(5)
-    do {
-        $remaining = @(Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($AppPath)) -ErrorAction SilentlyContinue)
-        if ($remaining.Count -eq 0) { break }
-        Start-Sleep -Milliseconds 100
-    } while ([DateTime]::UtcNow -lt $exitDeadline)
-    if ($remaining.Count -gt 0) {
-        throw "A Vehimap process remains after UI teardown (PID: $($remaining.Id -join ', ')). Close it before another run. Test evidence: $runRoot"
-    }
-    if ($testExitCode -ne 0) { throw "Live UI tests failed. No Vehimap process remains. See $runRoot" }
-
-    [xml]$results = Get-Content -LiteralPath (Join-Path $runRoot 'windows-ui.trx') -Raw
-    $counters = $results.TestRun.ResultSummary.Counters
-    $expected = switch ($Profile) { 'Startup' { 1 } 'Shell' { $shell.Count } 'Recovery' { $recovery.Count } 'Core' { $core.Count } 'Editors' { 12 } 'VehicleWrite' { 2 } 'Repairs' { 3 } 'PendingRepairs' { 2 } 'All' { [int]$counters.total } }
-    if ($expected -lt 1 -or [int]$counters.total -ne $expected -or [int]$counters.passed -ne $expected -or [int]$counters.executed -ne $expected) {
-        throw 'The live UI gate did not execute and pass every expected scenario.'
-    }
-
-    Write-Host "Live UI gate OK: $expected scenarios passed; no Vehimap process remains."
+# Pass the environment only to the isolated test host, not the build or the caller.
+$testEnvironment = foreach ($key in $settings.Keys) {
+    '--environment'
+    "$key=$($settings[$key])"
 }
-finally {
-    foreach ($key in $previous.Keys) {
-        [Environment]::SetEnvironmentVariable($key, $previous[$key], 'Process')
-    }
+
+Write-Host "Live UI gate: $AutomationName / $Profile / $ServerUrl"
+Write-Host "Application: $AppPath"
+Write-Host "Evidence: $runRoot"
+& dotnet test (Join-Path $repoRoot 'dotnet/tests/Vehimap.Tests.UI/Vehimap.Tests.UI.csproj') `
+    --configuration $Configuration --filter $filter @testEnvironment `
+    --logger 'console;verbosity=normal' --logger 'trx;LogFileName=windows-ui.trx' --results-directory $runRoot
+$testExitCode = $LASTEXITCODE
+
+$exitDeadline = [DateTime]::UtcNow.AddSeconds(5)
+do {
+    $remaining = @(Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($AppPath)) -ErrorAction SilentlyContinue)
+    if ($remaining.Count -eq 0) { break }
+    Start-Sleep -Milliseconds 100
+} while ([DateTime]::UtcNow -lt $exitDeadline)
+if ($remaining.Count -gt 0) {
+    throw "A Vehimap process remains after UI teardown (PID: $($remaining.Id -join ', ')). Close it before another run. Test evidence: $runRoot"
 }
+if ($testExitCode -ne 0) { throw "Live UI tests failed. No Vehimap process remains. See $runRoot" }
+
+[xml]$results = Get-Content -LiteralPath (Join-Path $runRoot 'windows-ui.trx') -Raw
+$counters = $results.TestRun.ResultSummary.Counters
+$expected = switch ($Profile) { 'Startup' { 1 } 'Shell' { $shell.Count } 'Settings' { 4 } 'Recovery' { $recovery.Count } 'Core' { $core.Count } 'Editors' { 12 } 'VehicleWrite' { 2 } 'Repairs' { 3 } 'PendingRepairs' { 2 } 'All' { [int]$counters.total } }
+if ($expected -lt 1 -or [int]$counters.total -ne $expected -or [int]$counters.passed -ne $expected -or [int]$counters.executed -ne $expected) {
+    throw 'The live UI gate did not execute and pass every expected scenario.'
+}
+
+Write-Host "Live UI gate OK: $expected scenarios passed; no Vehimap process remains."

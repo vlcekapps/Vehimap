@@ -151,7 +151,7 @@ public partial class MainWindow : Window
         KeyboardAccessibilityHelper.RegisterWindow(this);
         RegisterTabBoundaryNavigation();
         AddHandler(InputElement.KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
-        AddHandler(InputElement.GotFocusEvent, OnElementGotFocus, RoutingStrategies.Tunnel);
+        AddHandler(InputElement.GotFocusEvent, OnElementGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         Opened += OnOpened;
         Activated += OnActivated;
         DataContextChanged += OnDataContextChanged;
@@ -222,7 +222,7 @@ public partial class MainWindow : Window
 
     private void ScheduleInitialFocus()
     {
-        if (_initialFocusCompleted || _initialFocusScheduled)
+        if (_initialFocusCompleted || _initialFocusScheduled || !IsVisible)
         {
             return;
         }
@@ -230,10 +230,19 @@ public partial class MainWindow : Window
         _initialFocusScheduled = true;
         Dispatcher.UIThread.Post(() =>
         {
+            if (!NeedsInitialFocus())
+            {
+                _initialFocusScheduled = false;
+                return;
+            }
+
             Focus();
             DispatcherTimer.RunOnce(() =>
             {
                 _initialFocusScheduled = false;
+                if (!NeedsInitialFocus())
+                    return;
+
                 _initialFocusAttempts++;
                 _initialFocusCompleted = TryFocusInitialVehicleList();
                 if (!_initialFocusCompleted && _initialFocusAttempts < MaxInitialFocusAttempts)
@@ -243,6 +252,10 @@ public partial class MainWindow : Window
             }, TimeSpan.FromMilliseconds(160));
         }, DispatcherPriority.Loaded);
     }
+
+    private bool NeedsInitialFocus() =>
+        !_initialFocusCompleted && IsVisible && IsActive &&
+        (FocusManager?.GetFocusedElement() is not Control focused || ReferenceEquals(focused, this));
 
     private void RequestFocus(DesktopFocusTarget target)
     {
@@ -295,7 +308,7 @@ public partial class MainWindow : Window
     private void RegisterTabBoundaryNavigation()
     {
         RegisterForwardTabToVehicleList("HideInactiveVehiclesCheckBox");
-        RegisterForwardTabToHeaders("VehicleListBox");
+        RegisterVehicleListTabBoundary("VehicleListBox");
         RegisterTabHeaderNavigation();
     }
 
@@ -310,11 +323,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RegisterForwardTabToHeaders(string controlName)
+    private void RegisterVehicleListTabBoundary(string controlName)
     {
         if (this.FindControl<Control>(controlName) is { } control)
         {
-            control.AddHandler(InputElement.KeyDownEvent, OnForwardTabToHeadersKeyDown, RoutingStrategies.Tunnel);
+            control.AddHandler(InputElement.KeyDownEvent, OnVehicleListTabKeyDown, RoutingStrategies.Tunnel);
         }
     }
 
@@ -336,14 +349,16 @@ public partial class MainWindow : Window
         e.Handled = TryFocusTarget(DesktopFocusTarget.VehicleList);
     }
 
-    private void OnForwardTabToHeadersKeyDown(object? sender, KeyEventArgs e)
+    private void OnVehicleListTabKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Tab || e.KeyModifiers.HasFlag(KeyModifiers.Shift))
-        {
+        if (e.Key != Key.Tab)
             return;
-        }
 
-        e.Handled = FocusSelectedTabHeader();
+        // The list and its active row are one tab stop in either direction.
+        if (e.KeyModifiers == KeyModifiers.Shift)
+            e.Handled = TryFocusControl(HideInactiveVehiclesCheckBox, NavigationMethod.Tab);
+        else if (e.KeyModifiers == KeyModifiers.None)
+            e.Handled = FocusSelectedTabHeader();
     }
 
     private async void OnWindowKeyDown(object? sender, KeyEventArgs e)
@@ -530,10 +545,15 @@ public partial class MainWindow : Window
 
     private void OnElementGotFocus(object? sender, RoutedEventArgs e)
     {
-        if (e.Source is not Control control || ReferenceEquals(control, this) || IsMainMenuFocusSource(control))
+        if (e.Source is not Control control || ReferenceEquals(control, this))
         {
             return;
         }
+
+        // A delayed startup attempt must not take focus back from a control or menu.
+        _initialFocusCompleted = true;
+        if (IsMainMenuFocusSource(control))
+            return;
 
         _lastNonMenuFocusTarget = control;
     }

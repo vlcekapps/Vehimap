@@ -53,6 +53,7 @@ public sealed class SettingsDialogViewModelTests
 
         Assert.False(valid);
         Assert.Contains("Interval automatické zálohy", errorMessage);
+        Assert.Equal("AutomaticBackupIntervalDaysBox", viewModel.ErrorFocusTarget);
     }
 
     [Fact]
@@ -279,5 +280,6 @@ public sealed class SettingsDialogViewModelTests
 
         Assert.False(valid);
         Assert.Equal("The thousands separator and decimal separator must be different. Choose no thousands separator or a different symbol.", errorMessage);
+        Assert.Equal("DecimalSeparatorOptionBox", viewModel.ErrorFocusTarget);
     }
 }

@@ -27,13 +27,26 @@ long names. Keep the original display settings and restore them after the run.
 2. At 200% and 400% where available, resize from wide to narrow and back with
    focus in search. Verify the same vehicle is selected. Tab from the list to
    the active tab, press F10 twice, Shift+Tab back, then Tab twice to Open
-   window. Record clipping, two-axis scrolling, hidden focus or lost speech.
+   window. From both the list itself and a row reached by arrow keys, check
+   that one Shift+Tab reaches the Hide inactive vehicles checkbox without
+   changing selection. Record clipping, two-axis scrolling, hidden focus or lost speech.
 3. Check all workspaces, especially the last action in each editor, with the
    keyboard and with NVDA and Narrator separately. Check a long tray status,
    Shift+Tab from Show main window, the last action, Close and Escape.
 4. On monitors with different scaling and origins, check the app-owned
    notification fits the working area. Record native Windows notifications
    separately. Do not count headless viewport tests as manual results.
+5. On a fresh start press F10 as soon as the window is available. Wait a
+   second. Check that the menu retains focus and F10 restores the prior
+   control. Repeat without early input; expect the vehicle list.
+6. In each editor type a draft, focus the last field, shrink the window and
+   enlarge it again. Check text, focus, wrapping, Save/Cancel and reverse Tab
+   from the first field. Verify attachment paths with a long filename.
+7. In Settings try an invalid reminder value with Ctrl+S and Ctrl+B. Verify
+   the error and the field are visible and announced. Check the backup button
+   after the retention field. With long vehicle/plan names, try an invalid
+   completion date. Check that a clipped message is reachable by Tab and
+   Page Down, and that a short one introduces no extra stop.
 
 ## Core Scenarios
 

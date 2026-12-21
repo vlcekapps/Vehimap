@@ -262,6 +262,16 @@ do not remove working accessibility behavior merely because the framework was up
   reflow, resize with focus, F10 and forward/reverse tab navigation. A narrow
   workspace may still require horizontal scrolling. Follow the [manual protocol](accessibility/manual-test-protocol.md#desktop-contrast-and-scaling)
   before reporting results for Windows contrast themes or high DPI.
+- Initial vehicle-list focus must yield to earlier navigation, including F10.
+  `Initial_focus_keeps_early_menu_navigation_but_defaults_to_vehicles` checks
+  both initial focus and return from the menu after the startup timer fires.
+- Modal forms use `DialogLayout.RegisterForm`. Mark field grids with
+  `form-columns` in reading order. Preserve controls and focus when stacking
+  fields; keep Save/Cancel outside `form-fields`. An overflowing `form-message`
+  must be keyboard-scrollable and named. Short messages are live regions,
+  not extra Tab stops. `DesktopFormLayoutTests.cs` covers the seven editors,
+  Settings and maintenance completion. Do not equate headless layout tests
+  with manual DPI, text scale or assistive technology results.
 - Do not encode critical state only with color, icon shape, visual position or tooltip.
 
 ## Documented keyboard/focus exceptions
@@ -275,7 +285,10 @@ Avalonia shell. New entries require a regression test.
   styling for the custom radio-button card strip. Keep until a native `TabControl`
   prototype proves better with NVDA and forced-colors evidence.
 - `MainWindow.axaml.cs`: boundary focus between vehicle filters, the vehicle list and
-  selected workspace tab header.
+  selected workspace tab header. The list and the active row count as one stop.
+  Without the reverse boundary, Shift+Tab on a row could land back on the list
+  rather than the last filter. `Reduced_viewport_keeps_shell_navigation_visible_and_selected_vehicle_intact`
+  tests both starting points. Leave modified shortcuts and arrow navigation alone.
 - `WorkspaceViewBase.cs`: reverse tab boundary from embedded workspace content back to
   the selected shell tab header when a workspace is hosted inside the main window.
 - `KeyboardAccessibilityHelper.cs`: let text boxes keep standard cursor/editing keys,

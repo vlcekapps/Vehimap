@@ -8,6 +8,10 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 ## [Unreleased]
 
 ### Změněno
+- Na malé pracovní ploše se pole editorů a Nastavení řadí pod sebe. Uložit a Zrušit zůstávají na dosah a při změně velikosti okna se zachová rozepsaný text i zaměřené pole. Zálohovat ihned je u nastavení záloh.
+- Při chybě v Nastavení se zaměří první neplatná hodnota. V okně dokončení údržby zůstane chyba vidět i při posunu k příslušnému poli. Dlouhé stavové zprávy ve formulářích lze posouvat klávesnicí.
+- Pokud hned po spuštění otevřete nabídku nebo přejdete na jiné pole, aplikace už dodatečně nevrací fokus na seznam vozidel.
+- Ze seznamu vozidel i z vybraného řádku se jedním Shift+Tab vrátíte na poslední filtr. Dosud mohl fokus po prvním stisku zůstat v seznamu.
 - Menu hlavního okna zůstává viditelné i po posunu na seznam vozidel. Poslední filtr seznamu je znovu zapojený do klávesové navigace mezi filtry, vozidly a vybranou kartou.
 - Na úzké ploše se seznam vozidel a pracovní karty řadí pod sebe. Po změně velikosti okna zůstává zachovaný výběr vozidla a zobrazení se posune k zaměřenému prvku. V malém okně akcí na liště lze posouvat i dlouhou stavovou zprávu.
 - Rámeček zaměřené pracovní karty, chybové texty a oznámení reagují na světlý a tmavý motiv i požadavek na vysoký kontrast. Umístění oznámení Vehimapu u okraje obrazovky zohledňuje měřítko monitoru.

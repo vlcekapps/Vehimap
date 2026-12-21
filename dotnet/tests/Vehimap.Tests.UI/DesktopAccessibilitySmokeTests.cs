@@ -121,7 +121,7 @@ public sealed class DesktopAccessibilitySmokeTests
         {
             Assert.NotNull(session.TemporaryDataPath);
 
-            session.ClickMenuItem("AppMenuRoot", "SettingsButton");
+            SettingsNavigationScenario.OpenAtDashboardToggle(session);
             Assert.False(session.IsSelectedByAccessibilityId("ShowDashboardOnLaunchCheckBox"));
 
             session.ClickByAccessibilityId("ShowDashboardOnLaunchCheckBox");
@@ -162,12 +162,13 @@ public sealed class DesktopAccessibilitySmokeTests
         var session = startedSession!;
         using (session)
         {
-            session.ClickMenuItem("AppMenuRoot", "SettingsButton");
-
+            SettingsNavigationScenario.OpenAtReminderDays(session);
             session.ReplaceTextByAccessibilityId("TechnicalReminderDaysBox", "abc");
-            session.ClickByAccessibilityId("SaveSettingsButton");
+            SettingsNavigationScenario.TabThrough(session, "GreenCardReminderDaysBox");
+            session.SendKeysToActiveElement(Keys.Control + "s");
 
             Assert.NotNull(session.WaitForElementByAccessibilityId("SettingsWindow"));
+            Assert.Equal("TechnicalReminderDaysBox", session.WaitForFocusedAutomationId(12, "TechnicalReminderDaysBox"));
             Assert.Contains("rozsahu", session.GetNameByAccessibilityId("SettingsStatusText"), StringComparison.CurrentCulture);
             session.ClickByAccessibilityId("CancelSettingsButton");
         }

@@ -17,6 +17,49 @@ namespace Vehimap.Tests.Unit;
 public sealed partial class MainWindowViewModelEditingTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Initial_focus_keeps_early_menu_navigation_but_defaults_to_vehicles(bool useMenu)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(MainWindowViewModelEditingTests));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await session.Dispatch(async () =>
+        {
+            var root = new VehimapDataRoot(_tempRoot, Directory.CreateDirectory(Path.Combine(_tempRoot, "data")).FullName, true);
+            var vm = CreateViewModel(root, new MutableStubLegacyDataStore(BuildBaseDataSet(), cloneOnLoad: true));
+            var window = new MainWindow { DataContext = vm };
+            window.Show();
+            try
+            {
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                var menu = window.FindControl<MenuItem>("FileMenuRoot")!;
+                var search = window.FindControl<TextBox>("VehicleSearchBox")!;
+                if (useMenu)
+                {
+                    Assert.True(search.Focus(NavigationMethod.Tab));
+                    SendChord(window, PhysicalKey.F10, RawInputModifiers.None);
+                    Assert.True(menu.IsFocused);
+                }
+
+                // Run past the delayed startup focus attempt.
+                await Task.Delay(350, timeout.Token);
+                if (useMenu)
+                {
+                    Assert.True(menu.IsFocused, $"Lost menu focus to {window.FocusManager?.GetFocusedElement()}");
+                    SendChord(window, PhysicalKey.F10, RawInputModifiers.None);
+                    Assert.True(search.IsFocused);
+                }
+                else
+                {
+                    Assert.True(window.FindControl<ListBox>("VehicleListBox")!.IsFocused);
+                }
+            }
+            finally { window.Close(); }
+            return true;
+        }, timeout.Token);
+    }
+
+    [Theory]
     [InlineData(1, -398, 922)]
     [InlineData(1.25, -498, 882)]
     [InlineData(2, -796, 764)]
@@ -193,6 +236,10 @@ public sealed partial class MainWindowViewModelEditingTests
                     Assert.True(search.Focus(NavigationMethod.Tab));
                     await CheckFocus("VehicleSearchBox");
                     Assert.True(vehicles.Focus(NavigationMethod.Tab));
+                    SendChord(window, PhysicalKey.Tab, RawInputModifiers.Shift);
+                    await CheckFocus("HideInactiveVehiclesCheckBox");
+                    var row = vehicles.ContainerFromIndex(vehicles.SelectedIndex)!;
+                    Assert.True(row.Focus(NavigationMethod.Directional));
                     SendChord(window, PhysicalKey.Tab, RawInputModifiers.Shift);
                     await CheckFocus("HideInactiveVehiclesCheckBox");
                     SendChord(window, PhysicalKey.Tab, RawInputModifiers.None);

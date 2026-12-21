@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<Window xmlns="https://github.com/avaloniaui"
+<Window Classes="form-dialog" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:i18n="using:Vehimap.Desktop.Localization"
         xmlns:vm="using:Vehimap.Desktop.ViewModels.Workspaces"
@@ -7,31 +7,32 @@
         x:DataType="vm:MaintenanceWorkspaceViewModel"
         Width="760"
         Height="660"
-        MinWidth="660"
-        MinHeight="520"
+        MinWidth="340"
+        MinHeight="200"
         CanResize="True"
         WindowStartupLocation="CenterOwner"
         Title="{Binding MaintenanceEditorHeading}"
         AutomationProperties.Name="{Binding MaintenanceEditorHeading}"
         AutomationProperties.AutomationId="MaintenanceEditorWindow"
         AutomationProperties.HelpText="{i18n:Loc MaintenanceEditor.HelpText}">
-  <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto">
+  <Grid Classes="form-layout" RowDefinitions="Auto,Auto,*,Auto">
     <TextBlock FontSize="20"
                FontWeight="SemiBold"
                Text="{Binding MaintenanceEditorHeading}"
                AutomationProperties.Name="{Binding MaintenanceEditorHeading}"
                AutomationProperties.AutomationId="MaintenanceEditorHeadingText"
                AutomationProperties.HeadingLevel="1" />
-    <TextBlock Grid.Row="1"
-               Margin="0,12,0,0"
-               Opacity="{DynamicResource SecondaryTextOpacity}"
-               Text="{Binding MaintenanceEditorStatus}"
-               TextWrapping="Wrap"
-               AutomationProperties.Name="{Binding MaintenanceEditorStatus}"
-               AutomationProperties.AutomationId="MaintenanceEditorStatusText"
-               AutomationProperties.LiveSetting="Polite" />
-    <ScrollViewer Grid.Row="2"
-                  Margin="0,16,0,0"
+    <ScrollViewer Grid.Row="1" Classes="form-message" Focusable="False" IsTabStop="False"
+                  AutomationProperties.Name="{Binding MaintenanceEditorStatus}" AutomationProperties.AutomationId="MaintenanceEditorMessageScrollViewer"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
+                 Text="{Binding MaintenanceEditorStatus}"
+                 TextWrapping="Wrap"
+                 AutomationProperties.Name="{Binding MaintenanceEditorStatus}"
+                 AutomationProperties.AutomationId="MaintenanceEditorStatusText"
+                 AutomationProperties.LiveSetting="Polite" />
+    </ScrollViewer>
+    <ScrollViewer Grid.Row="2" Classes="form-fields" Focusable="False" IsTabStop="False"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
                   AutomationProperties.Name="{i18n:Loc MaintenanceEditor.FieldsName}"
@@ -57,7 +58,7 @@
                  AutomationProperties.HelpText="{i18n:Loc MaintenanceEditor.TitleExample}"
                  AutomationProperties.AutomationId="MaintenanceEditorTitleBox"
                  AutomationProperties.IsRequiredForForm="True" />
-        <Grid Grid.Row="4" Margin="0,14,0,0" ColumnDefinitions="*,*">
+        <Grid Classes="form-columns" Grid.Row="4" Margin="0,14,0,0" ColumnDefinitions="*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="MaintenanceEditorIntervalDistanceLabel" FontWeight="SemiBold" Text="{Binding MaintenanceEditorIntervalDistanceLabel}" />
             <TextBox x:Name="MaintenanceEditorIntervalDistanceBox"
@@ -79,7 +80,7 @@
                      AutomationProperties.AutomationId="MaintenanceEditorIntervalMonthsBox" />
           </StackPanel>
         </Grid>
-        <Grid Grid.Row="5" Margin="0,14,0,0" ColumnDefinitions="*,*">
+        <Grid Classes="form-columns" Grid.Row="5" Margin="0,14,0,0" ColumnDefinitions="*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="MaintenanceEditorLastServiceDateLabel" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceEditor.LastServiceDateLabel}" />
             <TextBox x:Name="MaintenanceEditorLastServiceDateBox"
@@ -120,8 +121,7 @@
                  AutomationProperties.AutomationId="MaintenanceEditorNoteBox" />
       </Grid>
     </ScrollViewer>
-    <StackPanel Grid.Row="3"
-                Margin="0,18,0,0"
+    <StackPanel Grid.Row="3" Classes="form-actions"
                 Orientation="Horizontal"
                 HorizontalAlignment="Right"
                 Spacing="10">

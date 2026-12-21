@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<Window xmlns="https://github.com/avaloniaui"
+<Window Classes="form-dialog" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:i18n="using:Vehimap.Desktop.Localization"
         xmlns:vm="using:Vehimap.Desktop.ViewModels.Workspaces"
@@ -7,31 +7,32 @@
         x:DataType="vm:HistoryWorkspaceViewModel"
         Width="720"
         Height="620"
-        MinWidth="620"
-        MinHeight="500"
+        MinWidth="340"
+        MinHeight="200"
         CanResize="True"
         WindowStartupLocation="CenterOwner"
         Title="{Binding HistoryEditorHeading}"
         AutomationProperties.Name="{Binding HistoryEditorHeading}"
         AutomationProperties.AutomationId="HistoryEditorWindow"
         AutomationProperties.HelpText="{i18n:Loc HistoryEditor.HelpText}">
-  <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto">
+  <Grid Classes="form-layout" RowDefinitions="Auto,Auto,*,Auto">
     <TextBlock FontSize="20"
                FontWeight="SemiBold"
                Text="{Binding HistoryEditorHeading}"
                AutomationProperties.Name="{Binding HistoryEditorHeading}"
                AutomationProperties.AutomationId="HistoryEditorHeadingText"
                AutomationProperties.HeadingLevel="1" />
-    <TextBlock Grid.Row="1"
-               Margin="0,12,0,0"
-               Opacity="{DynamicResource SecondaryTextOpacity}"
-               Text="{Binding HistoryEditorStatus}"
-               TextWrapping="Wrap"
-               AutomationProperties.Name="{Binding HistoryEditorStatus}"
-               AutomationProperties.AutomationId="HistoryEditorStatusText"
-               AutomationProperties.LiveSetting="Polite" />
-    <ScrollViewer Grid.Row="2"
-                  Margin="0,16,0,0"
+    <ScrollViewer Grid.Row="1" Classes="form-message" Focusable="False" IsTabStop="False"
+                  AutomationProperties.Name="{Binding HistoryEditorStatus}" AutomationProperties.AutomationId="HistoryEditorMessageScrollViewer"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
+                 Text="{Binding HistoryEditorStatus}"
+                 TextWrapping="Wrap"
+                 AutomationProperties.Name="{Binding HistoryEditorStatus}"
+                 AutomationProperties.AutomationId="HistoryEditorStatusText"
+                 AutomationProperties.LiveSetting="Polite" />
+    </ScrollViewer>
+    <ScrollViewer Grid.Row="2" Classes="form-fields" Focusable="False" IsTabStop="False"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
                   AutomationProperties.Name="{i18n:Loc HistoryEditor.FieldsName}"
@@ -48,7 +49,7 @@
                  AutomationProperties.HelpText="{Binding HistoryEditorDateExample}"
                  AutomationProperties.AutomationId="HistoryEditorDateBox"
                  AutomationProperties.IsRequiredForForm="True" />
-        <Grid Grid.Row="2"
+        <Grid Classes="form-columns" Grid.Row="2"
               Margin="0,14,0,0"
               ColumnDefinitions="*,160">
           <StackPanel Margin="0,0,12,0" Spacing="6">
@@ -96,8 +97,7 @@
                  AutomationProperties.AutomationId="HistoryEditorNoteBox" />
       </Grid>
     </ScrollViewer>
-    <StackPanel Grid.Row="3"
-                Margin="0,18,0,0"
+    <StackPanel Grid.Row="3" Classes="form-actions"
                 Orientation="Horizontal"
                 HorizontalAlignment="Right"
                 Spacing="10">

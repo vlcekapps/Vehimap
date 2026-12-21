@@ -253,6 +253,68 @@ cases. Nightly packaging, installer metadata, checksum and published license
 checks passed. The installer was not run. These are not measurements of actual
 Windows contrast themes, 200/400% display scaling or screen-reader speech.
 
+## Modal forms and early keyboard navigation, 21 December 2026
+
+Seven modal editors, Settings and maintenance completion now adapt to the
+monitor working area. Field groups stack without recreating controls. Long
+status messages can be scrolled by keyboard, while short messages do not add
+a Tab stop. Settings reports the first invalid field for both save and backup.
+The maintenance completion error is separate from scrollable plan details.
+
+An intermittent headless F10 failure led to a focused reproduction: 160 ms
+after opening, the delayed vehicle-list request displaced focus from File.
+The window now observes focus on the bubble route and checks actual focus,
+visibility and activation before deferred work. This does not establish the
+cause of the earlier independent WinAppDriver first-key timeout.
+
+The regression suite exercises eleven form scenarios and two startup paths,
+including draft preservation, keyboard scrolling and early input.
+Check actual display and text scale and speech separately using the
+[manual protocol](accessibility/manual-test-protocol.md#desktop-contrast-and-scaling).
+
+Release tests: 942 unit, 130 compatibility and 37 UI configuration cases passed.
+74 live tests are opt-in. The storage gate passed 118 compatibility and 49 unit
+cases. Nightly packaging, installer metadata, checksum and published license
+checks passed for `2.0.0-nightly.local.20261221130454`. No installer was run.
+Live Windows results below use disposable copies of this build. The local
+evidence paths are relative to `dotnet/artifacts/windows-ui/`.
+
+- `Settings`: 4/4, `ad7a95f97e2943c4af8a820feef6fe8c/windows-ui.trx`.
+  The Save button and Ctrl+S both returned focus to the invalid inspection
+  reminder. The dashboard preference and immediate backup were also checked.
+- `Shell` first passed 4/5 (`aee9d100fd494866b22b2e0b2b39b717/windows-ui.trx`).
+  The first Shift+Tab timed out with UIA reporting vehicle-list focus. That
+  snapshot does not identify which process received the keystroke. The test
+  now waits for the foreground window to belong to the app process reported
+  by UIA before sending the first chord. It never forces activation, retries
+  a missed chord or changes the expected target. The isolated test passed.
+- The repeat still timed out on the first Shift+Tab despite the foreground
+  check (4/5, `ef716574f1c34a6b9f315e37a513d10d/windows-ui.trx`). A separate
+  deterministic headless reproduction failed from the focused list **row**,
+  even though the same test from the list control passed. The existing list
+  Tab handler now sends a plain Shift+Tab directly to the last filter from
+  either starting point. The test exercises both paths at five window sizes.
+
+After the row fix, the same Release suite passed again. The new Windows
+package `2.0.0-nightly.local.20261221132121` passed readiness and license checks.
+
+- `VehicleWrite`: 2/2, `94d3a43d877a41d6b8ce15b28eeb02b2/windows-ui.trx`.
+- `Settings`: 4/4, `390ab6794eb14d9ca92a59822cc911ff/windows-ui.trx`.
+- `Shell` still missed the first chord (4/5, `b9c0b293937b4b8894346043eee60164`
+  and `3eb4f5b09d0e43748fb783bd9202a185` with ten-second launch wait). The
+  app fix addresses a proven row-navigation bug, not all driver timeouts.
+  An isolated direct run passed, but running just that case via the script
+  also timed out (`d81ea89dbf4747e8bafd44b12af58e20/first-key.trx`). A native
+  driver experiment failed before sending keys and was not retained.
+- Direct `dotnet test --environment` passed the same five shell cases together
+  (`direct-shell-132121/windows-ui.trx`). The script now scopes settings to
+  the test host and reports individual scenarios. Do not treat a successful
+  run as proof of the timeout's cause. Verify first-key response manually
+  before beta, including Shift+Tab immediately after startup with NVDA.
+- The final scripted `Shell` run passed 5/5
+  (`d97f8ecbea474501b298205dfc9cb63d/windows-ui.trx`) at the default five-second
+  launch wait. No Vehimap process remained after the three successful profiles.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

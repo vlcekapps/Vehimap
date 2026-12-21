@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<Window xmlns="https://github.com/avaloniaui"
+<Window Classes="form-dialog" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:i18n="using:Vehimap.Desktop.Localization"
         xmlns:vm="using:Vehimap.Desktop.ViewModels.Workspaces"
@@ -7,37 +7,38 @@
         x:DataType="vm:RecordWorkspaceViewModel"
         Width="880"
         Height="760"
-        MinWidth="760"
-        MinHeight="600"
+        MinWidth="340"
+        MinHeight="200"
         CanResize="True"
         WindowStartupLocation="CenterOwner"
         Title="{Binding RecordEditorHeading}"
         AutomationProperties.Name="{Binding RecordEditorHeading}"
         AutomationProperties.AutomationId="RecordEditorWindow"
         AutomationProperties.HelpText="{i18n:Loc RecordEditor.HelpText}">
-  <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto">
+  <Grid Classes="form-layout" RowDefinitions="Auto,Auto,*,Auto">
     <TextBlock FontSize="20"
                FontWeight="SemiBold"
                Text="{Binding RecordEditorHeading}"
                AutomationProperties.Name="{Binding RecordEditorHeading}"
                AutomationProperties.AutomationId="RecordEditorHeadingText"
                AutomationProperties.HeadingLevel="1" />
-    <TextBlock Grid.Row="1"
-               Margin="0,12,0,0"
-               Opacity="{DynamicResource SecondaryTextOpacity}"
-               Text="{Binding RecordEditorStatus}"
-               TextWrapping="Wrap"
-               AutomationProperties.Name="{Binding RecordEditorStatus}"
-               AutomationProperties.AutomationId="RecordEditorStatusText"
-               AutomationProperties.LiveSetting="Polite" />
-    <ScrollViewer Grid.Row="2"
-                  Margin="0,16,0,0"
+    <ScrollViewer Grid.Row="1" Classes="form-message" Focusable="False" IsTabStop="False"
+                  AutomationProperties.Name="{Binding RecordEditorStatus}" AutomationProperties.AutomationId="RecordEditorMessageScrollViewer"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
+                 Text="{Binding RecordEditorStatus}"
+                 TextWrapping="Wrap"
+                 AutomationProperties.Name="{Binding RecordEditorStatus}"
+                 AutomationProperties.AutomationId="RecordEditorStatusText"
+                 AutomationProperties.LiveSetting="Polite" />
+    </ScrollViewer>
+    <ScrollViewer Grid.Row="2" Classes="form-fields" Focusable="False" IsTabStop="False"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
                   AutomationProperties.Name="{i18n:Loc RecordEditor.FieldsName}"
                   AutomationProperties.AutomationId="RecordEditorScrollViewer">
       <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-        <Grid ColumnDefinitions="1.1*,1.4*">
+        <Grid Classes="form-columns" ColumnDefinitions="1.1*,1.4*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="RecordEditorTypeLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.TypeLabel}" />
             <ComboBox x:Name="RecordEditorTypeBox"
@@ -60,7 +61,7 @@
                      AutomationProperties.IsRequiredForForm="True" />
           </StackPanel>
         </Grid>
-        <Grid Grid.Row="1" Margin="0,14,0,0" ColumnDefinitions="1.2*,*,*">
+        <Grid Classes="form-columns" Grid.Row="1" Margin="0,14,0,0" ColumnDefinitions="1.2*,*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="RecordEditorProviderLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.ProviderLabel}" />
             <TextBox Text="{Binding RecordEditorProvider}"
@@ -85,7 +86,7 @@
                      AutomationProperties.AutomationId="RecordEditorValidToBox" />
           </StackPanel>
         </Grid>
-        <Grid Grid.Row="2" Margin="0,14,0,0" ColumnDefinitions="180,*">
+        <Grid Classes="form-columns" Grid.Row="2" Margin="0,14,0,0" ColumnDefinitions="180,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="RecordEditorPriceLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.PriceLabel}" />
             <TextBox x:Name="RecordEditorPriceBox"
@@ -104,7 +105,7 @@
           </StackPanel>
         </Grid>
         <TextBlock x:Name="RecordEditorPathInputLabel" Grid.Row="3" Margin="0,14,0,0" FontWeight="SemiBold" Text="{Binding RecordEditorPathInputLabel}" />
-        <Grid Grid.Row="4" Margin="0,6,0,0" ColumnDefinitions="*,150">
+        <Grid Classes="form-columns" Grid.Row="4" Margin="0,6,0,0" ColumnDefinitions="*,150">
           <TextBox x:Name="RecordEditorPathInputBox"
                    IsReadOnly="{Binding IsRecordEditorManaged}"
                    Text="{Binding RecordEditorPathInput}"
@@ -129,13 +130,13 @@
                    AutomationProperties.AutomationId="RecordEditorPathInputHelpText"
                    AutomationProperties.LiveSetting="Polite" />
         <TextBlock Grid.Row="6" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.StoredPathLabel}" />
-        <SelectableTextBlock Grid.Row="7"
+        <SelectableTextBlock TextWrapping="Wrap" Grid.Row="7"
                              Margin="0,6,0,0"
                              Text="{Binding RecordEditorStoredPath}"
                              AutomationProperties.Name="{Binding RecordEditorStoredPathAccessibleName}"
                              AutomationProperties.AutomationId="RecordEditorStoredPathText" />
         <TextBlock Grid.Row="8" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.ResolvedPathLabel}" />
-        <SelectableTextBlock Grid.Row="9"
+        <SelectableTextBlock TextWrapping="Wrap" Grid.Row="9"
                              Margin="0,6,0,0"
                              Text="{Binding RecordEditorResolvedPath}"
                              AutomationProperties.Name="{Binding RecordEditorResolvedPathAccessibleName}"
@@ -160,8 +161,7 @@
         </StackPanel>
       </Grid>
     </ScrollViewer>
-    <StackPanel Grid.Row="3"
-                Margin="0,18,0,0"
+    <StackPanel Grid.Row="3" Classes="form-actions"
                 Orientation="Horizontal"
                 HorizontalAlignment="Right"
                 Spacing="10">

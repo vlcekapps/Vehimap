@@ -1,15 +1,19 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Window Classes="form-dialog" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:i18n="using:Vehimap.Desktop.Localization" xmlns:vm="using:Vehimap.Desktop.ViewModels"
         x:Class="Vehimap.Desktop.Views.RepairEditorWindow" x:DataType="vm:RepairEditorViewModel"
         Title="{Binding Heading}" AutomationProperties.Name="{Binding Heading}" AutomationProperties.AutomationId="RepairEditorWindow"
-        AutomationProperties.HelpText="{i18n:Loc Repairs.EditorHelp}" Width="680" Height="700" MinWidth="500" MinHeight="450" CanResize="True" WindowStartupLocation="CenterOwner">
-  <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto">
+        AutomationProperties.HelpText="{i18n:Loc Repairs.EditorHelp}" Width="680" Height="700" MinWidth="340" MinHeight="200" CanResize="True" WindowStartupLocation="CenterOwner">
+  <Grid Classes="form-layout" RowDefinitions="Auto,Auto,*,Auto">
     <TextBlock Text="{Binding Heading}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
                AutomationProperties.Name="{Binding Heading}" AutomationProperties.AutomationId="RepairEditorHeading" AutomationProperties.HeadingLevel="1" />
-    <TextBlock Grid.Row="1" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,8"
-               AutomationProperties.Name="{Binding Status}" AutomationProperties.AutomationId="RepairEditorStatusText" AutomationProperties.LiveSetting="Assertive" />
-    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+    <ScrollViewer Grid.Row="1" Classes="form-message" Focusable="False" IsTabStop="False"
+                  AutomationProperties.Name="{Binding Status}" AutomationProperties.AutomationId="RepairEditorMessageScrollViewer"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <TextBlock Text="{Binding Status}" TextWrapping="Wrap"
+                 AutomationProperties.Name="{Binding Status}" AutomationProperties.AutomationId="RepairEditorStatusText" AutomationProperties.LiveSetting="Assertive" />
+    </ScrollViewer>
+    <ScrollViewer Grid.Row="2" Classes="form-fields" Focusable="False" IsTabStop="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                   AutomationProperties.Name="{i18n:Loc Repairs.Fields}" AutomationProperties.AutomationId="RepairEditorScrollViewer">
       <StackPanel Spacing="8">
         <StackPanel Spacing="6" IsVisible="{Binding IsDefinition}">
@@ -59,7 +63,7 @@
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
-    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,15,0,0">
+    <StackPanel Grid.Row="3" Classes="form-actions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
       <Button Content="{i18n:Loc Common.Save}" Click="OnSaveClick" AutomationProperties.Name="{i18n:Loc Common.Save}" AutomationProperties.AutomationId="SaveRepairButton" AutomationProperties.AcceleratorKey="Ctrl+S" />
       <Button x:Name="CancelRepairButton" Content="{i18n:Loc Common.Cancel}" Click="OnCancelClick" AutomationProperties.Name="{i18n:Loc Common.Cancel}" AutomationProperties.AutomationId="CancelRepairButton" AutomationProperties.AcceleratorKey="Esc" />
     </StackPanel>

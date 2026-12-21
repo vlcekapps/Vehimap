@@ -112,7 +112,9 @@ public sealed class DesktopContinuousIntegrationSmokeTests
                 ? Directory.GetFiles(backupDirectory, "*.vehimapbak").Length
                 : 0;
 
-            session.ClickMenuItem("AppMenuRoot", "SettingsButton");
+            SettingsNavigationScenario.OpenAtDashboardToggle(session);
+            SettingsNavigationScenario.TabThrough(session, "RunAtStartupCheckBox", "HideOnLaunchCheckBox",
+                "AutomaticBackupsEnabledCheckBox");
 
             Assert.NotNull(session.WaitForElementByAccessibilityId("RunAtStartupCheckBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("HideOnLaunchCheckBox"));
@@ -130,8 +132,11 @@ public sealed class DesktopContinuousIntegrationSmokeTests
                 () => session.IsEnabledByAccessibilityId("AutomaticBackupIntervalDaysBox", 1)
                     && session.IsEnabledByAccessibilityId("AutomaticBackupKeepCountBox", 1),
                 "Po zapnuti automatickych zaloh maji byt pole intervalu a poctu ponechanych zaloh aktivni.");
+            SettingsNavigationScenario.TabThrough(session, "AutomaticBackupIntervalDaysBox");
             session.ReplaceTextByAccessibilityId("AutomaticBackupIntervalDaysBox", "2");
+            SettingsNavigationScenario.TabThrough(session, "AutomaticBackupKeepCountBox");
             session.ReplaceTextByAccessibilityId("AutomaticBackupKeepCountBox", "5");
+            SettingsNavigationScenario.TabThrough(session, "CreateAutomaticBackupButton");
             session.ClickByAccessibilityId("CreateAutomaticBackupButton");
 
             session.WaitForElementToDisappearByAccessibilityId("SettingsWindow");
@@ -189,7 +194,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         {
             Assert.NotNull(session.TemporaryDataPath);
 
-            session.ClickMenuItem("AppMenuRoot", "SettingsButton");
+            SettingsNavigationScenario.OpenAtDashboardToggle(session);
             Assert.False(session.IsSelectedByAccessibilityId("ShowDashboardOnLaunchCheckBox"));
 
             session.ClickByAccessibilityId("ShowDashboardOnLaunchCheckBox");
@@ -240,12 +245,12 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         var session = startedSession!;
         using (session)
         {
-            session.ClickMenuItem("AppMenuRoot", "SettingsButton");
-
+            SettingsNavigationScenario.OpenAtReminderDays(session);
             session.ReplaceTextByAccessibilityId("TechnicalReminderDaysBox", "abc");
             session.ClickByAccessibilityId("SaveSettingsButton");
 
             Assert.NotNull(session.WaitForElementByAccessibilityId("SettingsWindow"));
+            Assert.Equal("TechnicalReminderDaysBox", session.WaitForFocusedAutomationId(12, "TechnicalReminderDaysBox"));
             Assert.Contains("rozsahu", session.GetNameByAccessibilityId("SettingsStatusText"), StringComparison.CurrentCulture);
             session.ClickByAccessibilityId("CancelSettingsButton");
         }

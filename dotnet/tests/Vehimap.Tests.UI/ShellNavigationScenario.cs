@@ -17,6 +17,7 @@ internal static class ShellNavigationScenario
         using (session)
         {
             Assert.Equal("VehicleListBox", session.WaitForFocusedAutomationId(12, "VehicleListBox"));
+            session.WaitForMainWindowForeground();
             session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);
             Assert.Equal("HideInactiveVehiclesCheckBox", session.WaitForFocusedAutomationId(12, "HideInactiveVehiclesCheckBox"));
             session.SendKeysToActiveElement(Keys.Tab);

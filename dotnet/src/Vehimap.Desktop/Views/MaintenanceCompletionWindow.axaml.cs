@@ -14,6 +14,7 @@ public partial class MaintenanceCompletionWindow : Window
     {
         AvaloniaXamlLoader.Load(this);
         KeyboardAccessibilityHelper.RegisterWindow(this);
+        DialogLayout.RegisterForm(this);
         AddHandler(InputElement.KeyDownEvent, OnMaintenanceCompletionKeyDown, RoutingStrategies.Tunnel);
         Opened += (_, _) => Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("MaintenanceCompletionDateBox")?.Focus());
     }
@@ -60,16 +61,7 @@ public partial class MaintenanceCompletionWindow : Window
             return;
         }
 
-        FocusErrorTarget(viewModel.ErrorFocusTarget);
-    }
-
-    private void FocusErrorTarget(string? targetName)
-    {
-        if (string.IsNullOrWhiteSpace(targetName))
-        {
-            return;
-        }
-
-        Dispatcher.UIThread.Post(() => this.FindControl<Control>(targetName)?.Focus(), DispatcherPriority.Background);
+        if (viewModel.ErrorFocusTarget is { } target)
+            EditorDialogFocusHelpers.FocusControl(this, target);
     }
 }

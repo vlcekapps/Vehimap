@@ -6,6 +6,38 @@
              x:Class="Vehimap.Desktop.App">
   <Application.Styles>
     <themes:FluentTheme />
+    <Style Selector="Window.form-dialog TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Window.form-dialog CheckBox /template/ ContentPresenter">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Grid.form-layout">
+      <Setter Property="Margin" Value="20" />
+    </Style>
+    <Style Selector="ScrollViewer.form-message">
+      <Setter Property="MaxHeight" Value="108" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <Style Selector="ScrollViewer.form-fields">
+      <Setter Property="Margin" Value="0,14,0,0" />
+    </Style>
+    <Style Selector="StackPanel.form-actions">
+      <Setter Property="Margin" Value="0,18,0,0" />
+    </Style>
+    <Style Selector="Window.form-dialog.compact Grid.form-layout">
+      <Setter Property="Margin" Value="10,8" />
+    </Style>
+    <Style Selector="Window.form-dialog.compact ScrollViewer.form-message">
+      <Setter Property="MaxHeight" Value="60" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <Style Selector="Window.form-dialog.compact ScrollViewer.form-fields">
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <Style Selector="Window.form-dialog.compact StackPanel.form-actions">
+      <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
     <Style Selector="ComboBox">
       <Setter Property="AutomationProperties.HelpText" Value="{i18n:Loc App.ComboBox.HelpText}" />
     </Style>

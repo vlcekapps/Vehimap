@@ -14,6 +14,7 @@ public partial class SettingsWindow : Window
     {
         AvaloniaXamlLoader.Load(this);
         KeyboardAccessibilityHelper.RegisterWindow(this);
+        DialogLayout.RegisterForm(this);
         AddHandler(InputElement.KeyDownEvent, OnSettingsKeyDown, RoutingStrategies.Tunnel);
         Opened += (_, _) => Dispatcher.UIThread.Post(() => this.FindControl<ComboBox>("LanguageOptionBox")?.Focus());
     }
@@ -67,6 +68,8 @@ public partial class SettingsWindow : Window
         if (!viewModel.TryBuildSnapshot(out var snapshot, out var errorMessage))
         {
             viewModel.StatusMessage = errorMessage;
+            if (viewModel.ErrorFocusTarget is { } target)
+                EditorDialogFocusHelpers.FocusControl(this, target);
             return;
         }
 

@@ -19,34 +19,11 @@ public partial class TrayActionsWindow : Window
         AddHandler(InputElement.KeyDownEvent, OnTrayActionsKeyDown, RoutingStrategies.Tunnel);
         Opened += (_, _) =>
         {
-            FitWorkingArea();
+            DialogLayout.FitWorkingArea(this);
             Dispatcher.UIThread.Post(
                 () => this.FindControl<Button>("ShowMainWindowTrayActionButton")?.Focus(),
                 DispatcherPriority.Input);
         };
-    }
-
-    private void FitWorkingArea()
-    {
-        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
-        if (screen is null)
-        {
-            return;
-        }
-
-        var area = screen.WorkingArea;
-        var frame = FrameSize ?? ClientSize;
-        var available = area.Size.ToSize(screen.Scaling);
-        if (frame.Width > available.Width || frame.Height > available.Height)
-        {
-            var width = Math.Min(available.Width, frame.Width);
-            var height = Math.Min(available.Height, frame.Height);
-            Width = Math.Max(MinWidth, width - (frame.Width - ClientSize.Width));
-            Height = Math.Max(MinHeight, height - (frame.Height - ClientSize.Height));
-            Position = new Avalonia.PixelPoint(
-                area.X + (int)((area.Width - width * screen.Scaling) / 2),
-                area.Y + (int)((area.Height - height * screen.Scaling) / 2));
-        }
     }
 
     private void OnShowMainWindowClick(object? sender, RoutedEventArgs e)

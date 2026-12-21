@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<Window xmlns="https://github.com/avaloniaui"
+<Window Classes="form-dialog" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:i18n="using:Vehimap.Desktop.Localization"
         xmlns:vm="using:Vehimap.Desktop.ViewModels.Workspaces"
@@ -7,15 +7,15 @@
         x:DataType="vm:VehicleDetailWorkspaceViewModel"
         Width="820"
         Height="720"
-        MinWidth="720"
-        MinHeight="560"
+        MinWidth="340"
+        MinHeight="200"
         CanResize="True"
         WindowStartupLocation="CenterOwner"
         Title="{Binding VehicleEditorHeading}"
         AutomationProperties.Name="{Binding VehicleEditorHeading}"
         AutomationProperties.AutomationId="VehicleEditorWindow"
         AutomationProperties.HelpText="{i18n:Loc VehicleEditor.HelpText}">
-  <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto">
+  <Grid Classes="form-layout" RowDefinitions="Auto,Auto,*,Auto">
     <TextBlock FontSize="20"
                FontWeight="SemiBold"
                Text="{Binding VehicleEditorHeading}"
@@ -23,23 +23,24 @@
                AutomationProperties.AutomationId="VehicleEditorHeadingText"
                AutomationProperties.HeadingLevel="1" />
 
-    <TextBlock Grid.Row="1"
-               Margin="0,12,0,0"
-               Opacity="{DynamicResource SecondaryTextOpacity}"
-               Text="{Binding VehicleEditorStatus}"
-               TextWrapping="Wrap"
-               AutomationProperties.Name="{Binding VehicleEditorStatus}"
-               AutomationProperties.AutomationId="VehicleEditorStatusText"
-               AutomationProperties.LiveSetting="Polite" />
+    <ScrollViewer Grid.Row="1" Classes="form-message" Focusable="False" IsTabStop="False"
+                  AutomationProperties.Name="{Binding VehicleEditorStatus}" AutomationProperties.AutomationId="VehicleEditorMessageScrollViewer"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
+                 Text="{Binding VehicleEditorStatus}"
+                 TextWrapping="Wrap"
+                 AutomationProperties.Name="{Binding VehicleEditorStatus}"
+                 AutomationProperties.AutomationId="VehicleEditorStatusText"
+                 AutomationProperties.LiveSetting="Polite" />
+    </ScrollViewer>
 
-    <ScrollViewer Grid.Row="2"
-                  Margin="0,16,0,0"
+    <ScrollViewer Grid.Row="2" Classes="form-fields" Focusable="False" IsTabStop="False"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
                   AutomationProperties.Name="{i18n:Loc VehicleEditor.FieldsName}"
                   AutomationProperties.AutomationId="VehicleEditorScrollViewer">
       <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-        <Grid ColumnDefinitions="*,220">
+        <Grid Classes="form-columns" ColumnDefinitions="*,220">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="VehicleEditorNameLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Name}" />
             <TextBox x:Name="VehicleEditorNameBox"
@@ -63,7 +64,7 @@
           </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" Margin="0,14,0,0" ColumnDefinitions="*,220">
+        <Grid Classes="form-columns" Grid.Row="1" Margin="0,14,0,0" ColumnDefinitions="*,220">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="VehicleEditorMakeModelLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.MakeModel}" />
             <TextBox x:Name="VehicleEditorMakeModelBox"
@@ -87,7 +88,7 @@
           </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="2" Margin="0,14,0,0" ColumnDefinitions="160,160,*">
+        <Grid Classes="form-columns" Grid.Row="2" Margin="0,14,0,0" ColumnDefinitions="160,160,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="VehicleEditorYearLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Year}" />
             <TextBox x:Name="VehicleEditorYearBox"
@@ -115,7 +116,7 @@
           </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="3" Margin="0,14,0,0" ColumnDefinitions="*,*">
+        <Grid Classes="form-columns" Grid.Row="3" Margin="0,14,0,0" ColumnDefinitions="*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="VehicleEditorLastTkLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.LastTk}" />
             <TextBox x:Name="VehicleEditorLastTkBox"
@@ -139,7 +140,7 @@
           </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="4" Margin="0,14,0,0" ColumnDefinitions="*,*">
+        <Grid Classes="form-columns" Grid.Row="4" Margin="0,14,0,0" ColumnDefinitions="*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="VehicleEditorGreenCardFromLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.GreenCardFrom}" />
             <TextBox x:Name="VehicleEditorGreenCardFromBox"
@@ -163,7 +164,7 @@
         </Grid>
 
         <TextBlock Grid.Row="5" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.ServiceProfile}" />
-        <Grid Grid.Row="6" Margin="0,6,0,0" ColumnDefinitions="*,*,*,*">
+        <Grid Classes="form-columns" Grid.Row="6" Margin="0,6,0,0" ColumnDefinitions="*,*,*,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
             <TextBlock x:Name="VehicleEditorPowertrainLabel" FontWeight="SemiBold" Text="{i18n:Loc VehicleEditor.Powertrain}" />
             <ComboBox x:Name="VehicleEditorPowertrainBox"
@@ -235,8 +236,7 @@
       </Grid>
     </ScrollViewer>
 
-    <StackPanel Grid.Row="3"
-                Margin="0,18,0,0"
+    <StackPanel Grid.Row="3" Classes="form-actions"
                 Orientation="Horizontal"
                 HorizontalAlignment="Right"
                 Spacing="10">

@@ -43,6 +43,7 @@ internal static class EditorDialogFocusHelpers
         Func<Task>? saveAction = null)
     {
         KeyboardAccessibilityHelper.RegisterWindow(window);
+        DialogLayout.RegisterForm(window);
         window.Opened += (_, _) => FocusControl(window, firstControlName);
 
         window.AddHandler(
@@ -90,7 +91,14 @@ internal static class EditorDialogFocusHelpers
     public static void FocusControl(Window window, string controlName)
     {
         Dispatcher.UIThread.Post(
-            () => window.FindControl<Control>(controlName)?.Focus(NavigationMethod.Unspecified, KeyModifiers.None),
+            () =>
+            {
+                if (!window.IsVisible || window.FindControl<Control>(controlName) is not { } control)
+                    return;
+
+                control.Focus(NavigationMethod.Unspecified, KeyModifiers.None);
+                control.BringIntoView();
+            },
             DispatcherPriority.Background);
     }
 

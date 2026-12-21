@@ -320,6 +320,22 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         return GetFocusedAutomationIdFromAutomationTree();
     }
 
+    public void WaitForMainWindowForeground()
+    {
+        if (_usesNovaWindows)
+            return;
+
+        // UIA can expose the logical selection while a different process receives keys.
+        // Observe the foreground window, never activate it or resend a missed key.
+        var main = WaitForElementByAccessibilityId("MainWindow");
+        var expected = uint.Parse(main.GetAttribute("ProcessId")!, System.Globalization.CultureInfo.InvariantCulture);
+        WaitUntilCondition(() =>
+        {
+            var handle = GetForegroundWindow();
+            return handle != IntPtr.Zero && GetWindowThreadProcessId(handle, out var actual) != 0 && actual == expected;
+        }, "The Vehimap process did not receive foreground activation before keyboard navigation.");
+    }
+
     public string WaitForFocusedAutomationId(int timeoutSeconds = 12, params string[] automationIds)
     {
         var expected = automationIds
@@ -987,6 +1003,12 @@ channel={{channel}}
 
         return false;
     }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool OpenClipboard(IntPtr owner);

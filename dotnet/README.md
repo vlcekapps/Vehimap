@@ -4,9 +4,15 @@
 
 Hlavní okno při nedostatku místa umožní svislý posun. Na úzké ploše jsou vozidla nad kartami; široký obsah evidence lze posunout i vodorovně. Při změně rozložení se ovládací prvky nevytvářejí znovu. Klávesou F10 lze přejít z karty do menu a druhým stiskem se vrátit. V okně akcí na liště se posouvají zprávy i akce, nikoli tlačítko Zavřít.
 
+Sedm editorů, Nastavení a dokončení údržby používají `DialogLayout`. Pod šířkou 620 logických bodů se skupiny polí řadí do jednoho sloupce. Tlačítka Uložit a Zrušit jsou mimo posuvnou část. Pro delší stavové hlášení se přidá zastávka klávesy Tab, na které funguje Page Down. V Nastavení je Zálohovat ihned u voleb zálohování; `Ctrl+B` i `Ctrl+S` při chybě vrátí fokus na první neplatnou volbu. Automatické zaměření seznamu po startu má přednost jen do chvíle, než získá fokus některý prvek okna.
+
+Testy v `DesktopFormLayoutTests.cs` kontrolují změny velikosti až na 340 × 200 bodů, zachování hodnot a fokusu, čtení delších zpráv a validaci. Tyto rozměry simulují malou pracovní plochu, nikoli systémové zvětšení textu.
+
 Barvy vlastních ploch, obrysů, chyb a průhlednost pomocného textu patří do `App.DesktopColors.cs`. Ve vysokém kontrastu aplikace používá vlastní černobílou variantu těchto prvků, nikoli kopii celé uživatelské palety Windows. Testy `DesktopContrastAndLayoutTests.cs` simulují zmenšenou plochu a změny barev bez přepínání nastavení počítače. Před betou ještě proveďte [ruční ověření měřítka a kontrastu](docs/accessibility/manual-test-protocol.md#desktop-contrast-and-scaling).
 
 Na lokální nightly se zavřeným Vehimapem a spuštěným Appiem lze zvlášť ověřit start, klávesu F10, vynechání menu v pořadí Tab, dostupnost karet a okno akcí na liště: `pwsh -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Shell`. Hlavní nabídka zůstává mimo posouvaný obsah, aby šla použít i po automatickém přesunu na seznam vozidel.
+
+Profil `pwsh -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Settings` používá izolované kopie aplikace a systémovou schránku. Kontroluje navigaci od jazyka k dalším polím, návrat na chybné pole po potvrzení tlačítkem i zkratkou, přenos volby do Dashboardu a vytvoření zálohy.
 
 ## Bezpečné potvrzování a návrat do editoru
 

@@ -138,13 +138,23 @@ public sealed partial class SettingsDialogViewModel : ObservableObject
         return viewModel;
     }
 
+    public string? ErrorFocusTarget { get; private set; }
+
     public bool TryBuildSnapshot(out DesktopSupportedSettingsSnapshot snapshot, out string errorMessage)
     {
-        if (!TryParseBoundedIntLocalized(TechnicalReminderDays, 0, 3650, _localizer.GetString("Settings.TechnicalReminderDaysName"), out var technicalReminderDays, out errorMessage)
-            || !TryParseBoundedIntLocalized(GreenCardReminderDays, 0, 3650, _localizer.GetString("Settings.GreenCardReminderDaysName"), out var greenCardReminderDays, out errorMessage)
-            || !TryParseBoundedIntLocalized(MaintenanceReminderDays, 0, 3650, _localizer.GetString("Settings.MaintenanceReminderDaysName"), out var maintenanceReminderDays, out errorMessage)
-            || !TryValidateDistinctNumberSeparators(out errorMessage)
-            || !TryParseMaintenanceReminderDistance(out var maintenanceReminderDistanceKilometers, out errorMessage))
+        ErrorFocusTarget = null;
+        bool Invalid(string field, bool valid)
+        {
+            if (!valid)
+                ErrorFocusTarget = field;
+            return !valid;
+        }
+
+        if (Invalid("TechnicalReminderDaysBox", TryParseBoundedIntLocalized(TechnicalReminderDays, 0, 3650, _localizer.GetString("Settings.TechnicalReminderDaysName"), out var technicalReminderDays, out errorMessage))
+            || Invalid("GreenCardReminderDaysBox", TryParseBoundedIntLocalized(GreenCardReminderDays, 0, 3650, _localizer.GetString("Settings.GreenCardReminderDaysName"), out var greenCardReminderDays, out errorMessage))
+            || Invalid("MaintenanceReminderDaysBox", TryParseBoundedIntLocalized(MaintenanceReminderDays, 0, 3650, _localizer.GetString("Settings.MaintenanceReminderDaysName"), out var maintenanceReminderDays, out errorMessage))
+            || Invalid("DecimalSeparatorOptionBox", TryValidateDistinctNumberSeparators(out errorMessage))
+            || Invalid("MaintenanceReminderDistanceBox", TryParseMaintenanceReminderDistance(out var maintenanceReminderDistanceKilometers, out errorMessage)))
         {
             snapshot = default!;
             return false;
@@ -153,8 +163,8 @@ public sealed partial class SettingsDialogViewModel : ObservableObject
         var automaticBackupIntervalDays = 1;
         var automaticBackupKeepCount = 30;
         if (AutomaticBackupsEnabled
-            && (!TryParseBoundedIntLocalized(AutomaticBackupIntervalDays, 1, 999, _localizer.GetString("Settings.AutomaticBackupsIntervalDays"), out automaticBackupIntervalDays, out errorMessage)
-                || !TryParseBoundedIntLocalized(AutomaticBackupKeepCount, 1, 999, _localizer.GetString("Settings.AutomaticBackupKeepCount"), out automaticBackupKeepCount, out errorMessage)))
+            && (Invalid("AutomaticBackupIntervalDaysBox", TryParseBoundedIntLocalized(AutomaticBackupIntervalDays, 1, 999, _localizer.GetString("Settings.AutomaticBackupsIntervalDays"), out automaticBackupIntervalDays, out errorMessage))
+                || Invalid("AutomaticBackupKeepCountBox", TryParseBoundedIntLocalized(AutomaticBackupKeepCount, 1, 999, _localizer.GetString("Settings.AutomaticBackupKeepCount"), out automaticBackupKeepCount, out errorMessage))))
         {
             snapshot = default!;
             return false;

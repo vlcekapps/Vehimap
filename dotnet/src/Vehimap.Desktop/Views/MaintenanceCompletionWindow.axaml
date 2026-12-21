@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<Window xmlns="https://github.com/avaloniaui"
+<Window Classes="form-dialog" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:i18n="using:Vehimap.Desktop.Localization"
         xmlns:vm="using:Vehimap.Desktop.ViewModels"
@@ -7,8 +7,8 @@
         x:DataType="vm:MaintenanceCompletionDialogViewModel"
         Width="620"
         Height="560"
-        MinWidth="580"
-        MinHeight="520"
+        MinWidth="340"
+        MinHeight="200"
         CanResize="True"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
@@ -16,102 +16,102 @@
         AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.Title}"
         AutomationProperties.AutomationId="MaintenanceCompletionWindow"
         AutomationProperties.HelpText="{i18n:Loc MaintenanceCompletion.HelpText}">
-  <Grid Margin="20" RowDefinitions="Auto,*,Auto">
-    <StackPanel Spacing="6">
-      <TextBlock FontSize="22"
-                 FontWeight="SemiBold"
-                 Text="{i18n:Loc MaintenanceCompletion.Title}"
-                 AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.Title}"
-                 AutomationProperties.AutomationId="MaintenanceCompletionHeadingText"
-                 AutomationProperties.HeadingLevel="1" />
-      <TextBlock Text="{Binding VehicleName}"
-                 AutomationProperties.Name="{Binding VehicleName}"
-                 AutomationProperties.AutomationId="MaintenanceCompletionVehicleText" />
-      <TextBlock FontWeight="SemiBold"
-                 Text="{Binding PlanTitle}"
-                 AutomationProperties.Name="{Binding PlanTitle}"
-                 AutomationProperties.AutomationId="MaintenanceCompletionPlanText" />
-      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
-                 Text="{Binding CurrentStatus}"
-                 AutomationProperties.Name="{Binding CurrentStatus}"
-                 AutomationProperties.AutomationId="MaintenanceCompletionCurrentStatusText"
-                 AutomationProperties.LiveSetting="Polite"
-                 TextWrapping="Wrap" />
-      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
-                 Text="{i18n:Loc MaintenanceCompletion.Description}"
-                 AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.Description}"
-                 AutomationProperties.AutomationId="MaintenanceCompletionDescriptionText"
-                 TextWrapping="Wrap" />
-    </StackPanel>
+  <Grid Classes="form-layout" RowDefinitions="Auto,Auto,*,Auto">
+    <TextBlock FontSize="22"
+               FontWeight="SemiBold"
+               Text="{i18n:Loc MaintenanceCompletion.Title}"
+               AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.Title}"
+               AutomationProperties.AutomationId="MaintenanceCompletionHeadingText"
+               AutomationProperties.HeadingLevel="1" />
 
-    <ScrollViewer Grid.Row="1"
-                  Margin="0,18,0,0"
+    <ScrollViewer Grid.Row="1" Classes="form-message" Focusable="False" IsTabStop="False"
+                  AutomationProperties.Name="{Binding ErrorMessage}" AutomationProperties.AutomationId="MaintenanceCompletionMessageScrollViewer"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <TextBlock Foreground="{DynamicResource ErrorText}"
+                 Text="{Binding ErrorMessage}"
+                 TextWrapping="Wrap"
+                 AutomationProperties.Name="{Binding ErrorMessage}"
+                 AutomationProperties.AutomationId="MaintenanceCompletionStatusText"
+                 AutomationProperties.LiveSetting="Assertive" />
+    </ScrollViewer>
+
+    <ScrollViewer Grid.Row="2" Classes="form-fields" Focusable="False" IsTabStop="False"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
                   AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.FieldsName}"
                   AutomationProperties.AutomationId="MaintenanceCompletionFieldsScrollViewer">
-      <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-        <TextBlock FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.CompletedDate}" />
-        <TextBox x:Name="MaintenanceCompletionDateBox"
-                 Grid.Row="1"
-                 Margin="0,6,0,0"
-                 Text="{Binding CompletedDate}"
-                 PlaceholderText="{Binding CompletedDateExample}"
-                 AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.CompletedDateName}"
-                 AutomationProperties.HelpText="{Binding CompletedDateExample}"
-                 AutomationProperties.AutomationId="MaintenanceCompletionDateBox"
-                 AutomationProperties.IsRequiredForForm="True" />
+      <StackPanel Spacing="8">
+        <TextBlock Text="{Binding VehicleName}"
+                   AutomationProperties.Name="{Binding VehicleName}"
+                   AutomationProperties.AutomationId="MaintenanceCompletionVehicleText" />
+        <TextBlock FontWeight="SemiBold"
+                   Text="{Binding PlanTitle}"
+                   AutomationProperties.Name="{Binding PlanTitle}"
+                   AutomationProperties.AutomationId="MaintenanceCompletionPlanText" />
+        <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
+                   Text="{Binding CurrentStatus}"
+                   AutomationProperties.Name="{Binding CurrentStatus}"
+                   AutomationProperties.AutomationId="MaintenanceCompletionCurrentStatusText"
+                   AutomationProperties.LiveSetting="Polite"
+                   TextWrapping="Wrap" />
+        <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
+                   Text="{i18n:Loc MaintenanceCompletion.Description}"
+                   AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.Description}"
+                   AutomationProperties.AutomationId="MaintenanceCompletionDescriptionText"
+                   TextWrapping="Wrap" />
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+          <TextBlock FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.CompletedDate}" />
+          <TextBox x:Name="MaintenanceCompletionDateBox"
+                   Grid.Row="1"
+                   Margin="0,6,0,0"
+                   Text="{Binding CompletedDate}"
+                   PlaceholderText="{Binding CompletedDateExample}"
+                   AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.CompletedDateName}"
+                   AutomationProperties.HelpText="{Binding CompletedDateExample}"
+                   AutomationProperties.AutomationId="MaintenanceCompletionDateBox"
+                   AutomationProperties.IsRequiredForForm="True" />
 
-        <TextBlock Grid.Row="2" Margin="0,14,0,0" FontWeight="SemiBold" Text="{Binding CompletedOdometerLabel}" />
-        <TextBox x:Name="MaintenanceCompletionOdometerBox"
-                 Grid.Row="3"
-                 Margin="0,6,0,0"
-                 Text="{Binding CompletedOdometer}"
-                 AutomationProperties.Name="{Binding CompletedOdometerName}"
-                 AutomationProperties.HelpText="{Binding CompletedOdometerHelp}"
-                 AutomationProperties.AutomationId="MaintenanceCompletionOdometerBox"
-                 AutomationProperties.IsRequiredForForm="{Binding RequiresOdometer}" />
+          <TextBlock Grid.Row="2" Margin="0,14,0,0" FontWeight="SemiBold" Text="{Binding CompletedOdometerLabel}" />
+          <TextBox x:Name="MaintenanceCompletionOdometerBox"
+                   Grid.Row="3"
+                   Margin="0,6,0,0"
+                   Text="{Binding CompletedOdometer}"
+                   AutomationProperties.Name="{Binding CompletedOdometerName}"
+                   AutomationProperties.HelpText="{Binding CompletedOdometerHelp}"
+                   AutomationProperties.AutomationId="MaintenanceCompletionOdometerBox"
+                   AutomationProperties.IsRequiredForForm="{Binding RequiresOdometer}" />
 
-        <CheckBox Grid.Row="4"
-                  Margin="0,16,0,0"
-                  IsChecked="{Binding AddHistory}"
-                  Content="{i18n:Loc MaintenanceCompletion.AddHistory}"
-                  AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.AddHistoryName}"
-                  AutomationProperties.AutomationId="MaintenanceCompletionAddHistoryCheckBox" />
+          <CheckBox Grid.Row="4"
+                    Margin="0,16,0,0"
+                    IsChecked="{Binding AddHistory}"
+                    Content="{i18n:Loc MaintenanceCompletion.AddHistory}"
+                    AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.AddHistoryName}"
+                    AutomationProperties.AutomationId="MaintenanceCompletionAddHistoryCheckBox" />
 
-        <TextBlock Grid.Row="5" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.HistoryCost}" />
-        <TextBox x:Name="MaintenanceCompletionHistoryCostBox"
-                 Grid.Row="6"
-                 Margin="0,6,0,0"
-                 Text="{Binding HistoryCost}"
-                 AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.HistoryCostName}"
-                 AutomationProperties.AutomationId="MaintenanceCompletionHistoryCostBox" />
+          <TextBlock Grid.Row="5" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.HistoryCost}" />
+          <TextBox x:Name="MaintenanceCompletionHistoryCostBox"
+                   Grid.Row="6"
+                   Margin="0,6,0,0"
+                   Text="{Binding HistoryCost}"
+                   AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.HistoryCostName}"
+                   AutomationProperties.AutomationId="MaintenanceCompletionHistoryCostBox" />
 
-        <TextBlock Grid.Row="7" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.HistoryNote}" />
-        <TextBox x:Name="MaintenanceCompletionHistoryNoteBox"
-                 Grid.Row="8"
-                 Margin="0,6,0,0"
-                 Height="90"
-                 AcceptsReturn="True"
-                 TextWrapping="Wrap"
-                 VerticalContentAlignment="Top"
-                 Text="{Binding HistoryNote}"
-                 AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.HistoryNoteName}"
-                 AutomationProperties.AutomationId="MaintenanceCompletionHistoryNoteBox" />
-
-        <TextBlock Grid.Row="9"
-                   Margin="0,12,0,0"
-                   Foreground="{DynamicResource ErrorText}"
-                   Text="{Binding ErrorMessage}"
+          <TextBlock Grid.Row="7" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.HistoryNote}" />
+          <TextBox x:Name="MaintenanceCompletionHistoryNoteBox"
+                   Grid.Row="8"
+                   Margin="0,6,0,0"
+                   Height="90"
+                   AcceptsReturn="True"
                    TextWrapping="Wrap"
-                   AutomationProperties.Name="{Binding ErrorMessage}"
-                   AutomationProperties.AutomationId="MaintenanceCompletionStatusText"
-                   AutomationProperties.LiveSetting="Assertive" />
-      </Grid>
+                   VerticalContentAlignment="Top"
+                   Text="{Binding HistoryNote}"
+                   AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.HistoryNoteName}"
+                   AutomationProperties.AutomationId="MaintenanceCompletionHistoryNoteBox" />
+        </Grid>
+      </StackPanel>
     </ScrollViewer>
 
-    <StackPanel Grid.Row="2"
-                Margin="0,18,0,0"
+    <StackPanel Grid.Row="3" Classes="form-actions"
                 Orientation="Horizontal"
                 HorizontalAlignment="Right"
                 Spacing="10">
