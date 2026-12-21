@@ -19,12 +19,17 @@ internal sealed class AvaloniaAppShellDialogService : IAppShellDialogService
         return await dialog.ShowDialog<SettingsDialogResult?>(owner);
     }
 
-    public async Task<bool> ConfirmBackupImportAsync(Window owner, string backupPath)
+    public async Task<bool> ConfirmBackupImportAsync(Window owner, string backupPath, string? recoveryFolder = null)
     {
         var localizer = DesktopLocalization.Localizer;
         var confirmation = new ConfirmationWindow
         {
-            DataContext = new ConfirmationDialogViewModel(
+            DataContext = recoveryFolder is not null ? new ConfirmationDialogViewModel(
+                localizer.GetString("Recovery.Title"),
+                localizer.Format("Recovery.ConfirmMessage", Environment.NewLine, backupPath, recoveryFolder),
+                localizer.GetString("Recovery.ConfirmAction"),
+                localizer.GetString("Common.Cancel"),
+                FocusCancel: true) : new ConfirmationDialogViewModel(
                 localizer.GetString("AppShell.ImportBackup.ConfirmTitle"),
                 localizer.Format("AppShell.ImportBackup.ConfirmMessage", Environment.NewLine, backupPath),
                 localizer.GetString("AppShell.ImportBackup.ConfirmAction"),

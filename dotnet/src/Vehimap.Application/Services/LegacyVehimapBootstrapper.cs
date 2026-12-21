@@ -24,9 +24,13 @@ public sealed class LegacyVehimapBootstrapper
         _dataMigrationService = dataMigrationService;
     }
 
-    public async Task<VehimapBootstrapResult> LoadAsync(string appBasePath, CancellationToken cancellationToken = default)
+    public VehimapDataRoot ResolveRoot(string appBasePath) => _dataRootLocator.Resolve(appBasePath);
+
+    public Task<VehimapBootstrapResult> LoadAsync(string appBasePath, CancellationToken cancellationToken = default) =>
+        LoadRootAsync(ResolveRoot(appBasePath), cancellationToken);
+
+    public async Task<VehimapBootstrapResult> LoadRootAsync(VehimapDataRoot dataRoot, CancellationToken cancellationToken = default)
     {
-        var dataRoot = _dataRootLocator.Resolve(appBasePath);
         var migrationResult = _dataMigrationService is null
             ? null
             : await _dataMigrationService.MigrateIfNeededAsync(dataRoot, cancellationToken).ConfigureAwait(false);

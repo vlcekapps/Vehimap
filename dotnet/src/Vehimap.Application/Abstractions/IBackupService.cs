@@ -10,3 +10,15 @@ public interface IBackupService
     Task<VehimapBackupBundle> ImportAsync(string backupPath, CancellationToken cancellationToken = default);
     Task<BackupRestoreResult> RestoreAsync(VehimapDataRoot dataRoot, VehimapBackupBundle backupBundle, CancellationToken cancellationToken = default);
 }
+
+// Only an explicitly confirmed recovery may replace an unreadable live database.
+public interface IDamagedDatabaseRecovery
+{
+    Task<DatabaseRecoveryTarget?> InspectAsync(VehimapDataRoot root, CancellationToken cancellationToken = default);
+    Task<BackupRestoreResult> RecoverAsync(DatabaseRecoveryTarget target, VehimapBackupBundle backup,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed record DatabaseRecoveryTarget(VehimapDataRoot Root, string Fingerprint);
+
+public sealed class MissingRecoveryAttachmentException() : IOException("Recovery requires all referenced managed attachments.");

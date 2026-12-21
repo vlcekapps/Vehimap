@@ -5,6 +5,19 @@ namespace Vehimap.Storage.Sqlite;
 
 internal static class SqliteDatabaseSnapshot
 {
+    public static void ConsolidateStagedDatabase(string path)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path, Mode = SqliteOpenMode.ReadWrite, Pooling = false
+        }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA journal_mode=DELETE;";
+        if (!string.Equals(command.ExecuteScalar() as string, "delete", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Staged database still requires a write-ahead log.");
+    }
+
     public static void Replace(string sourcePath, string destinationPath)
     {
         // Restore through SQLite, not a file swap: live WAL connections must not

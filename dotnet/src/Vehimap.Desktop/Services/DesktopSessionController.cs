@@ -83,6 +83,9 @@ internal sealed class DesktopSessionController
 
     public VehimapDataRoot? DataRoot { get; private set; }
 
+    public VehimapDataRoot? AttemptedRoot { get; private set; }
+    public DatabaseRecoveryTarget? RecoveryTarget { get; private set; }
+
     public VehimapDataSet DataSet { get; private set; } = new();
 
     public IReadOnlyList<AuditItem> AuditItems { get; private set; } = [];
@@ -98,12 +101,29 @@ internal sealed class DesktopSessionController
 
     public bool IsLoaded => DataRoot is not null;
 
-    public async Task<DesktopSessionLoadResult> LoadAsync(string appBasePath, CancellationToken cancellationToken = default)
+    public async Task<DesktopSessionLoadResult> LoadAsync(string appBasePath, CancellationToken cancellationToken = default,
+        VehimapDataRoot? recoveryRoot = null)
     {
-        var result = await _bootstrapper.LoadAsync(appBasePath, cancellationToken).ConfigureAwait(false);
-        DataRoot = result.DataRoot;
-        DataSet = result.DataSet;
-        LastMigrationResult = result.MigrationResult;
+        RecoveryTarget = null;
+        AttemptedRoot = recoveryRoot ?? _bootstrapper.ResolveRoot(appBasePath);
+        VehimapBootstrapResult result;
+        try
+        {
+            result = await _bootstrapper.LoadRootAsync(AttemptedRoot, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && !IsLoaded && recoveryRoot is null
+            && _backupService is IDamagedDatabaseRecovery recovery)
+        {
+            try
+            {
+                RecoveryTarget = await recovery.InspectAsync(AttemptedRoot, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception probe) when (probe is not OperationCanceledException)
+            {
+                // Locked, inaccessible or pending recovery: keep the original startup error.
+            }
+            throw;
+        }
         var installerLocaleSeedResult = await _installerLocaleSeedService
             .ApplyIfPresentAsync(result.DataRoot, result.DataSet.Settings, cancellationToken)
             .ConfigureAwait(false);
@@ -116,9 +136,7 @@ internal sealed class DesktopSessionController
         _installerLocaleSeedService.CompleteSeed(installerLocaleSeedResult);
         CurrentSupportedSettings = _supportedSettingsService.Read(result.DataSet.Settings);
         ApplySupportedSettings(CurrentSupportedSettings);
-        AuditItems = _auditService.BuildAudit(result.DataRoot, result.DataSet);
-
-        RebuildMetaLookup();
+        var audit = _auditService.BuildAudit(result.DataRoot, result.DataSet);
 
         var costSummary = _costAnalysisService.BuildYearToDateSummary(result.DataSet, DateOnly.FromDateTime(DateTime.Today));
         bool? autostartEnabled = null;
@@ -134,6 +152,11 @@ internal sealed class DesktopSessionController
         CurrentSupportedSettings = _supportedSettingsService.Read(result.DataSet.Settings, autostartEnabled);
         ApplySupportedSettings(CurrentSupportedSettings);
         LastDataStoreHealthReport = await _dataStoreHealthService.CheckAsync(result.DataRoot, cancellationToken).ConfigureAwait(false);
+        DataRoot = result.DataRoot;
+        DataSet = result.DataSet;
+        LastMigrationResult = result.MigrationResult;
+        AuditItems = audit;
+        RebuildMetaLookup();
 
         return new DesktopSessionLoadResult(
             result.DataRoot,
@@ -194,6 +217,18 @@ internal sealed class DesktopSessionController
         var result = await _backupService.RestoreAsync(DataRoot, bundle, cancellationToken).ConfigureAwait(false);
         RestoreDataSet(CloneDataSet(bundle.Data));
         LastDataStoreHealthReport = await _dataStoreHealthService.CheckAsync(DataRoot, cancellationToken).ConfigureAwait(false);
+        return result;
+    }
+
+    public async Task<BackupRestoreResult> RecoverDatabaseAsync(string backupPath, DatabaseRecoveryTarget confirmed,
+        CancellationToken cancellationToken)
+    {
+        if (IsLoaded || RecoveryTarget != confirmed || _backupService is not IDamagedDatabaseRecovery recovery)
+            throw new InvalidOperationException("The selected database is no longer a recovery target.");
+        var bundle = await _backupService.ImportAsync(backupPath, cancellationToken).ConfigureAwait(false);
+        ResetNotificationHistory(bundle.Data.Settings);
+        var result = await recovery.RecoverAsync(confirmed, bundle, cancellationToken).ConfigureAwait(false);
+        RecoveryTarget = null;
         return result;
     }
 

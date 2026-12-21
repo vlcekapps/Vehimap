@@ -5,4 +5,5 @@ public sealed record ConfirmationDialogViewModel(
     string Title,
     string Message,
     string ConfirmLabel,
-    string CancelLabel);
+    string CancelLabel,
+    bool FocusCancel = false);

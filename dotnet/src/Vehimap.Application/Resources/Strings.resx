@@ -1994,6 +1994,17 @@ Status: {5}</value></data>
   <data name="AppShell.ExportBackup.MissingManagedAttachments.Few" xml:space="preserve"><value>{0} missing managed attachments were skipped.</value></data>
   <data name="AppShell.ExportBackup.MissingManagedAttachments.Other" xml:space="preserve"><value>{0} missing managed attachments were skipped.</value></data>
   <data name="AppShell.ExportBackup.Failed" xml:space="preserve"><value>Backup export failed: {0}</value></data>
+  <data name="Recovery.Title" xml:space="preserve"><value>Emergency restore from backup</value></data>
+  <data name="Recovery.StartupHint" xml:space="preserve"><value>Choose File > Emergency restore from backup. Use a complete backup including managed attachments.</value></data>
+  <data name="Recovery.Unreadable" xml:space="preserve"><value>The database is damaged or incompatible with this version of Vehimap.</value></data>
+  <data name="Recovery.InProgress" xml:space="preserve"><value>Restoring data from backup.</value></data>
+  <data name="Recovery.ConfirmMessage" xml:space="preserve"><value>Replace the unreadable database and all managed attachments?{0}{0}Backup file: {1}{0}Destination folder: {2}{0}{0}Vehimap will move the original files into the import-backups subfolder for safekeeping.</value></data>
+  <data name="Recovery.ConfirmAction" xml:space="preserve"><value>Restore from backup</value></data>
+  <data name="Recovery.Success" xml:space="preserve"><value>Data restored. Original files preserved in: {0}</value></data>
+  <data name="Recovery.ReloadRequired" xml:space="preserve"><value>Data restored. Restart Vehimap without repeating the restore. Original files: {0}</value></data>
+  <data name="Recovery.Failed" xml:space="preserve"><value>Emergency restore failed. {0} Keep the data folder intact and restart Vehimap before trying again.</value></data>
+  <data name="Recovery.MissingAttachment" xml:space="preserve"><value>A managed attachment is missing from this backup. Select a complete backup.</value></data>
+  <data name="Error.Detail.DiskFull" xml:space="preserve"><value>There is not enough free disk space. Free up space outside the Vehimap data folder.</value></data>
   <data name="AppShell.ImportBackup.ConfirmTitle" xml:space="preserve"><value>Restore data from backup</value></data>
   <data name="AppShell.ImportBackup.ConfirmMessage" xml:space="preserve"><value>Do you really want to replace the currently loaded data with the backup content?{0}{0}{1}{0}{0}This step replaces the current Vehimap data set.</value></data>
   <data name="AppShell.ImportBackup.ConfirmAction" xml:space="preserve"><value>Restore data</value></data>

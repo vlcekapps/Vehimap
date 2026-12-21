@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using Vehimap.Desktop.ViewModels;
 
 namespace Vehimap.Desktop.Views;
 
@@ -14,7 +15,11 @@ public partial class ConfirmationWindow : Window
         AvaloniaXamlLoader.Load(this);
         KeyboardAccessibilityHelper.RegisterWindow(this);
         AddHandler(InputElement.KeyDownEvent, OnConfirmationKeyDown, RoutingStrategies.Tunnel);
-        Opened += (_, _) => Dispatcher.UIThread.Post(() => this.FindControl<Button>("ConfirmButton")?.Focus());
+        Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            var cancel = DataContext is ConfirmationDialogViewModel { FocusCancel: true };
+            this.FindControl<Button>(cancel ? "CancelButton" : "ConfirmButton")?.Focus();
+        });
     }
 
     private void OnConfirmClick(object? sender, RoutedEventArgs e) => Close(true);

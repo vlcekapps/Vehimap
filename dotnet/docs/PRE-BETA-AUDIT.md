@@ -124,6 +124,12 @@ stopped before packaging: the C# raw string for the two release guards used
 CRLF in the Windows checkout while the YAML was normalized to LF. Both sides
 of the exact comparison now use LF. The publication rules are unchanged.
 
+## Emergency Restore Follow-Up
+
+The desktop now has a separately confirmed backup replacement path for an unreadable or incompatible database. Normal save/import guards stay in place until the confirmed data root loads. [RESTORE-RECOVERY.md](RESTORE-RECOVERY.md) describes the version 2 journal, preservation of original files and what to do if another interruption occurs. The storage gate includes real child-process termination, injected disk-full errors and desktop confirmation/cancellation over a temporary dataset.
+
+Local verification on 21 December 2026: 883 unit, 116 compatibility and 37 UI configuration tests passed; 71 live UI cases were skipped. The storage gate independently passed 104 compatibility and 37 unit cases. The first run exposed a Windows sharing violation in the test worker's checkpoint file. The worker now reports the exact checkpoint over redirected stdout instead, before the parent terminates it. Both reruns passed. Windows x64 local build `2.0.0-nightly.local.20261221074830` passed the published-file license check. No real user database was used for recovery testing.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in
@@ -134,9 +140,9 @@ The September nightly was `2.0.0-nightly.local.20260909215058`. These results na
 following list; they do not close it wholesale.
 
 - Follow-up: the process-termination part of restore safety now has a journal, repeatable rollback and real child-process kill regressions, described in [RESTORE-RECOVERY.md](RESTORE-RECOVERY.md). Physical power loss, filesystem durability and disk-full failure remain distinct validation work; do not advertise power-loss-atomic restore. The actual safety directory is `data/import-backups/<id>/`; preserve it with the journal on failure.
-- Explicit recovery into an already corrupt or incompatible live database needs a separate quarantined-replacement flow. Current load/save guards correctly refuse to overwrite it; do not weaken them just to make a restore test pass. `DesktopSessionController.LoadAsync` only sets its data root after successful bootstrap, while the restore menu currently uses `CanUseDataActions`/`IsLoaded`. Recovery therefore needs a separately resolved root and an explicit confirmed action without enabling ordinary editors over an unloaded dataset. Use a new isolated data root to recover a backup until this workflow is implemented.
+- Exercise the new emergency restore from File with NVDA and Narrator using disposable data only. Check the startup error, source and destination, initial Cancel focus, refusal of an incomplete backup and the location of preserved files after successful recovery.
 - ZIP expansion/entry-count limits and bounded legacy imports have focused regressions; see [IMPORT-SAFETY.md](IMPORT-SAFETY.md). Numeric boundary tests are not exhaustive fuzzing. Extremely large imported fleets still need row-count and peak-memory measurements; archive bounds are not a total memory guarantee.
-- Optimistic concurrency across unrelated external database writers remains open. Test disk-full scenarios separately from the child-process interruption tests.
+- Optimistic concurrency across unrelated external database writers remains open. Injected disk-full exceptions do not substitute for testing on a genuinely full disposable volume, especially when rollback also needs free space.
 - The complete extended UI suite, slow-save cancellation, NVDA/Narrator, high contrast/scaling, real installer update/relaunch and macOS/Linux/Android execution remain independent acceptance work. Current TextBox/UIA and native-tray limitations remain in `ACCESSIBILITY.md`; no new ACR conformance claim is made.
 - Some shell cards intentionally hide editing actions while their workspace windows expose them. The tests now use the implemented entry points; making all cards consistent is a separate UX decision, not grounds for silently changing an assertion or bringing inline editors back.
 

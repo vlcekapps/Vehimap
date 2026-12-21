@@ -14,15 +14,24 @@ Cancellation before the commit marker rolls back; after the commit marker the re
 
 Single-vehicle imports save under the same lease but use a separate attachment journal, not the full-restore rollback procedure. See [IMPORT-SAFETY.md](IMPORT-SAFETY.md).
 
+## Emergency Restore Of An Unreadable Database
+
+The desktop shell offers **File -> Emergency restore from backup** only after a failed initial load and a separate probe of the same data root. A bad database header, corrupt SQLite content or an unsupported schema can qualify. Missing files, a busy lease, pending storage operations or an inconclusive probe do not themselves authorize replacement. Ordinary editing and import stay disabled. This is not a repair tool: choose a known-good, complete backup, check the source and destination and confirm replacement. Cancel has initial focus.
+
+1. Import the backup in isolation. Never replay a journal supplied in a backup. Stage and verify the replacement as above, including every referenced managed attachment. External attachment paths are not file contents. Consolidate the staged database so it does not depend on a separate WAL.
+2. Under the storage lease, recheck the failure and compare the database and sidecar fingerprints with the initial probe. Abort on a mismatch. Write a version 2 journal with per-file hashes and an attachment tree hash. Version 1 remains the normal restore protocol.
+3. Move the originals (`vehimap.db`, any `-wal`, `-shm`, `-journal` and the managed attachments directory) to `data/import-backups/<operation-id>/` before installing the staged pair. After commit keep these files as evidence, **not** as a verified usable backup. Reload the confirmed root. If cleanup or reload is blocked, restart without repeating the restore.
+4. On an uncommitted restart verify all originals wherever the interrupted moves left them. Move incoming files aside and move the originals back; another interruption can repeat this rollback. Expect the original startup error to return. Do not initialize a blank database or automatically retry replacement.
+
 ## Restart And Recovery
 
-- An uncommitted journal restores the safety database and a **copy** of the safety attachments. The copies are never consumed. Interrupted incoming attachments are retained in the safety directory rather than deleted.
+- For normal restores, an uncommitted journal restores the safety database and a **copy** of the safety attachments. The copies are never consumed. Interrupted incoming attachments are retained in the safety directory rather than deleted.
 - Recovery can itself be interrupted and repeated. A committed journal only needs final cleanup; it must not roll back a successful restore.
 - Recovery runs before migration and normal SQLite loads, including the missing-database case. A save which encounters a journal performs recovery but rejects the caller's stale dataset and requires reload.
 - Missing, changed or malformed recovery evidence fails closed. Health diagnostics return a localized error while a journal is pending. The database is not silently reset.
 - If the root was originally empty, uncommitted newly installed SQLite files are quarantined together in the safety area; normal startup can then initialize an empty database. Existing safety copies, active attachments and any legacy input are not automatically deleted.
 
-If recovery cannot finish, close Vehimap and preserve the **entire data folder**, including SQLite WAL/journal files, `.restore-journal.json`, `import-backups`, attachments and any `.restore-*` staging directories. Do not delete the journal to force startup, downgrade to a binary that does not understand this journal, or mix individual database/attachment files from different copies. A confirmed recovery wizard for an already corrupt database is still a separate unresolved task.
+If recovery cannot finish, close Vehimap and preserve the **entire data folder**, including SQLite WAL/journal files, `.restore-journal.json`, `import-backups`, attachments and any `.restore-*` staging directories. Do not delete the journal to force startup, downgrade to a binary that does not understand this journal, or mix individual database/attachment files from different copies.
 
 The durable journal and flush calls improve recovery ordering, but process termination is not a physical power-cut test. Filesystem directory-entry durability, faulty disks, network filesystems and full-disk conditions need separate fault testing. Free space must accommodate the existing safety copy, incoming staging and, during rollback, an additional copy of attachments. Interrupted staging/safety material is retained rather than aggressively garbage-collected.
 
@@ -33,6 +42,9 @@ The durable journal and flush calls improve recovery ordering, but process termi
 The parent test starts the child on marked synthetic roots under the system temporary directory, waits for an explicit checkpoint, kills that exact child process, then restarts storage and compares the database and attachment bytes. A child that exits early, never reaches its checkpoint or fails to terminate makes the test fail. Normal xUnit test execution is unchanged.
 
 Covered boundaries:
+
+- Emergency replacement: six termination points including commit, two additional terminations during rollback, stale database/sidecar rejection, unsupported schema, incomplete backups, cancellation, pending imports and a cleanup failure after commit.
+- Four injected disk-full I/O exceptions before and during replacement, followed by a retry. This does not reproduce an actually full volume or power failure. The desktop controller test exercises cancel, confirm and reload using a real SQLite backup with stubbed dialogs.
 
 - Journal prepared; old attachments removed; new attachments installed; database installed; commit marker written, for every combination of an existing/missing database and existing/missing attachments.
 - A second termination during rollback after database restoration, after removing incoming attachments and after restoring original attachments.

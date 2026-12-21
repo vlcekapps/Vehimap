@@ -8,16 +8,19 @@ public sealed partial class MainWindowViewModel
     private Func<string, Task<bool>>? _confirmPendingEditsHandler;
     private Func<string, Task<bool>>? _confirmVehicleDeleteHandler;
     private bool _isImportingVehiclePackage;
+    private bool _isRestoringBackup;
+    private bool IsImportingData => _isRestoringBackup || _isImportingVehiclePackage;
+    private string ImportStatus => _isRestoringBackup ? LP("Recovery.InProgress") : LP("AppShell.VehiclePackage.ImportInProgress");
 
     internal bool BlockActionDuringDataImport()
     {
-        if (!_isImportingVehiclePackage) return false;
-        ShellStatus = LP("AppShell.VehiclePackage.ImportInProgress");
+        if (!IsImportingData) return false;
+        ShellStatus = ImportStatus;
         return true;
     }
 
     internal bool HasPendingEdits =>
-        _isImportingVehiclePackage
+        IsImportingData
         || IsRepairsWindowOpen
         || VehicleDetailWorkspace.IsEditingVehicle
         || IsEditingHistory
@@ -35,12 +38,12 @@ public sealed partial class MainWindowViewModel
     public bool CanUseWorkspaceNavigation => !HasPendingEdits;
 
     public string VehicleListLockStatus =>
-        _isImportingVehiclePackage ? LP("AppShell.VehiclePackage.ImportInProgress") : HasPendingEdits
+        IsImportingData ? ImportStatus : HasPendingEdits
             ? LFP("PendingEdits.VehicleListLockStatus", GetPendingEditLabel())
             : string.Empty;
 
     public string WorkspaceNavigationLockStatus =>
-        _isImportingVehiclePackage ? LP("AppShell.VehiclePackage.ImportInProgress") : HasPendingEdits
+        IsImportingData ? ImportStatus : HasPendingEdits
             ? LFP("PendingEdits.WorkspaceNavigationLockStatus", GetPendingEditLabel())
             : string.Empty;
 
@@ -135,11 +138,7 @@ public sealed partial class MainWindowViewModel
 
     internal async Task<bool> ConfirmDiscardPendingEditsAsync(string actionDescription)
     {
-        if (_isImportingVehiclePackage)
-        {
-            ShellStatus = LP("AppShell.VehiclePackage.ImportInProgress");
-            return false;
-        }
+        if (BlockActionDuringDataImport()) return false;
         if (!HasPendingEdits)
         {
             return true;
@@ -186,6 +185,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(CanExportSelectedVehiclePackage));
         OnPropertyChanged(nameof(CanImportVehiclePackage));
         OnPropertyChanged(nameof(CanUseDataActions));
+        OnPropertyChanged(nameof(CanRecoverDatabase));
         OnPropertyChanged(nameof(CanOpenDataFolder));
         OnPropertyChanged(nameof(CanCheckDataStoreHealth));
         OnPropertyChanged(nameof(CanCreateAutomaticBackupNow));
@@ -249,11 +249,7 @@ public sealed partial class MainWindowViewModel
 
     internal bool BlockDataActionIfEditing(string actionDescription)
     {
-        if (_isImportingVehiclePackage)
-        {
-            ShellStatus = LP("AppShell.VehiclePackage.ImportInProgress");
-            return true;
-        }
+        if (BlockActionDuringDataImport()) return true;
         if (!HasPendingEdits)
         {
             return false;

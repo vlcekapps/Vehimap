@@ -18,7 +18,7 @@ public sealed partial class MainWindowViewModel
 
     internal event EventHandler<VehicleEditorDialogRequest>? VehicleEditorDialogRequested;
 
-    public bool CanCreateVehicle => !HasPendingEdits;
+    public bool CanCreateVehicle => CanUseDataActions;
 
     public bool CanEditSelectedVehicle => SelectedVehicle is not null && !HasPendingEdits;
 
@@ -52,6 +52,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanCreateVehicle))]
     private void CreateVehicle()
     {
+        if (!CanCreateVehicle) return;
         _editingVehicleId = null;
         VehicleDetailWorkspace.VehicleEditorName = string.Empty;
         VehicleDetailWorkspace.VehicleEditorCategory = KnownValueOptions.DefaultVehicleCategory.Value;

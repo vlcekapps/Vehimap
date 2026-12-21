@@ -1994,6 +1994,17 @@ Stav: {5}</value></data>
   <data name="AppShell.ExportBackup.MissingManagedAttachments.Few" xml:space="preserve"><value>Byly přeskočeny {0} chybějící spravované přílohy.</value></data>
   <data name="AppShell.ExportBackup.MissingManagedAttachments.Other" xml:space="preserve"><value>Bylo přeskočeno {0} chybějících spravovaných příloh.</value></data>
   <data name="AppShell.ExportBackup.Failed" xml:space="preserve"><value>Export zálohy se nepodařil: {0}</value></data>
+  <data name="Recovery.Title" xml:space="preserve"><value>Nouzová obnova ze zálohy</value></data>
+  <data name="Recovery.StartupHint" xml:space="preserve"><value>V nabídce Soubor zvolte Nouzová obnova ze zálohy. Použijte úplnou zálohu včetně spravovaných příloh.</value></data>
+  <data name="Recovery.Unreadable" xml:space="preserve"><value>Databáze je poškozená nebo není kompatibilní s touto verzí Vehimapu.</value></data>
+  <data name="Recovery.InProgress" xml:space="preserve"><value>Probíhá obnova dat ze zálohy.</value></data>
+  <data name="Recovery.ConfirmMessage" xml:space="preserve"><value>Nahradit nečitelnou databázi a všechny spravované přílohy?{0}{0}Soubor zálohy: {1}{0}Cílová složka: {2}{0}{0}Původní soubory Vehimap přesune do podsložky import-backups a ponechá je tam pro případ potřeby.</value></data>
+  <data name="Recovery.ConfirmAction" xml:space="preserve"><value>Obnovit ze zálohy</value></data>
+  <data name="Recovery.Success" xml:space="preserve"><value>Data byla obnovena. Původní soubory najdete zde: {0}</value></data>
+  <data name="Recovery.ReloadRequired" xml:space="preserve"><value>Data byla obnovena. Restartujte Vehimap a obnovu neopakujte. Původní soubory: {0}</value></data>
+  <data name="Recovery.Failed" xml:space="preserve"><value>Nouzová obnova se nezdařila. {0} Neměňte obsah datové složky a před dalším pokusem restartujte Vehimap.</value></data>
+  <data name="Recovery.MissingAttachment" xml:space="preserve"><value>V záloze chybí spravovaná příloha. Vyberte úplnou zálohu.</value></data>
+  <data name="Error.Detail.DiskFull" xml:space="preserve"><value>Na disku není dostatek místa. Uvolněte místo mimo datovou složku Vehimapu.</value></data>
   <data name="AppShell.ImportBackup.ConfirmTitle" xml:space="preserve"><value>Obnovit data ze zálohy</value></data>
   <data name="AppShell.ImportBackup.ConfirmMessage" xml:space="preserve"><value>Opravdu chcete nahradit aktuální načtená data obsahem zálohy?{0}{0}{1}{0}{0}Tento krok nahradí aktuální datovou sadu Vehimapu.</value></data>
   <data name="AppShell.ImportBackup.ConfirmAction" xml:space="preserve"><value>Obnovit data</value></data>

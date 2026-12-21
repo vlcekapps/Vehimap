@@ -1,5 +1,9 @@
 # Vehimap Developer README
 
+## Nouzová obnova před betou
+
+Po neúspěšném startu nad nečitelnou nebo nekompatibilní databází se může v nabídce Soubor objevit **Nouzová obnova ze zálohy**. Nezpřístupní běžné editory nad prázdnými daty. Potvrzení ukazuje zdroj a cílovou složku, výchozí fokus je na Zrušit. Aplikace ověří úplnost spravovaných příloh a obsah nové databáze, znovu zkontroluje původní soubory a přesune je do `data/import-backups/<id>/`. Nejde o opravu poškozených řádků ani automatické přepsání databáze. [Postup a omezení](docs/RESTORE-RECOVERY.md).
+
 ## Mezní hodnoty v přehledech
 
 `AnalysisMath` vrací pro nevyčíslitelný součet, podíl či převod `null`. Nezaměňovat za nulu a při dalším sčítání nevynechávat nedostupné mezisoučty. Přehledy i exporty použijí lokalizovaný text. Součet vzdáleností je `long`, jednotlivé tachometry zůstávají beze změny. Viz [předbeta audit](docs/PRE-BETA-AUDIT.md) a `AnalysisBoundaryTests`. Výpočty nemění uložené částky ani jednotky.

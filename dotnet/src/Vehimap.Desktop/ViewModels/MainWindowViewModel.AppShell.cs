@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Vehimap.Application;
+using Vehimap.Application.Abstractions;
 using Vehimap.Application.Models;
 using Vehimap.Desktop.Localization;
 using Vehimap.Desktop.Services;
@@ -103,9 +104,14 @@ public sealed partial class MainWindowViewModel
             return LO("AppShell.ImportBackup.NotLoaded");
         }
 
+        if (BlockDataActionIfEditing(LO("AppShell.Controller.ImportBackupAction"))) return ShellStatus;
+        _isRestoringBackup = true;
+        NotifyPendingEditStateChanged();
+        ShellStatus = ImportStatus;
         try
         {
-            var restoreResult = await _session.RestoreBackupAsync(backupPath, cancellationToken).ConfigureAwait(false);
+            var restoreResult = await _session.RestoreBackupAsync(backupPath, cancellationToken).ConfigureAwait(true);
+            _isRestoringBackup = false;
             RefreshShellFromSessionState(applyLaunchTabPreference: false);
             ShellStatus = LFO("AppShell.ImportBackup.Success", backupPath);
             if (!string.IsNullOrWhiteSpace(restoreResult.PreRestoreBackupPath))
@@ -127,8 +133,48 @@ public sealed partial class MainWindowViewModel
         {
             ShellStatus = LFO("AppShell.ImportBackup.Failed", UserFacingError(ex));
         }
+        finally
+        {
+            _isRestoringBackup = false;
+            NotifyPendingEditStateChanged();
+        }
 
         return ShellStatus;
+    }
+
+    internal async Task RecoverDatabaseAsync(string backupPath, DatabaseRecoveryTarget target, CancellationToken cancellationToken)
+    {
+        if (!CanRecoverDatabase || target != RecoveryTarget) return;
+        _isRestoringBackup = true;
+        NotifyPendingEditStateChanged();
+        ShellStatus = ImportStatus;
+        try
+        {
+            var result = await Task.Run(() => _session.RecoverDatabaseAsync(backupPath, target, cancellationToken),
+                cancellationToken).ConfigureAwait(true);
+            _isRestoringBackup = false;
+            Load(applyLaunchTabPreference: true, recoveryRoot: target.Root);
+            ShellStatus = LFO(string.IsNullOrEmpty(LoadError) ? "Recovery.Success" : "Recovery.ReloadRequired",
+                result.PreRestoreBackupPath);
+            if (string.IsNullOrEmpty(LoadError))
+            {
+                ApplyDataStoreHealthStatusToShell();
+                RequestBackgroundRefresh();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            ShellStatus = LO("AppShell.Controller.ImportBackupCancelled");
+        }
+        catch (Exception ex)
+        {
+            ShellStatus = LFO("Recovery.Failed", UserFacingError(ex));
+        }
+        finally
+        {
+            _isRestoringBackup = false;
+            NotifyPendingEditStateChanged();
+        }
     }
 
     internal async Task<DataStoreHealthReport> CheckDataStoreHealthAsync(CancellationToken cancellationToken = default)
@@ -341,8 +387,8 @@ public sealed partial class MainWindowViewModel
 
     internal async Task<AutomaticBackupResult> RunAutomaticBackupCheckAsync(CancellationToken cancellationToken = default)
     {
-        if (_isImportingVehiclePackage)
-            return new AutomaticBackupResult(false, false, string.Empty, LO("AppShell.VehiclePackage.ImportInProgress"));
+        if (IsImportingData)
+            return new AutomaticBackupResult(false, false, string.Empty, ImportStatus);
         if (!_session.IsLoaded)
         {
             return new AutomaticBackupResult(false, true, string.Empty, LO("AppShell.AutomaticBackup.NotLoaded"));
@@ -359,7 +405,7 @@ public sealed partial class MainWindowViewModel
 
     internal Task<bool> ShouldShowAndRememberDueNotificationAsync(string notificationKey, CancellationToken cancellationToken = default)
     {
-        return _session.IsLoaded && !_isImportingVehiclePackage
+        return _session.IsLoaded && !IsImportingData
             ? _session.ShouldShowAndRememberDueNotificationAsync(notificationKey, DateOnly.FromDateTime(DateTime.Today), cancellationToken)
             : Task.FromResult(false);
     }

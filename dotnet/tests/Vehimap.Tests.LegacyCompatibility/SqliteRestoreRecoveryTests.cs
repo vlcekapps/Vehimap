@@ -237,8 +237,6 @@ public sealed partial class SqliteStorageCompatibilityTests
 
     private static async Task KillAtCheckpoint(string directory, string operation, string phase)
     {
-        var marker = Path.Combine(directory, "checkpoint");
-        File.Delete(marker);
         var start = new ProcessStartInfo("dotnet")
         {
             UseShellExecute = false, CreateNoWindow = true,
@@ -250,15 +248,13 @@ public sealed partial class SqliteStorageCompatibilityTests
         start.ArgumentList.Add(phase);
         using var process = Process.Start(start)!;
         var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEndAsync();
         try
         {
-            var deadline = DateTime.UtcNow.AddSeconds(30);
-            while (!process.HasExited && !File.Exists(marker) && DateTime.UtcNow < deadline)
-                await Task.Delay(25);
+            // A redirected line cannot race a transient lock on a marker file.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var marker = await process.StandardOutput.ReadLineAsync(timeout.Token);
             Assert.False(process.HasExited, process.HasExited ? await error : "");
-            Assert.True(File.Exists(marker), $"Restore worker did not reach {phase}.");
-            Assert.Equal(phase, await File.ReadAllTextAsync(marker));
+            Assert.Equal($"checkpoint:{phase}", marker);
             process.Kill(entireProcessTree: true);
             await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
             Assert.NotEqual(0, process.ExitCode);
@@ -271,7 +267,6 @@ public sealed partial class SqliteStorageCompatibilityTests
                 await process.WaitForExitAsync();
             }
             await error;
-            await output;
         }
     }
 }

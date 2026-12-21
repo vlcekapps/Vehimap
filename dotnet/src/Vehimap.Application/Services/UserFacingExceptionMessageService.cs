@@ -16,6 +16,10 @@ public static class UserFacingExceptionMessageService
         var resourceKey = effectiveException switch
         {
             DataArchiveLimitException => "Error.Detail.ArchiveLimitExceeded",
+            MissingRecoveryAttachmentException => "Recovery.MissingAttachment",
+            IOException io when io.HResult is unchecked((int)0x80070070) or unchecked((int)0x80070027)
+                || (!OperatingSystem.IsWindows() && io.HResult == 28)
+                => "Error.Detail.DiskFull",
             UnauthorizedAccessException or SecurityException => "Error.Detail.AccessDenied",
             FileNotFoundException or DirectoryNotFoundException or DriveNotFoundException => "Error.Detail.FileOrFolderUnavailable",
             HttpRequestException => "Error.Detail.NetworkFailed",

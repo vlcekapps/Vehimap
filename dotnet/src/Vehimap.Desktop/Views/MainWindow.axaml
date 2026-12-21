@@ -74,6 +74,13 @@
                     AutomationProperties.Name="{i18n:Loc MainMenu.File.BackupImportName}"
                     AutomationProperties.HelpText="{i18n:Loc MainMenu.File.BackupImportHelp}"
                     AutomationProperties.AutomationId="BackupImportButton" />
+          <MenuItem x:Name="RecoverDatabaseButton"
+                    Header="{i18n:Loc Recovery.Title}"
+                    Click="OnRecoverDatabaseClick"
+                    IsVisible="{Binding CanRecoverDatabase}"
+                    AutomationProperties.Name="{i18n:Loc Recovery.Title}"
+                    AutomationProperties.HelpText="{i18n:Loc Recovery.StartupHint}"
+                    AutomationProperties.AutomationId="RecoverDatabaseButton" />
           <MenuItem x:Name="CreateAutomaticBackupNowMenuItem"
                     Header="{i18n:Loc MainMenu.File.BackupNow}"
                     Click="OnCreateAutomaticBackupNowClick"

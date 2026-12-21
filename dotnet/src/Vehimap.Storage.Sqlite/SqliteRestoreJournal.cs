@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Services;
 
 namespace Vehimap.Storage.Sqlite;
 
 internal sealed record RestoreJournal(int Version, string BackupDirectory, bool HadDatabase,
-    bool HadAttachments, string DatabaseHash, string AttachmentsHash, bool Committed);
+    bool HadAttachments, string DatabaseHash, string AttachmentsHash, bool Committed,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string?[]? RawHashes = null);
 
 internal sealed record RestoreJournalEnvelope(RestoreJournal Journal, string Sha256);
 
@@ -15,7 +17,7 @@ internal static class SqliteRestoreJournal
 {
     internal const string FileName = ".restore-journal.json";
 
-    public static bool Exists(VehimapDataRoot root) => File.Exists(Path.Combine(root.DataPath, FileName));
+    public static bool Exists(VehimapDataRoot root) => Path.Exists(Path.Combine(root.DataPath, FileName));
 
     public static RestoreJournal Prepare(VehimapDataRoot root, string backupPath, bool hadDatabase, bool hadAttachments)
     {
@@ -48,12 +50,16 @@ internal static class SqliteRestoreJournal
         {
             throw new InvalidDataException("Restore journal is invalid; preserve the data folder for recovery.", ex);
         }
-        if (journal.Version != 1 || !Guid.TryParseExact(journal.BackupDirectory, "N", out _))
+        if (journal.Version is not (1 or 2) || !Guid.TryParseExact(journal.BackupDirectory, "N", out _))
             throw new InvalidDataException("Unsupported restore journal; preserve the data folder for recovery.");
         var backupPath = SafePath(root.DataPath, $"{SqliteStoragePaths.ImportBackupsDirectoryName}/{journal.BackupDirectory}");
         if (!Directory.Exists(backupPath))
             throw new InvalidDataException("Restore safety directory is missing.");
-        if (!journal.Committed)
+        if (journal.Version == 2)
+        {
+            DamagedDatabaseRestore.Recover(root, journal, backupPath, checkpoint);
+        }
+        else if (!journal.Committed)
         {
             var databaseCopy = SafePath(backupPath, SqliteStoragePaths.DatabaseFileName);
             var attachmentCopy = SafePath(backupPath, SqliteStoragePaths.AttachmentsDirectoryName);
@@ -122,13 +128,13 @@ internal static class SqliteRestoreJournal
     public static string SafePath(string root, string relative) =>
         ManagedAttachmentPathGuard.ResolveRelativePathInsideRoot(root, relative);
 
-    private static string Hash(string path)
+    internal static string Hash(string path)
     {
         using var stream = File.OpenRead(path);
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
-    private static string HashTree(string path)
+    internal static string HashTree(string path)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         foreach (var entry in Directory.EnumerateFileSystemEntries(path).Order(StringComparer.Ordinal))
@@ -142,7 +148,7 @@ internal static class SqliteRestoreJournal
         return Convert.ToHexString(hash.GetHashAndReset());
     }
 
-    private static void Write(VehimapDataRoot root, RestoreJournal journal)
+    internal static void Write(VehimapDataRoot root, RestoreJournal journal)
     {
         var path = SafePath(root.DataPath, FileName);
         var temp = SafePath(root.DataPath, $".restore-journal-{Guid.NewGuid():N}.tmp");

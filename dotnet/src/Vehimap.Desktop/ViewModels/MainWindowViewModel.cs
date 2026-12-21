@@ -161,6 +161,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool CanUseDataActions => _session.IsLoaded && !HasPendingEdits;
 
+    internal DatabaseRecoveryTarget? RecoveryTarget => _session.RecoveryTarget;
+    public bool CanRecoverDatabase => !_session.IsLoaded && RecoveryTarget is not null && !HasPendingEdits;
+
     public bool CanOpenDataFolder => CanUseDataActions && _dataRoot is not null && !string.IsNullOrWhiteSpace(_dataRoot.DataPath);
 
     public bool CanCreateAutomaticBackupNow => CanUseDataActions;
@@ -1238,11 +1241,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
             GlobalSearchWorkspace.SelectedSearchResult.EntityId);
     }
 
-    private void Load(string? preferredVehicleId = null, int? preferredTabIndex = null, bool applyLaunchTabPreference = false)
+    private void Load(string? preferredVehicleId = null, int? preferredTabIndex = null, bool applyLaunchTabPreference = false,
+        VehimapDataRoot? recoveryRoot = null)
     {
         try
         {
-            _session.LoadAsync(AppContext.BaseDirectory).GetAwaiter().GetResult();
+            _session.LoadAsync(AppContext.BaseDirectory, recoveryRoot: recoveryRoot).GetAwaiter().GetResult();
             _packageRecoveryPending = false;
             RefreshShellFromSessionState(preferredVehicleId, preferredTabIndex, applyLaunchTabPreference);
             if (_session.LastMigrationResult is { } migrationResult
@@ -1256,20 +1260,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
         catch (Exception ex)
         {
             LoadError = BuildDataStoreLoadError(ex);
+            if (CanRecoverDatabase) LoadError += Environment.NewLine + LO("Recovery.StartupHint");
         }
+        OnPropertyChanged(nameof(CanRecoverDatabase));
+        OnPropertyChanged(nameof(CanCreateVehicle));
+        CreateVehicleCommand.NotifyCanExecuteChanged();
     }
 
-    private static string BuildDataStoreLoadError(Exception exception)
+    private string BuildDataStoreLoadError(Exception exception)
     {
         try
         {
-            var dataRoot = new LegacyDataRootLocator(AssemblyAppBuildInfoProvider.ResolveCurrentApplicationDataFolderName())
-                .Resolve(AppContext.BaseDirectory);
+            var dataRoot = _session.AttemptedRoot;
+            if (dataRoot is null) return UserFacingError(exception);
             var databasePath = Path.Combine(dataRoot.DataPath, "vehimap.db");
             return string.Join(
                 Environment.NewLine,
                 [
-                    UserFacingError(exception),
+                    RecoveryTarget is not null ? LO("Recovery.Unreadable") : UserFacingError(exception),
                     string.Empty,
                     LFO("Shell.LoadError.DatabasePath", databasePath),
                     LFO("Shell.LoadError.DataFolder", dataRoot.DataPath),

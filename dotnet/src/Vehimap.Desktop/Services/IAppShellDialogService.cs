@@ -10,7 +10,7 @@ internal interface IAppShellDialogService
 {
     Task<SettingsDialogResult?> ShowSettingsAsync(Window owner, DesktopSupportedSettingsSnapshot snapshot, string automaticBackupStatus);
 
-    Task<bool> ConfirmBackupImportAsync(Window owner, string backupPath);
+    Task<bool> ConfirmBackupImportAsync(Window owner, string backupPath, string? recoveryFolder = null);
 
     Task<bool> ConfirmDiscardPendingChangesAsync(Window owner, string pendingEditLabel, string actionDescription);
 

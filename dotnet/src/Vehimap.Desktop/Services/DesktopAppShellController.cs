@@ -146,6 +146,30 @@ internal sealed class DesktopAppShellController
         }
     }
 
+    public async Task RecoverDatabaseAsync(Window owner, MainWindowViewModel shell, CancellationToken cancellationToken = default)
+    {
+        if (!shell.CanRecoverDatabase || shell.RecoveryTarget is not { } target) return;
+        try
+        {
+            var path = await shell.PickBackupImportPathAsync(cancellationToken).ConfigureAwait(true);
+            if (string.IsNullOrWhiteSpace(path) ||
+                !await _dialogService.ConfirmBackupImportAsync(owner, path, target.Root.DataPath).ConfigureAwait(true))
+            {
+                shell.ShellStatus = L("AppShell.Controller.ImportBackupCancelled");
+                return;
+            }
+            await shell.RecoverDatabaseAsync(path, target, cancellationToken).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            shell.ShellStatus = L("AppShell.Controller.ImportBackupCancelled");
+        }
+        catch (Exception ex)
+        {
+            shell.ShellStatus = LF("Recovery.Failed", UserFacingError(ex));
+        }
+    }
+
     public async Task OpenDataStoreHealthAsync(Window owner, MainWindowViewModel shell, CancellationToken cancellationToken = default)
     {
         try

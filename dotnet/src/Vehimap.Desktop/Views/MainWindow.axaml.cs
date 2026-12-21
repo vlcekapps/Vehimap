@@ -563,6 +563,13 @@ public partial class MainWindow : Window
         RequestFocus(DesktopFocusTarget.VehicleList);
     }
 
+    private async void OnRecoverDatabaseClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null) return;
+        await _viewModel.AppShellController.RecoverDatabaseAsync(this, _viewModel);
+        RequestFocus(DesktopFocusTarget.VehicleList);
+    }
+
     private async void OnOpenDataFolderClick(object? sender, RoutedEventArgs e)
     {
         if (_viewModel is null)

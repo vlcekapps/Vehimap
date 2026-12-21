@@ -10,12 +10,69 @@ using Vehimap.Desktop.ViewModels;
 using Vehimap.Desktop.Views;
 using Vehimap.Domain.Models;
 using Vehimap.Platform;
+using Vehimap.Storage.Sqlite;
 using Xunit;
 
 namespace Vehimap.Tests.Unit;
 
 public sealed class DesktopAppShellControllerTests
 {
+    [Fact]
+    public async Task Emergency_restore_requires_confirmation_for_the_failed_root_and_reloads_the_shell()
+    {
+        var folder = Directory.CreateTempSubdirectory("vehimap-recovery-shell-");
+        try
+        {
+            var root = new VehimapDataRoot(folder.FullName, Path.Combine(folder.FullName, "data"), true);
+            Directory.CreateDirectory(root.DataPath);
+            var database = Path.Combine(root.DataPath, "vehimap.db");
+            await File.WriteAllTextAsync(database, "broken");
+            var backup = Path.Combine(folder.FullName, "snapshot.vehimapbak");
+            var service = new SqliteBackupService();
+            await service.ExportAsync(backup, root, CreateDataSet());
+            var vm = CreateViewModel(root, new SqliteVehimapDataStore(),
+                fileDialogService: new StubFileDialogService(backup), backupService: service);
+            Assert.False(vm.CanUseDataActions);
+            Assert.False(vm.CanCreateVehicle);
+            Assert.True(vm.CanRecoverDatabase);
+            Assert.Contains(database, vm.LoadError);
+
+            var dialogs = new StubAppShellDialogService { ConfirmBackupResult = false };
+            var controller = new DesktopAppShellController(dialogs, new StubUpdateInstallLauncher());
+            await controller.RecoverDatabaseAsync(null!, vm);
+            Assert.Equal(root.DataPath, dialogs.ConfirmedRecoveryFolder);
+            Assert.Equal("broken", await File.ReadAllTextAsync(database));
+            var originals = Path.Combine(root.DataPath, "import-backups");
+            Assert.False(Directory.Exists(originals));
+
+            dialogs.ConfirmBackupResult = true;
+            await controller.RecoverDatabaseAsync(null!, vm);
+            Assert.Empty(vm.LoadError);
+            Assert.True(vm.CanUseDataActions);
+            Assert.True(vm.CanCreateVehicle);
+            Assert.False(vm.CanRecoverDatabase);
+            Assert.Equal("Milena", vm.SelectedVehicle?.Name);
+            var preserved = Assert.Single(Directory.GetDirectories(originals));
+            Assert.Contains(preserved, vm.ShellStatus);
+            Assert.Equal("broken", await File.ReadAllTextAsync(Path.Combine(preserved, "vehimap.db")));
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    [Theory]
+    [InlineData("cs-CZ", "Na disku", "chybí spravovaná příloha")]
+    [InlineData("en-US", "disk space", "managed attachment is missing")]
+    public void Recovery_errors_explain_missing_space_and_attachments(string culture, string space, string attachment)
+    {
+        var localizer = new ResourceAppLocalizer(System.Globalization.CultureInfo.GetCultureInfo(culture));
+        var diskFull = new IOException("internal details", unchecked((int)0x80070070));
+        Assert.Contains(space, UserFacingExceptionMessageService.Describe(diskFull, localizer));
+        Assert.Contains(attachment, UserFacingExceptionMessageService.Describe(new MissingRecoveryAttachmentException(), localizer));
+    }
+
     [Fact]
     public async Task Open_settings_async_saves_snapshot_when_dialog_returns_value()
     {
@@ -421,7 +478,7 @@ public sealed class DesktopAppShellControllerTests
 
     private static MainWindowViewModel CreateViewModel(
         VehimapDataRoot dataRoot,
-        StubLegacyDataStore dataStore,
+        IVehimapDataStore dataStore,
         IFileLauncher? fileLauncher = null,
         ITextFileSaveService? textFileSaveService = null,
         IUpdateService? updateService = null,
@@ -597,10 +654,10 @@ public sealed class DesktopAppShellControllerTests
         }
     }
 
-    private sealed class StubFileDialogService : IFileDialogService
+    private sealed class StubFileDialogService(string? openedPath = null) : IFileDialogService
     {
         public Task<string?> PickOpenFileAsync(string title, string fileTypeName, string defaultExtension, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>(null);
+            => Task.FromResult(openedPath);
 
         public Task<string?> PickSaveFileAsync(string title, string suggestedFileName, string fileTypeName, string defaultExtension, CancellationToken cancellationToken = default)
             => Task.FromResult<string?>(null);
@@ -719,6 +776,8 @@ public sealed class DesktopAppShellControllerTests
         public bool ConfirmDiscardResult { get; set; } = true;
         public bool ShowSettingsCalled { get; private set; }
         public bool ConfirmBackupImportCalled { get; private set; }
+        public bool ConfirmBackupResult { get; set; } = true;
+        public string? ConfirmedRecoveryFolder { get; private set; }
         public bool ConfirmDiscardPendingChangesCalled { get; private set; }
         public bool ShowUpdateInstallProgressCalled { get; private set; }
         public bool ShowDataStoreHealthCalled { get; private set; }
@@ -731,10 +790,11 @@ public sealed class DesktopAppShellControllerTests
             return Task.FromResult(SettingsResult);
         }
 
-        public Task<bool> ConfirmBackupImportAsync(Window owner, string backupPath)
+        public Task<bool> ConfirmBackupImportAsync(Window owner, string backupPath, string? recoveryFolder = null)
         {
             ConfirmBackupImportCalled = true;
-            return Task.FromResult(true);
+            ConfirmedRecoveryFolder = recoveryFolder;
+            return Task.FromResult(ConfirmBackupResult);
         }
 
         public Task<bool> ConfirmDiscardPendingChangesAsync(Window owner, string pendingEditLabel, string actionDescription)

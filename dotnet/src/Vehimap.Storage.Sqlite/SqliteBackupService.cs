@@ -9,7 +9,7 @@ using Vehimap.Storage.Legacy;
 
 namespace Vehimap.Storage.Sqlite;
 
-public sealed class SqliteBackupService : IBackupService
+public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecovery
 {
     private const string ManifestFileName = "manifest.ini";
     private const string ManifestHeader = "# Vehimap backup v7";
@@ -114,6 +114,8 @@ public sealed class SqliteBackupService : IBackupService
             }
 
             var tempRoot = new VehimapDataRoot(tempDirectory, tempDirectory, true);
+            if (SqliteRestoreJournal.Exists(tempRoot) || PackageImportJournal.Exists(tempRoot))
+                throw new InvalidDataException("A backup cannot contain a pending storage operation.");
             var data = await _dataStore.LoadAsync(tempRoot, cancellationToken).ConfigureAwait(false);
             var attachments = await ReadAttachmentsAsync(tempRoot, cancellationToken).ConfigureAwait(false);
             return new VehimapBackupBundle(data, attachments);
@@ -124,11 +126,28 @@ public sealed class SqliteBackupService : IBackupService
         }
     }
 
-    public async Task<BackupRestoreResult> RestoreAsync(
+    public async Task<DatabaseRecoveryTarget?> InspectAsync(VehimapDataRoot root, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var lease = SqliteStorageLease.EnterStable(root);
+        return await DamagedDatabaseRestore.InspectUnderLeaseAsync(root, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<BackupRestoreResult> RecoverAsync(DatabaseRecoveryTarget target, VehimapBackupBundle backup,
+        CancellationToken cancellationToken = default) =>
+        RestoreCoreAsync(target.Root, backup, target, cancellationToken);
+
+    public Task<BackupRestoreResult> RestoreAsync(
         VehimapDataRoot dataRoot,
         VehimapBackupBundle backupBundle,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        RestoreCoreAsync(dataRoot, backupBundle, null, cancellationToken);
+
+    private async Task<BackupRestoreResult> RestoreCoreAsync(
+        VehimapDataRoot dataRoot, VehimapBackupBundle backupBundle,
+        DatabaseRecoveryTarget? recoveryTarget, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Directory.CreateDirectory(dataRoot.DataPath);
         var stagingPath = Path.Combine(dataRoot.DataPath, $".restore-{Guid.NewGuid():N}");
         var stagingRoot = new VehimapDataRoot(stagingPath, stagingPath, true);
@@ -148,8 +167,28 @@ public sealed class SqliteBackupService : IBackupService
             // Validate the incoming database before touching any live file, including
             // malformed rows that would cause the real SQLite transaction to fail.
             await _dataStore.SaveAsync(stagingRoot, backupBundle.Data, cancellationToken).ConfigureAwait(false);
+            if (recoveryTarget is not null)
+                SqliteDatabaseSnapshot.ConsolidateStagedDatabase(SqliteStoragePaths.GetDatabasePath(stagingRoot));
             var verified = await _dataStore.LoadAsync(stagingRoot, cancellationToken).ConfigureAwait(false);
             SqliteDataMigrationService.VerifyRoundTrip(backupBundle.Data, verified);
+            if (recoveryTarget is not null)
+            {
+                // Only move a self-contained database. Never pair a staged WAL
+                // with the unreadable database's original sidecars.
+                var stagedDb = SqliteStoragePaths.GetDatabasePath(stagingRoot);
+                if (File.Exists(stagedDb + "-wal") || File.Exists(stagedDb + "-journal"))
+                    throw new InvalidDataException("Staged database is not self-contained.");
+                foreach (var record in verified.Records.Where(r => r.AttachmentMode == VehicleRecordAttachmentMode.Managed))
+                {
+                    if (!File.Exists(SqliteStoragePaths.ResolveManagedAttachmentPath(stagingRoot, record.FilePath)))
+                        throw new MissingRecoveryAttachmentException();
+                }
+                _restoreCheckpoint?.Invoke("recovery-staged");
+                using var recoveryLease = SqliteStorageLease.EnterStable(dataRoot);
+                var backup = await DamagedDatabaseRestore.InstallUnderLeaseAsync(
+                    recoveryTarget, stagingRoot, _restoreCheckpoint, cancellationToken).ConfigureAwait(false);
+                return new BackupRestoreResult(backup, paths.Count);
+            }
             using var lease = SqliteStorageLease.Enter(dataRoot);
             if (PackageImportJournal.Exists(dataRoot))
                 throw new IOException("Reload the dataset after an interrupted vehicle import before restoring a backup.");
