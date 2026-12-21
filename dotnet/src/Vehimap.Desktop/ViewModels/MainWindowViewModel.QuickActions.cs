@@ -211,8 +211,8 @@ public sealed partial class MainWindowViewModel
 
     private List<VehicleTimelineItemViewModel> BuildQuickActionItems(string kind)
     {
-        return _dataSet.Vehicles
-            .SelectMany(vehicle => _timelineService.BuildVehicleTimeline(_dataSet, vehicle.Id, DateOnly.FromDateTime(DateTime.Today)))
+        return _timelineService.BuildFleetDeadlines(_dataSet, DateOnly.FromDateTime(DateTime.Today))
+            .Values.SelectMany(items => items)
             .Where(item => string.Equals(item.Kind, kind, StringComparison.Ordinal))
             .Where(item => IsTimelineStatusAttention(item.Status))
             .OrderBy(item => item.IsFuture ? 1 : 0)
@@ -380,7 +380,8 @@ public sealed partial class MainWindowViewModel
     }
 
     private bool HasQuickActionTarget(string kind) =>
-        BuildQuickActionItems(kind).Count > 0;
+        _timelineService.BuildFleetDeadlines(_dataSet, DateOnly.FromDateTime(DateTime.Today))
+            .Values.Any(items => items.Any(item => item.Kind == kind && IsTimelineStatusAttention(item.Status)));
 
     internal TrayActionsDialogViewModel BuildTrayActionsDialogModel()
     {

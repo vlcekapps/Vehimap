@@ -21,12 +21,14 @@ public sealed class VehicleRepairService(IAppLocalizer localizer)
 {
     public static void ValidateReferences(VehimapDataSet data)
     {
+        if (data.Repairs.Count == 0) return;
+        var vehicles = data.Vehicles.Select(v => v.Id).ToHashSet(StringComparer.Ordinal);
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        var histories = new HashSet<string>(StringComparer.Ordinal);
+        var pendingHistory = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var repair in data.Repairs)
         {
             if (repair is null || string.IsNullOrWhiteSpace(repair.Id) || !ids.Add(repair.Id)
-                || !data.Vehicles.Any(v => v.Id == repair.VehicleId)
+                || !vehicles.Contains(repair.VehicleId)
                 || string.IsNullOrWhiteSpace(repair.Title) || repair.Description is null || repair.Resolution is null
                 || repair.State is not (VehicleRepair.Waiting or VehicleRepair.Repaired or VehicleRepair.Unrepairable)
                 || repair.ReminderDays is < 0 or > 3650
@@ -34,11 +36,20 @@ public sealed class VehicleRepairService(IAppLocalizer localizer)
                 || repair.PlannedDate is null || repair.PlannedDate.Length > 0 && (!VehimapValueParser.TryParseEventDate(repair.PlannedDate, out var due) || due < discovered)
                 || repair.ScheduleChanges is null || repair.ScheduleChanges.Any(c => c is null || c.Reason is null || c.NewDate is null || c.PreviousDate is null)
                 || repair.HistoryEntryId is null
-                || repair.State == VehicleRepair.Repaired && (!histories.Add(repair.HistoryEntryId)
-                    || !data.HistoryEntries.Any(h => h.Id == repair.HistoryEntryId && h.VehicleId == repair.VehicleId))
+                || repair.State == VehicleRepair.Repaired && !pendingHistory.TryAdd(repair.HistoryEntryId, repair.VehicleId)
                 || repair.State != VehicleRepair.Repaired && repair.HistoryEntryId.Length != 0)
                 throw new InvalidDataException("Invalid repair data or broken repair/history reference.");
         }
+
+        // Keep only the links to verify, not a second index of the entire history.
+        if (pendingHistory.Count == 0) return;
+        foreach (var entry in data.HistoryEntries)
+        {
+            if (pendingHistory.TryGetValue(entry.Id, out var owner) && owner == entry.VehicleId)
+                pendingHistory.Remove(entry.Id);
+            if (pendingHistory.Count == 0) return;
+        }
+        throw new InvalidDataException("Invalid repair data or broken repair/history reference.");
     }
 
     public VehicleRepair Apply(VehimapDataSet data, RepairChange change, DateTimeOffset now)
@@ -113,6 +124,10 @@ public sealed class VehicleRepairService(IAppLocalizer localizer)
     public IReadOnlyList<AuditItem> BuildAudit(VehimapDataSet data, DateOnly today)
     {
         var result = new List<AuditItem>();
+        if (data.Repairs.Count == 0) return result;
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var vehicle in data.Vehicles)
+            names.TryAdd(vehicle.Id, vehicle.Name);
         foreach (var repair in data.Repairs)
         {
             string? key = null;
@@ -128,7 +143,7 @@ public sealed class VehicleRepairService(IAppLocalizer localizer)
             }
             if (key is null) continue;
             result.Add(new AuditItem(AuditSeverity.Warning, localizer.GetString("Repairs.Title"), repair.VehicleId,
-                data.Vehicles.FirstOrDefault(v => v.Id == repair.VehicleId)?.Name ?? "", ApplicationEntityKinds.Repair,
+                names.GetValueOrDefault(repair.VehicleId) ?? "", ApplicationEntityKinds.Repair,
                 repair.Id, localizer.GetString(key), repair.Title));
         }
         return result;

@@ -561,6 +561,35 @@ public sealed class MainWindowViewModelAppShellTests
         Assert.Contains("Chybí SPZ", snapshot.NotificationMessage, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("cs-CZ")]
+    [InlineData("en-US")]
+    public void Background_snapshot_counts_deadlines_not_fuel_or_history_prices(string language)
+    {
+        try
+        {
+            var root = new VehimapDataRoot(@"C:\vehimap-test", @"C:\vehimap-test\data", true);
+            var data = BuildLocalizedBackgroundDataSet(language);
+            data.Vehicles[0] = data.Vehicles[0] with
+            {
+                NextTk = "2099-12-31", GreenCardFrom = "2024-01-01", GreenCardTo = "2099-12-31"
+            };
+            data.HistoryEntries.Add(new("h", "veh_1", "2025-01-01", "Servis", "12000", "1000", ""));
+            data.FuelEntries.Add(new("f", "veh_1", "2025-01-02", "12100", "20", "700", true, "Benzin", ""));
+            var vm = CreateViewModel(root, new StubLegacyDataStore(data));
+            Assert.False(vm.BuildBackgroundSnapshot().HasNotification);
+
+            data.Vehicles[0] = data.Vehicles[0] with { GreenCardTo = "2024-12-31" };
+            var overdue = CreateViewModel(root, new StubLegacyDataStore(data)).BuildBackgroundSnapshot();
+            Assert.True(overdue.HasNotification);
+            Assert.StartsWith("timeline|1|veh_1|green|", overdue.NotificationKey);
+        }
+        finally
+        {
+            ResetCzechDesktopLocalization();
+        }
+    }
+
     private static MainWindowViewModel CreateViewModel(
         VehimapDataRoot dataRoot,
         ILegacyDataStore dataStore,

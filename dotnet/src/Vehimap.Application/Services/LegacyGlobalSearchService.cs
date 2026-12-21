@@ -77,10 +77,7 @@ public sealed class LegacyGlobalSearchService : IGlobalSearchService
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var vehiclesById = dataSet.Vehicles.ToDictionary(item => item.Id, StringComparer.Ordinal);
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var timelineByVehicleId = dataSet.Vehicles.ToDictionary(
-            item => item.Id,
-            item => _timelineService.BuildVehicleTimeline(dataSet, item.Id, today),
-            StringComparer.Ordinal);
+        var timelineByVehicleId = _timelineService.BuildFleetDeadlines(dataSet, today);
         var results = new List<GlobalSearchResult>();
 
         foreach (var vehicle in dataSet.Vehicles)

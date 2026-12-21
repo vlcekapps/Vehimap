@@ -520,8 +520,8 @@ public sealed partial class MainWindowViewModel
 
     private List<VehicleTimelineItemViewModel> BuildBackgroundAttentionItems()
     {
-        return _dataSet.Vehicles
-            .SelectMany(vehicle => _timelineService.BuildVehicleTimeline(_dataSet, vehicle.Id, DateOnly.FromDateTime(DateTime.Today)))
+        return _timelineService.BuildFleetDeadlines(_dataSet, DateOnly.FromDateTime(DateTime.Today))
+            .Values.SelectMany(items => items)
             .Where(item => IsTimelineStatusAttention(item.Status))
             .OrderBy(item => item.IsFuture ? 1 : 0)
             .ThenBy(item => item.IsFuture ? item.Date.DayNumber : -item.Date.DayNumber)

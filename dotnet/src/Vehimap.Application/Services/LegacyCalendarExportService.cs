@@ -30,9 +30,9 @@ public sealed class LegacyCalendarExportService : ICalendarExportService
     {
         var items = new List<CalendarExportItem>();
 
-        foreach (var vehicle in dataSet.Vehicles)
+        foreach (var deadlines in _timelineService.BuildFleetDeadlines(dataSet, today).Values)
         {
-            foreach (var entry in _timelineService.BuildVehicleTimeline(dataSet, vehicle.Id, today))
+            foreach (var entry in deadlines)
             {
                 if (!entry.IsFuture || !IsCalendarExportKind(entry.Kind))
                 {

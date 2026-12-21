@@ -300,8 +300,7 @@ public sealed partial class MainWindowViewModel
         bool includeDataIssues = false)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var items = _dataSet.Vehicles
-            .SelectMany(vehicle => _timelineService.BuildVehicleTimeline(_dataSet, vehicle.Id, today))
+        var items = _timelineService.BuildFleetDeadlines(_dataSet, today).Values.SelectMany(items => items)
             .Where(IsOverviewTimelineItem)
             .Where(item => item.IsFuture == isFuture)
             .Select(item => new FleetOverviewProjection(CreateTimelineItemViewModel(item), item.Date, 0));

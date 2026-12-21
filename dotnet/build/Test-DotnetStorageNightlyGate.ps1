@@ -42,6 +42,7 @@ try {
         'Deleting_a_vehicle_only_removes'
         'Committed_vehicle_hidden_by_filters'
         'Stale_vehicle_editor'
+        'Large_fleet_survives'
     )
     $filter = ($storageTests | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'
     dotnet test $unitProject --configuration $Configuration --filter $filter -p:UseSharedCompilation=false

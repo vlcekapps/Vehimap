@@ -144,7 +144,7 @@ Windows x64, 21 December 2026, local nightly `2.0.0-nightly.local.20261221083922
 - The in-memory baseline advances only after commit. Working copies preserve it, while temporary backup and restore databases use detached copies. A conflicting save does not merge changes. Copy any unsaved input, verify that the expected database is present, close the editor and reload with F5 before editing again. Explicitly confirmed database replacement is a different workflow.
 - `SqliteConcurrentWriteTests` covers an open WAL writer, repeated stale saves, a missing database, copies of repair schedules, a competing update after package file copy, rollback and retry after reload, and saving after restore. `Stale_vehicle_editor_keeps_input_and_does_not_overwrite_newer_settings` exercises both languages over SQLite.
 - Limiting page count on a disposable connection forces SQLite itself to report SQLITE_FULL during insertion. The test verifies both localized messages, original rows and retry. This does not fill the physical disk or exercise power loss.
-- The comparison is by supported logical values, not file identity, attachment bytes or a revision counter. It does not detect an identical replacement, changes outside the model or an uncooperative filesystem swap. It requires another read of the tables on save and retains a copy of the collection structure and mutable schedule arrays. Large-fleet timing and peak memory still require measurement.
+- The comparison is by supported logical values, not file identity, attachment bytes or a revision counter. It does not detect an identical replacement, changes outside the model or an uncooperative filesystem swap. It requires another read of the tables on save and retains a copy of the collection structure and mutable schedule arrays. See the fleet measurements below.
 
 ### Windows verification, 21 December 2026
 
@@ -155,6 +155,31 @@ Windows x64, 21 December 2026, local nightly `2.0.0-nightly.local.20261221083922
 | New `2.0.0-nightly.local.20261221091102` | Published license check, installer metadata and checksum passed. The installer was not run. Live `VehicleWrite` 2/2 passed on isolated copies, including successful validation/save and conflict handling (UIA status, preserved draft, original vehicle data, newer setting, editor and return focus). Local evidence: `dotnet/artifacts/windows-ui/70ac033d6e7a463482cb2ec59806d415/windows-ui.trx`. |
 
 Neither live run left a Vehimap process behind. These checks do not verify speech with a screen reader or imply that the entire extended UI suite was run on the new build.
+
+## Fleet deadlines and storage load
+
+The background notification path treated a nonempty timeline status as a deadline, including the price of a refuel or a history event. The same full timeline was constructed repeatedly for each vehicle in several fleet views. `BuildFleetDeadlines` now builds per-vehicle lists of inspection, insurance, reminder, document and active maintenance deadlines. It computes odometers across history and fuel once per call. The single-vehicle timeline still contains both kinds of activity. No projection is cached across edits. EN/CS tests check that prices alone are quiet and an expired policy counts once.
+
+The advisor groups fuel entries once before running the existing analysis. Repair validation checks owner and unique history references in one pass through history. SQLite inserts reuse a prepared command within a single transaction, with fresh parameter values for each row. Neither the stale-write check nor rollback was bypassed.
+
+Run `pwsh -NoProfile -File dotnet/build/Test-DotnetLargeFleet.ps1 -Vehicles 500` from the repository root, then repeat with `-Vehicles 2000`. Use `-NoBuild` only with current Release binaries. The ordinary suite and storage gate run the five-vehicle version. The synthetic fixture has 20 history and 50 fuel entries per vehicle, plus metadata, a document, a reminder, a maintenance plan and a repair. It checks row contents and order, edits at opposite ends of the dataset, SQLite backup export/import and restoration into a second temporary root. Five selections check the ownership of the displayed rows. No user databases, binary attachments or installed applications are used.
+
+Reports under `dotnet/artifacts/fleet/` contain elapsed time and cumulative managed bytes allocated per phase, not retained heap size. The peak working set is for the **whole test host**, including multiple copies of the data used for assertions. Shell load starts at view-model construction and includes another load, not Avalonia rendering, native window startup or assistive technology latency. Timing is diagnostic, not a pass/fail threshold.
+
+### Windows measurements, 21 December 2026
+
+Single isolated Release runs, milliseconds except where indicated. Run-to-run load varied considerably. The 500-vehicle baseline predates all changes here; the 2,000-vehicle interim run already included deadline batching and SQLite command reuse, but not fuel/repair grouping.
+
+| Vehicles / revision | Load | Guarded save | Export | Import | Restore | Shell load | Five switches | Host peak (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 500 baseline | 115 | 375 | 371 | 90 | 389 | 8,048 | 47 | 200.4 |
+| 500 final | 310 | 1,135 | 673 | 252 | 734 | 2,507 | 130 | 196.0 |
+| 2,000 interim | 1,618 | 2,579 | 2,055 | 963 | 2,733 | 20,713 | 375 | 481.1 |
+| 2,000 final | 1,174 | 2,326 | 1,875 | 993 | 2,811 | 6,091 | 349 | 489.4 |
+
+For 500 vehicles, cumulative shell allocations fell from 1,084 to 103 MB and guarded-save allocations from 126 to 64 MB. This is **not** a demonstrated improvement in save latency or peak working set. The largest final case restored 2,000 vehicles, 40,000 history rows and 100,000 fuel rows (14,610,432-byte database; 3,055,235-byte archive). Six seconds of synchronous shell construction is still material. Measure responsiveness on target hardware with rendered controls and screen readers before claiming large-fleet readiness.
+
+Release verification: 908 unit, 123 compatibility and 37 UI configuration tests passed; the standard run skipped 72 opt-in scenarios. The storage gate independently reran 111 compatibility and 47 unit tests. Local Windows nightly `2.0.0-nightly.local.20261221094556` passed packaging, checksum, metadata and license checks without installing. Appium Windows `Startup` passed 1/1 against the local publish (vehicle-list focus, status and detail controls, clean exit). Local evidence: `dotnet/artifacts/windows-ui/705bcc33d6cb46a0aebcf4ae685ccfa7/windows-ui.trx`. This was not a large-fleet UI or speech test.
 
 ## Remaining Validation Before Beta
 
@@ -167,7 +192,7 @@ following list; they do not close it wholesale.
 
 - Follow-up: the process-termination part of restore safety now has a journal, repeatable rollback and real child-process kill regressions, described in [RESTORE-RECOVERY.md](RESTORE-RECOVERY.md). Physical power loss, filesystem durability and disk-full failure remain distinct validation work; do not advertise power-loss-atomic restore. The actual safety directory is `data/import-backups/<id>/`; preserve it with the journal on failure.
 - Exercise the new emergency restore from File with NVDA and Narrator using disposable data only. Check the startup error, source and destination, initial Cancel focus, refusal of an incomplete backup and the location of preserved files after successful recovery.
-- ZIP expansion/entry-count limits and bounded legacy imports have focused regressions; see [IMPORT-SAFETY.md](IMPORT-SAFETY.md). Numeric boundary tests are not exhaustive fuzzing. Extremely large imported fleets still need row-count and peak-memory measurements; archive bounds are not a total memory guarantee.
+- ZIP expansion/entry-count limits and bounded legacy imports have focused regressions; see [IMPORT-SAFETY.md](IMPORT-SAFETY.md). Numeric boundary tests are not exhaustive fuzzing. The fleet runs above do not cover extreme attachment volume, very long text, highly skewed fleets or a memory-constrained host. Archive bounds are not a total memory guarantee.
 - Test restore and rollback on a genuinely full disposable volume. The SQLite capacity test and injected filesystem exceptions do not cover every phase of recovery or a second failure during rollback.
 - The complete extended UI suite, native Windows focus and speech after a failed save with NVDA/Narrator, high contrast/scaling, real installer update/relaunch and macOS/Linux/Android execution remain independent acceptance work. Current TextBox/UIA and native-tray limitations remain in `ACCESSIBILITY.md`; no new ACR conformance claim is made.
 - Some shell cards intentionally hide editing actions while their workspace windows expose them. The tests now use the implemented entry points; making all cards consistent is a separate UX decision, not grounds for silently changing an assertion or bringing inline editors back.

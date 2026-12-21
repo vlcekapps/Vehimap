@@ -45,6 +45,23 @@ public sealed class LegacyTimelineService : ITimelineService
         _currency = AppCurrencyFormatService.NormalizeCurrency(settings.Currency);
     }
 
+    public IReadOnlyDictionary<string, IReadOnlyList<VehicleTimelineItem>> BuildFleetDeadlines(VehimapDataSet dataSet, DateOnly today)
+    {
+        var odometers = BuildCurrentOdometerLookup(dataSet);
+        var reminders = dataSet.Reminders.ToLookup(item => item.VehicleId, StringComparer.Ordinal);
+        var records = dataSet.Records.ToLookup(item => item.VehicleId, StringComparer.Ordinal);
+        var plans = dataSet.MaintenancePlans.ToLookup(item => item.VehicleId, StringComparer.Ordinal);
+        var result = new Dictionary<string, IReadOnlyList<VehicleTimelineItem>>(StringComparer.Ordinal);
+        foreach (var vehicle in dataSet.Vehicles)
+        {
+            var items = new List<VehicleTimelineItem>();
+            AddDeadlines(items, vehicle, today, dataSet.Settings, odometers.GetValueOrDefault(vehicle.Id),
+                reminders[vehicle.Id], records[vehicle.Id], plans[vehicle.Id]);
+            result[vehicle.Id] = SortTimeline(items);
+        }
+        return result;
+    }
+
     public IReadOnlyList<VehicleTimelineItem> BuildVehicleTimeline(VehimapDataSet dataSet, string vehicleId, DateOnly today)
     {
         var vehicle = dataSet.Vehicles.FirstOrDefault(item => item.Id == vehicleId);
@@ -54,7 +71,6 @@ public sealed class LegacyTimelineService : ITimelineService
         }
 
         var items = new List<VehicleTimelineItem>();
-        var currentOdometerLookup = BuildCurrentOdometerLookup(dataSet);
 
         foreach (var entry in dataSet.HistoryEntries.Where(item => item.VehicleId == vehicleId))
         {
@@ -104,6 +120,17 @@ public sealed class LegacyTimelineService : ITimelineService
                 date >= today));
         }
 
+        AddDeadlines(items, vehicle, today, dataSet.Settings, GetCurrentOdometer(dataSet, vehicleId),
+            dataSet.Reminders.Where(item => item.VehicleId == vehicleId),
+            dataSet.Records.Where(item => item.VehicleId == vehicleId),
+            dataSet.MaintenancePlans.Where(item => item.VehicleId == vehicleId));
+        return SortTimeline(items);
+    }
+
+    private void AddDeadlines(List<VehicleTimelineItem> items, Vehicle vehicle, DateOnly today,
+        VehimapSettings settings, int? currentOdometer, IEnumerable<VehicleReminder> reminders,
+        IEnumerable<VehicleRecord> records, IEnumerable<MaintenancePlan> plans)
+    {
         if (TryParseDueDate(vehicle.NextTk, out var technicalDate))
         {
             items.Add(new VehicleTimelineItem(
@@ -117,7 +144,7 @@ public sealed class LegacyTimelineService : ITimelineService
                 VehicleDateService.FormatForDisplay(vehicle.NextTk, _culturePreferences),
                 L("Timeline.Title.NextTechnicalInspection"),
                 BuildVehicleDetail(vehicle),
-                BuildExpirationStatusText(technicalDate, today, GetReminderDays(dataSet.Settings, "technical_reminder_days", 31)),
+                BuildExpirationStatusText(technicalDate, today, GetReminderDays(settings, "technical_reminder_days", 31)),
                 string.Empty,
                 string.Empty,
                 technicalDate >= today));
@@ -136,13 +163,13 @@ public sealed class LegacyTimelineService : ITimelineService
                 VehicleDateService.FormatForDisplay(vehicle.GreenCardTo, _culturePreferences),
                 L("Timeline.Title.GreenCardEnd"),
                 BuildVehicleDetail(vehicle),
-                BuildExpirationStatusText(greenDate, today, GetReminderDays(dataSet.Settings, "green_card_reminder_days", 31)),
+                BuildExpirationStatusText(greenDate, today, GetReminderDays(settings, "green_card_reminder_days", 31)),
                 string.Empty,
                 string.Empty,
                 greenDate >= today));
         }
 
-        foreach (var reminder in dataSet.Reminders.Where(item => item.VehicleId == vehicleId))
+        foreach (var reminder in reminders)
         {
             if (!VehimapValueParser.TryParseEventDate(reminder.DueDate, out var dueDate))
             {
@@ -166,7 +193,7 @@ public sealed class LegacyTimelineService : ITimelineService
                 dueDate >= today));
         }
 
-        foreach (var record in dataSet.Records.Where(item => item.VehicleId == vehicleId))
+        foreach (var record in records)
         {
             if (!TryParseDueDate(record.ValidTo, out var dueDate))
             {
@@ -190,9 +217,11 @@ public sealed class LegacyTimelineService : ITimelineService
                 dueDate >= today));
         }
 
-        foreach (var plan in dataSet.MaintenancePlans.Where(item => item.VehicleId == vehicleId && item.IsActive))
+        foreach (var plan in plans)
         {
-            if (!TryBuildMaintenanceScheduleLocalized(plan, currentOdometerLookup.GetValueOrDefault(vehicleId), today, GetMaintenanceReminderDays(dataSet.Settings), GetMaintenanceReminderKm(dataSet.Settings), out var dueDate, out var nextServiceText, out var statusText))
+            if (!plan.IsActive || !TryBuildMaintenanceScheduleLocalized(plan, currentOdometer, today,
+                GetMaintenanceReminderDays(settings), GetMaintenanceReminderKm(settings),
+                out var dueDate, out var nextServiceText, out var statusText))
             {
                 continue;
             }
@@ -213,14 +242,15 @@ public sealed class LegacyTimelineService : ITimelineService
                 plan.Note,
                 dueDate >= today));
         }
+    }
 
-        return items
+    private static IReadOnlyList<VehicleTimelineItem> SortTimeline(List<VehicleTimelineItem> items) =>
+        items
             .OrderBy(item => item.IsFuture ? 0 : 1)
             .ThenBy(item => item.IsFuture ? item.Date.DayNumber : -item.Date.DayNumber)
             .ThenBy(item => item.KindLabel, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
-    }
 
     internal static bool TryBuildMaintenanceSchedule(
         MaintenancePlan plan,
@@ -406,6 +436,22 @@ public sealed class LegacyTimelineService : ITimelineService
         return int.TryParse(reminder.ReminderDays, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) && value >= 0
             ? value
             : 30;
+    }
+
+    public static int? GetCurrentOdometer(VehimapDataSet dataSet, string vehicleId)
+    {
+        int? max = null;
+        foreach (var entry in dataSet.HistoryEntries)
+            if (entry.VehicleId == vehicleId) Include(entry.Odometer);
+        foreach (var entry in dataSet.FuelEntries)
+            if (entry.VehicleId == vehicleId) Include(entry.Odometer);
+        return max;
+
+        void Include(string value)
+        {
+            if (VehimapValueParser.TryParseOdometer(value, out var km) && (max is null || km > max))
+                max = km;
+        }
     }
 
     private static Dictionary<string, int?> BuildCurrentOdometerLookup(VehimapDataSet dataSet)

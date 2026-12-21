@@ -52,8 +52,9 @@ internal sealed class DesktopPrintableVehicleReportService
         DateOnly today,
         DateTime generatedAt)
     {
+        var deadlines = timelineService.BuildFleetDeadlines(dataSet, today);
         var sections = GetPrintableCategories(dataSet)
-            .Select(category => BuildCategorySection(category, dataSet, metaByVehicleId, timelineService, today, _localizer))
+            .Select(category => BuildCategorySection(category, dataSet, metaByVehicleId, deadlines, _localizer))
             .ToList();
 
         var builder = new StringBuilder();
@@ -108,8 +109,7 @@ internal sealed class DesktopPrintableVehicleReportService
         string category,
         VehimapDataSet dataSet,
         IReadOnlyDictionary<string, VehicleMeta> metaByVehicleId,
-        ITimelineService timelineService,
-        DateOnly today,
+        IReadOnlyDictionary<string, IReadOnlyList<VehicleTimelineItem>> deadlines,
         IAppLocalizer localizer)
     {
         var vehicles = dataSet.Vehicles
@@ -145,7 +145,7 @@ internal sealed class DesktopPrintableVehicleReportService
         foreach (var vehicle in vehicles)
         {
             metaByVehicleId.TryGetValue(vehicle.Id, out var meta);
-            var timeline = timelineService.BuildVehicleTimeline(dataSet, vehicle.Id, today);
+            var timeline = deadlines[vehicle.Id];
             builder.AppendLine("      <tr>");
             builder.AppendLine($"        <td>{Html(vehicle.Name)}</td>");
             builder.AppendLine($"        <td>{Html(vehicle.VehicleNote)}</td>");

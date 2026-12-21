@@ -73,15 +73,16 @@ internal sealed class DesktopProjectionService
         DesktopVehicleListFilters filters,
         DateOnly today)
     {
-        var projectedVehicles = dataSet.Vehicles
+        var deadlines = timelineService.BuildFleetDeadlines(dataSet, today);
+        var auditCounts = auditItems.CountBy(item => item.VehicleId, StringComparer.Ordinal).ToDictionary();
+        var filteredVehicles = dataSet.Vehicles
+            .Where(vehicle => MatchesVehicleCategory(vehicle, filters.SelectedCategory))
+            .Where(vehicle => MatchesVehicleStatusFilter(vehicle, deadlines[vehicle.Id], filters.StatusFilter))
+            .Where(vehicle => !filters.HideInactiveVehicles || !IsVehicleInactive(metaByVehicleId.GetValueOrDefault(vehicle.Id)))
             .Select(vehicle =>
             {
                 var meta = metaByVehicleId.GetValueOrDefault(vehicle.Id);
-                var timelineItems = timelineService
-                    .BuildVehicleTimeline(dataSet, vehicle.Id, today)
-                    .ToList();
-
-                return new VehicleListItemViewModel(
+                var projection = new VehicleListItemViewModel(
                     vehicle.Id,
                     vehicle.Name,
                     FormatCategory(vehicle.Category),
@@ -92,24 +93,12 @@ internal sealed class DesktopProjectionService
                     VehicleDateService.FormatForDisplay(vehicle.GreenCardTo, _culturePreferences),
                     FormatKnownOrEmpty(meta?.State, FormatVehicleState),
                     FormatKnownOrEmpty(meta?.Powertrain, FormatPowertrain),
-                    BuildVehicleStatusSummary(vehicle, meta, auditItems, timelineItems));
+                    BuildVehicleStatusSummary(vehicle, meta, auditCounts.GetValueOrDefault(vehicle.Id), deadlines[vehicle.Id]));
+                return (vehicle, meta, projection);
             })
-            .ToList();
-
-        var filteredVehicles = dataSet.Vehicles
-            .Select((vehicle, index) => new
-            {
-                Vehicle = vehicle,
-                Meta = metaByVehicleId.GetValueOrDefault(vehicle.Id),
-                Projection = projectedVehicles[index],
-                Timeline = timelineService.BuildVehicleTimeline(dataSet, vehicle.Id, today).ToList()
-            })
-            .Where(item => MatchesVehicleCategory(item.Vehicle, filters.SelectedCategory))
-            .Where(item => MatchesVehicleSearch(item.Vehicle, item.Meta, item.Projection.StatusSummary, filters.SearchText))
-            .Where(item => MatchesVehicleStatusFilter(item.Vehicle, item.Timeline, filters.StatusFilter))
-            .Where(item => !filters.HideInactiveVehicles || !IsVehicleInactive(item.Meta))
-            .OrderBy(item => item.Vehicle.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(item => item.Projection)
+            .Where(item => MatchesVehicleSearch(item.vehicle, item.meta, item.projection.StatusSummary, filters.SearchText))
+            .Select(item => item.projection)
+            .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
         return new DesktopListProjection<VehicleListItemViewModel>(
@@ -220,7 +209,7 @@ internal sealed class DesktopProjectionService
         var climate = string.IsNullOrWhiteSpace(meta?.ClimateProfile) ? L("Common.EmptyValue") : FormatClimateProfile(meta.ClimateProfile);
         var timingDrive = string.IsNullOrWhiteSpace(meta?.TimingDrive) ? L("Common.EmptyValue") : FormatTimingDrive(meta.TimingDrive);
         var transmission = string.IsNullOrWhiteSpace(meta?.Transmission) ? L("Common.EmptyValue") : FormatTransmission(meta.Transmission);
-        var currentOdometer = BuildCurrentOdometerLookup(dataSet).GetValueOrDefault(vehicle.Id);
+        var currentOdometer = LegacyTimelineService.GetCurrentOdometer(dataSet, vehicle.Id);
         var recentHistory = BuildRecentVehicleHistory(dataSet, vehicle.Id);
         var evidenceSummaries = BuildVehicleEvidenceSummaryItems(
             dataSet,
@@ -441,8 +430,7 @@ internal sealed class DesktopProjectionService
 
     public DesktopListProjection<VehicleMaintenanceItemViewModel> BuildMaintenance(VehimapDataSet dataSet, string vehicleId, DateOnly today)
     {
-        var currentOdometerByVehicleId = BuildCurrentOdometerLookup(dataSet);
-        var currentOdometer = currentOdometerByVehicleId.GetValueOrDefault(vehicleId);
+        var currentOdometer = LegacyTimelineService.GetCurrentOdometer(dataSet, vehicleId);
 
         var items = dataSet.MaintenancePlans
             .Where(item => item.VehicleId == vehicleId)
@@ -535,8 +523,7 @@ internal sealed class DesktopProjectionService
         ITimelineService timelineService,
         DateOnly today)
     {
-        var items = dataSet.Vehicles
-            .SelectMany(vehicle => timelineService.BuildVehicleTimeline(dataSet, vehicle.Id, today))
+        var items = timelineService.BuildFleetDeadlines(dataSet, today).Values.SelectMany(items => items)
             .Where(item => item.IsFuture)
             .OrderBy(item => item.Date)
             .ThenBy(item => item.VehicleName, StringComparer.CurrentCultureIgnoreCase)
@@ -697,46 +684,6 @@ internal sealed class DesktopProjectionService
             : string.IsNullOrWhiteSpace(resolvedPath)
                 ? L("Record.Projection.AttachmentState.Unresolved")
                 : L("Record.Projection.AttachmentState.ExternalMissing");
-    }
-
-    private static Dictionary<string, int?> BuildCurrentOdometerLookup(VehimapDataSet dataSet)
-    {
-        var result = new Dictionary<string, int?>(StringComparer.Ordinal);
-
-        foreach (var vehicle in dataSet.Vehicles)
-        {
-            result[vehicle.Id] = null;
-        }
-
-        foreach (var item in dataSet.HistoryEntries)
-        {
-            if (!VehimapValueParser.TryParseOdometer(item.Odometer, out var odometer))
-            {
-                continue;
-            }
-
-            var current = result.GetValueOrDefault(item.VehicleId);
-            if (!current.HasValue || odometer > current.Value)
-            {
-                result[item.VehicleId] = odometer;
-            }
-        }
-
-        foreach (var item in dataSet.FuelEntries)
-        {
-            if (!VehimapValueParser.TryParseOdometer(item.Odometer, out var odometer))
-            {
-                continue;
-            }
-
-            var current = result.GetValueOrDefault(item.VehicleId);
-            if (!current.HasValue || odometer > current.Value)
-            {
-                result[item.VehicleId] = odometer;
-            }
-        }
-
-        return result;
     }
 
     private IReadOnlyList<VehicleHistoryItemViewModel> BuildRecentVehicleHistory(VehimapDataSet dataSet, string vehicleId) =>
@@ -1268,7 +1215,7 @@ internal sealed class DesktopProjectionService
     private string BuildVehicleStatusSummary(
         Vehicle vehicle,
         VehicleMeta? meta,
-        IReadOnlyCollection<AuditItem> audit,
+        int attentionCount,
         IReadOnlyList<VehicleTimelineItem> timelineItems)
     {
         var parts = new List<string>();
@@ -1303,7 +1250,6 @@ internal sealed class DesktopProjectionService
             parts.Add(L("VehicleList.Status.MissingGreenCard"));
         }
 
-        var attentionCount = audit.Count(item => item.VehicleId == vehicle.Id);
         if (attentionCount > 0)
         {
             parts.Add(LP("VehicleList.Status.AttentionCount", attentionCount, attentionCount));

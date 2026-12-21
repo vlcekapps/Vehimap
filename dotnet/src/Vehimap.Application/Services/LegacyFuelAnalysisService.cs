@@ -49,9 +49,21 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
     {
         ArgumentNullException.ThrowIfNull(dataSet);
 
-        var entries = dataSet.FuelEntries
-            .Where(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal))
-            .ToList();
+        return Analyze(vehicleId, dataSet.FuelEntries.Where(item => item.VehicleId == vehicleId));
+    }
+
+    public IEnumerable<(Vehicle Vehicle, FuelAnalysisWarning Warning)> BuildFleetWarnings(VehimapDataSet dataSet)
+    {
+        var entries = dataSet.FuelEntries.ToLookup(item => item.VehicleId, StringComparer.Ordinal);
+        foreach (var vehicle in dataSet.Vehicles)
+        {
+            foreach (var warning in Analyze(vehicle.Id, entries[vehicle.Id]).Warnings)
+                yield return (vehicle, warning);
+        }
+    }
+
+    private FuelAnalysisSummary Analyze(string vehicleId, IEnumerable<FuelEntry> entries)
+    {
         var warnings = new List<FuelAnalysisWarning>();
         var parsedEntries = entries
             .Select(item => ParseEntry(item, warnings))
@@ -59,7 +71,7 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
 
         AddOdometerRegressionWarnings(parsedEntries, warnings);
         var segments = BuildConsumptionSegments(parsedEntries, warnings, out var incompleteConsumption);
-        AddAvailabilityWarning(entries.Count, parsedEntries, segments, warnings);
+        AddAvailabilityWarning(parsedEntries.Count, parsedEntries, segments, warnings);
         AddPriceOutlierWarnings(parsedEntries, warnings);
 
         var totalLiters = AnalysisMath.Sum(parsedEntries, item => item.Liters ?? 0m);
@@ -82,14 +94,14 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
 
         return new FuelAnalysisSummary(
             vehicleId,
-            entries.Count,
+            parsedEntries.Count,
             totalLiters,
             totalCost,
             averagePrice,
             averageConsumption,
             bestSegment,
             worstSegment,
-            BuildStatus(entries.Count, segments.Count),
+            BuildStatus(parsedEntries.Count, segments.Count),
             segments,
             BuildGroupSummaries(parsedEntries),
             warnings

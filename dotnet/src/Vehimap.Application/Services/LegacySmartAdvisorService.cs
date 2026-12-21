@@ -100,9 +100,10 @@ public sealed class LegacySmartAdvisorService : ISmartAdvisorService
 
     private void AddTimelineItems(ICollection<SmartAdvisorItem> items, VehimapDataSet dataSet, DateOnly today)
     {
+        var deadlines = _timelineService.BuildFleetDeadlines(dataSet, today);
         foreach (var vehicle in dataSet.Vehicles)
         {
-            foreach (var timeline in _timelineService.BuildVehicleTimeline(dataSet, vehicle.Id, today))
+            foreach (var timeline in deadlines[vehicle.Id])
             {
                 if (!IsAdvisorTimelineKind(timeline.Kind) || string.IsNullOrWhiteSpace(timeline.Status))
                 {
@@ -134,35 +135,30 @@ public sealed class LegacySmartAdvisorService : ISmartAdvisorService
 
     private void AddFuelItems(ICollection<SmartAdvisorItem> items, VehimapDataSet dataSet)
     {
-        var vehiclesById = dataSet.Vehicles.ToDictionary(item => item.Id, StringComparer.Ordinal);
-        foreach (var vehicle in dataSet.Vehicles)
+        foreach (var (vehicle, warning) in _fuelAnalysisService.BuildFleetWarnings(dataSet))
         {
-            var analysis = _fuelAnalysisService.BuildVehicleFuelAnalysis(dataSet, vehicle.Id);
-            foreach (var warning in analysis.Warnings)
+            var priority = warning.Severity switch
             {
-                var priority = warning.Severity switch
-                {
-                    FuelAnalysisWarningSeverity.Error => SmartAdvisorPriority.Critical,
-                    FuelAnalysisWarningSeverity.Warning => SmartAdvisorPriority.Warning,
-                    _ => SmartAdvisorPriority.Recommendation
-                };
+                FuelAnalysisWarningSeverity.Error => SmartAdvisorPriority.Critical,
+                FuelAnalysisWarningSeverity.Warning => SmartAdvisorPriority.Warning,
+                _ => SmartAdvisorPriority.Recommendation
+            };
 
-                items.Add(new SmartAdvisorItem(
-                    $"fuel-{vehicle.Id}-{warning.Id}",
-                    priority,
-                    SmartAdvisorCategory.Fuel,
-                    vehicle.Id,
-                    ValueOrFallback(vehiclesById.GetValueOrDefault(vehicle.Id)?.Name, vehicle.Name),
-                    EntityFuel,
-                    warning.FuelEntryId ?? string.Empty,
-                    warning.Title,
-                    warning.Description,
-                    L("SmartAdvisor.Detail.FuelAnalysis"),
-                    string.IsNullOrWhiteSpace(warning.FuelEntryId)
-                        ? L("SmartAdvisor.Action.OpenFuel")
-                        : L("SmartAdvisor.Action.OpenRelatedFuel"),
-                    null));
-            }
+            items.Add(new SmartAdvisorItem(
+                $"fuel-{vehicle.Id}-{warning.Id}",
+                priority,
+                SmartAdvisorCategory.Fuel,
+                vehicle.Id,
+                vehicle.Name,
+                EntityFuel,
+                warning.FuelEntryId ?? string.Empty,
+                warning.Title,
+                warning.Description,
+                L("SmartAdvisor.Detail.FuelAnalysis"),
+                string.IsNullOrWhiteSpace(warning.FuelEntryId)
+                    ? L("SmartAdvisor.Action.OpenFuel")
+                    : L("SmartAdvisor.Action.OpenRelatedFuel"),
+                null));
         }
     }
 

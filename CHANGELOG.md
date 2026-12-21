@@ -8,6 +8,7 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 ## [Unreleased]
 
 ### Změněno
+- U větších vozových parků se přehledy termínů sestavují bez opakovaného zpracování celé historie a všech tankování pro každé vozidlo. Při ukládání a obnově zálohy se opakovaně používají připravené příkazy SQLite. Formát dat ani ochrana proti přepsání novějších změn se nemění.
 - Desktop přechází z Avalonie 12.1.2 na 12.2.2. Přibylo předávání pozice položky v seznamu a vazby mezi polem a popiskem do Windows UI Automation, opravy hlášení fokusu v překryvných oknech a posouvání seznamů přes čtečku. Dočasná podpora čtení textu pod kurzorem zůstává. Android čeká na samostatné ověření s TalkBackem.
 - Aktualizovány závislosti .NET 10 pro SQLite a systémové události, SQLitePCLRaw a testovací balíčky. Formát uživatelských dat se nemění.
 - V sedmi desktopových editorech předáváme čtečkám přes Windows UI Automation vazbu textových polí a rozbalovacích seznamů na jejich viditelné popisky. Dosavadní přístupné názvy i klávesové ovládání zůstávají zachované.
@@ -21,6 +22,7 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 - Desktopová nightly nabízí v menu Vozidlo a v Historii akci pro zaznamenání již provedené neplánované opravy. Samostatný dialog uloží datum, popis, tachometr, cenu a poznámku do historie; náklad i servisní knížka používají tento jediný záznam. Servisní plány se nezakládají ani neoznačují za dokončené. Rozhraní je česky i anglicky a zrušení nic nezapisuje.
 
 ### Opraveno
+- Cena tankování nebo historické události už nevyvolá falešné oznámení o termínu ani nezakryje skutečné upozornění. Na dashboardu se mezi nejbližšími termíny nezobrazují běžné záznamy historie a tankování. V časové ose vozidla zůstávají.
 
 - Pokud někdo změní databázi po jejím načtení, uložení starší kopie ani import vozidla už nepřepíše novější údaje. Rozpracovaný formulář zůstane při konfliktu otevřený.
 - Když SQLite při ukládání oznámí nedostatek místa, Vehimap zobrazí srozumitelnou zprávu v češtině nebo angličtině. Údaje z neúspěšného zápisu nenahradí poslední uloženou verzi.

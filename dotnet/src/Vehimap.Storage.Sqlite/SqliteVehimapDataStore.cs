@@ -136,13 +136,14 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
                 await ExecuteAsync(connection, transaction, statement, cancellationToken).ConfigureAwait(false);
             }
 
+            using var insert = connection.CreateCommand();
+            insert.Transaction = transaction;
             foreach (var (section, values) in nextSnapshot.Settings.Sections)
             {
                 foreach (var (key, value) in values)
                 {
-                    await ExecuteAsync(
-                            connection,
-                            transaction,
+                    await InsertAsync(
+                            insert,
                             "INSERT INTO settings(section_name, setting_key, setting_value) VALUES ($section, $key, $value);",
                             cancellationToken,
                             ("$section", section),
@@ -154,9 +155,8 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
 
             foreach (var vehicle in nextSnapshot.Vehicles)
             {
-                await ExecuteAsync(
-                        connection,
-                        transaction,
+                await InsertAsync(
+                        insert,
                         """
                         INSERT INTO vehicles(id, name, category, vehicle_note, make_model, plate, year, power, last_tk, next_tk, green_card_from, green_card_to)
                         VALUES ($id, $name, $category, $vehicle_note, $make_model, $plate, $year, $power, $last_tk, $next_tk, $green_card_from, $green_card_to);
@@ -179,9 +179,8 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
 
             foreach (var meta in nextSnapshot.VehicleMetaEntries)
             {
-                await ExecuteAsync(
-                        connection,
-                        transaction,
+                await InsertAsync(
+                        insert,
                         """
                         INSERT INTO vehicle_meta(vehicle_id, state, tags, powertrain, climate_profile, timing_drive, transmission)
                         VALUES ($vehicle_id, $state, $tags, $powertrain, $climate_profile, $timing_drive, $transmission);
@@ -199,9 +198,8 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
 
             foreach (var item in nextSnapshot.HistoryEntries)
             {
-                await ExecuteAsync(
-                        connection,
-                        transaction,
+                await InsertAsync(
+                        insert,
                         """
                         INSERT INTO history_entries(id, vehicle_id, event_date, event_type, odometer, cost, note)
                         VALUES ($id, $vehicle_id, $event_date, $event_type, $odometer, $cost, $note);
@@ -219,9 +217,8 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
 
             foreach (var item in nextSnapshot.FuelEntries)
             {
-                await ExecuteAsync(
-                        connection,
-                        transaction,
+                await InsertAsync(
+                        insert,
                         """
                         INSERT INTO fuel_entries(id, vehicle_id, entry_date, odometer, liters, total_cost, full_tank, fuel_type, fuel_detail, station, note)
                         VALUES ($id, $vehicle_id, $entry_date, $odometer, $liters, $total_cost, $full_tank, $fuel_type, $fuel_detail, $station, $note);
@@ -243,9 +240,8 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
 
             foreach (var item in nextSnapshot.Records)
             {
-                await ExecuteAsync(
-                        connection,
-                        transaction,
+                await InsertAsync(
+                        insert,
                         """
                         INSERT INTO records(id, vehicle_id, record_type, title, provider, valid_from, valid_to, price, attachment_mode, file_path, note)
                         VALUES ($id, $vehicle_id, $record_type, $title, $provider, $valid_from, $valid_to, $price, $attachment_mode, $file_path, $note);
@@ -267,9 +263,8 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
 
             foreach (var item in nextSnapshot.Reminders)
             {
-                await ExecuteAsync(
-                        connection,
-                        transaction,
+                await InsertAsync(
+                        insert,
                         """
                         INSERT INTO reminders(id, vehicle_id, title, due_date, reminder_days, repeat_mode, note)
                         VALUES ($id, $vehicle_id, $title, $due_date, $reminder_days, $repeat_mode, $note);
@@ -287,9 +282,8 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
 
             foreach (var item in nextSnapshot.MaintenancePlans)
             {
-                await ExecuteAsync(
-                        connection,
-                        transaction,
+                await InsertAsync(
+                        insert,
                         """
                         INSERT INTO maintenance_plans(id, vehicle_id, title, interval_km, interval_months, last_service_date, last_service_odometer, is_active, note)
                         VALUES ($id, $vehicle_id, $title, $interval_km, $interval_months, $last_service_date, $last_service_odometer, $is_active, $note);
@@ -309,7 +303,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
 
             foreach (var repair in nextSnapshot.Repairs)
             {
-                await ExecuteAsync(connection, transaction, """
+                await InsertAsync(insert, """
                     INSERT INTO vehicle_repairs(id, vehicle_id, title, description, reported_date, planned_date,
                         reminder_days, state, resolution, history_entry_id, schedule_changes)
                     VALUES ($id, $vehicle, $title, $description, $reported, $planned, $days, $state, $resolution, $history, $changes);
@@ -692,17 +686,39 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
         SqliteConnection connection,
         SqliteTransaction? transaction,
         string commandText,
-        CancellationToken cancellationToken,
-        params (string Name, object Value)[] parameters)
+        CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = commandText;
-        foreach (var (name, value) in parameters)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static Task<int> InsertAsync(SqliteCommand command, string sql, CancellationToken cancellationToken,
+        params ReadOnlySpan<(string Name, object Value)> parameters)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        // Rows are written table by table, so only one prepared statement is needed per transaction.
+        if (command.CommandText != sql)
+        {
+            command.CommandText = sql;
+            command.Parameters.Clear();
+            foreach (var (name, value) in parameters)
+                command.Parameters.AddWithValue(name, value);
+            command.Prepare();
+        }
+        else
+        {
+            if (command.Parameters.Count != parameters.Length)
+                throw new InvalidOperationException("Inconsistent SQLite insert parameters.");
+            for (var i = 0; i < parameters.Length; i++)
+            {
+                var parameter = command.Parameters[i];
+                if (parameter.ParameterName != parameters[i].Name)
+                    throw new InvalidOperationException("Inconsistent SQLite insert parameter order.");
+                parameter.Value = parameters[i].Value;
+            }
+        }
+        return command.ExecuteNonQueryAsync(cancellationToken);
     }
 }

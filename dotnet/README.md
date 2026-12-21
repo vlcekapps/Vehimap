@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Termíny a test větší flotily
+
+Pro přehledy termínů, upozornění a rychlé akce používejte `ITimelineService.BuildFleetDeadlines`. Úplná časová osa `BuildVehicleTimeline` obsahuje i tankování a historii, kde pole `Status` může obsahovat cenu, nikoli upozornění. Výpočet termínů čte tachometry i z těchto záznamů, ale nezahrnuje je mezi termíny.
+
+Z kořene repozitáře spusťte `pwsh -NoProfile -File dotnet/build/Test-DotnetLargeFleet.ps1 -Vehicles 500` (5 až 2 000 vozidel). Test v dočasné složce vytvoří syntetickou databázi, ověří úpravy, export, import, obnovu a výběr vozidel v modelu hlavního okna. Uživatelská data ani instalátor nepotřebuje. Výsledky ukládá do `dotnet/artifacts/fleet/`. Časy a paměť jsou orientační, test selže při chybě dat nebo operace, ne kvůli rychlosti počítače. Malý scénář je i v běžné sadě a v kontrole úložiště.
+
 ## Konflikt při ukládání
 
 Pokud se obsah databáze změnil od načtení, Vehimap změny nesloučí ani nepřepíše. Uživatel si může z otevřeného editoru opsat nebo zkopírovat rozpracované údaje. Před zavřením editoru ověřte, že je ve správné datové složce původní `vehimap.db`. Potom použijte **Soubor → Načíst data znovu** (`F5`) a úpravu zopakujte nad aktuálními daty. Chybějící databázi nejdřív dohledávejte, nezkoušejte zakládat novou.

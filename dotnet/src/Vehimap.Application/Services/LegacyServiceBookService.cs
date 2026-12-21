@@ -47,7 +47,7 @@ public sealed class LegacyServiceBookService : IServiceBookService
         ArgumentNullException.ThrowIfNull(dataSet);
 
         var vehicle = dataSet.Vehicles.FirstOrDefault(item => string.Equals(item.Id, vehicleId, StringComparison.Ordinal));
-        var currentOdometer = BuildCurrentOdometer(dataSet, vehicleId);
+        var currentOdometer = LegacyTimelineService.GetCurrentOdometer(dataSet, vehicleId);
         var history = BuildHistoryEntries(dataSet, vehicleId);
         var maintenance = BuildMaintenanceEntries(dataSet, vehicleId, today, currentOdometer);
         var records = BuildRecordEntries(dataSet, vehicleId);
@@ -154,23 +154,6 @@ public sealed class LegacyServiceBookService : IServiceBookService
                 FormatValue(item.Entry.FilePath, L("ServiceBook.Value.NoStoredPath")),
                 FormatValue(item.Entry.Note, L("ServiceBook.Value.NoNote"))))
             .ToList();
-    }
-
-    private static int? BuildCurrentOdometer(VehimapDataSet dataSet, string vehicleId)
-    {
-        var samples = new List<int>();
-        samples.AddRange(dataSet.HistoryEntries
-            .Where(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal))
-            .Select(item => VehimapValueParser.TryParseOdometer(item.Odometer, out var odometer) ? odometer : (int?)null)
-            .Where(item => item.HasValue)
-            .Select(item => item!.Value));
-        samples.AddRange(dataSet.FuelEntries
-            .Where(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal))
-            .Select(item => VehimapValueParser.TryParseOdometer(item.Odometer, out var odometer) ? odometer : (int?)null)
-            .Where(item => item.HasValue)
-            .Select(item => item!.Value));
-
-        return samples.Count == 0 ? null : samples.Max();
     }
 
     private bool IsServiceRecord(VehicleRecord record)

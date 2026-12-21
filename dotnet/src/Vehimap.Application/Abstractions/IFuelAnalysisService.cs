@@ -7,4 +7,6 @@ namespace Vehimap.Application.Abstractions;
 public interface IFuelAnalysisService
 {
     FuelAnalysisSummary BuildVehicleFuelAnalysis(VehimapDataSet dataSet, string vehicleId);
+
+    IEnumerable<(Vehicle Vehicle, FuelAnalysisWarning Warning)> BuildFleetWarnings(VehimapDataSet dataSet);
 }
