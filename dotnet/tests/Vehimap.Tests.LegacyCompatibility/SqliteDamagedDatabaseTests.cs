@@ -61,6 +61,81 @@ public sealed partial class SqliteStorageCompatibilityTests
         finally { DeleteTempRoot(directory); }
     }
 
+    [Fact]
+    public async Task Emergency_restore_retries_do_not_stage_another_copy_while_recovery_is_pending()
+    {
+        var directory = await PrepareProcessFixture(true);
+        try
+        {
+            var root = await DamagedFixture(directory);
+            var checkpoints = new List<string>();
+            var service = new SqliteBackupService(new SqliteVehimapDataStore(), new LegacyBackupService(), checkpoints.Add);
+            var target = Assert.IsType<DatabaseRecoveryTarget>(await service.InspectAsync(root));
+            await KillAtCheckpoint(directory, "replace-damaged", "originals-preserved");
+            var journalPath = Path.Combine(root.DataPath, SqliteRestoreJournal.FileName);
+            var journal = await File.ReadAllBytesAsync(journalPath);
+            var pending = Assert.Single(Directory.GetDirectories(root.DataPath, ".restore-*"));
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                await Assert.ThrowsAsync<IOException>(() => service.RecoverAsync(target, Replacement()));
+                Assert.Equal(pending, Assert.Single(Directory.GetDirectories(root.DataPath, ".restore-*")));
+                Assert.Equal(journal, await File.ReadAllBytesAsync(journalPath));
+                Assert.Empty(checkpoints);
+            }
+
+            using (SqliteStorageLease.Enter(root)) SqliteRestoreJournal.RecoverUnderLease(root);
+            Assert.Equal(target, await service.InspectAsync(root));
+            Assert.Equal(new byte[] { 1 }, await File.ReadAllBytesAsync(Path.Combine(root.DataPath, "attachments", "record.txt")));
+            await service.RecoverAsync(target, Replacement());
+            Assert.Equal("Incoming", Assert.Single((await new SqliteVehimapDataStore().LoadAsync(root)).Vehicles).Name);
+        }
+        finally { DeleteTempRoot(directory); }
+    }
+
+    [Fact]
+    public async Task Emergency_restore_does_not_accumulate_empty_safety_copies_when_original_attachment_is_locked()
+    {
+        var directory = await PrepareProcessFixture(true);
+        try
+        {
+            var root = await DamagedFixture(directory);
+            var service = new SqliteBackupService();
+            var target = Assert.IsType<DatabaseRecoveryTarget>(await service.InspectAsync(root));
+            var backups = Path.Combine(root.DataPath, "import-backups");
+            using (File.Open(Path.Combine(root.DataPath, "attachments", "record.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                await Assert.ThrowsAsync<IOException>(() => service.RecoverAsync(target, Replacement()));
+                Assert.Empty(Directory.GetDirectories(root.DataPath, ".restore-*"));
+                Assert.False(SqliteRestoreJournal.Exists(root));
+                if (Directory.Exists(backups)) Assert.Empty(Directory.GetDirectories(backups));
+            }
+            Assert.Equal(target, await service.InspectAsync(root));
+            await service.RecoverAsync(target, Replacement());
+            Assert.Single(Directory.GetDirectories(backups));
+        }
+        finally { DeleteTempRoot(directory); }
+    }
+
+    [Fact]
+    public async Task Emergency_restore_maps_sqlite_capacity_errors_before_installation()
+    {
+        var directory = await PrepareProcessFixture(true);
+        try
+        {
+            var root = await DamagedFixture(directory);
+            var service = new SqliteBackupService(new SqliteVehimapDataStore(), new LegacyBackupService(), phase =>
+            {
+                if (phase == "recovery-staged") throw new SqliteException("SQLITE_FULL", 13);
+            });
+            var target = Assert.IsType<DatabaseRecoveryTarget>(await service.InspectAsync(root));
+            var error = await Assert.ThrowsAsync<DataStoreFullException>(() => service.RecoverAsync(target, Replacement()));
+            Assert.IsType<SqliteException>(error.InnerException);
+            Assert.Equal(target, await service.InspectAsync(root));
+            Assert.Empty(Directory.GetDirectories(root.DataPath, ".restore-*"));
+        }
+        finally { DeleteTempRoot(directory); }
+    }
+
     [Theory]
     [InlineData("recovery-staged")]
     [InlineData("original-database-moved")]

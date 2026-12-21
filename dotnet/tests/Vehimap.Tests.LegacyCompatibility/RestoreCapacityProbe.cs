@@ -36,7 +36,67 @@ internal static class RestoreCapacityProbe
             await RunCaseAsync(drive, phase);
             Console.WriteLine($"PASS {phase}: capacity error, original database and attachment verified, retry succeeded.");
         }
+        foreach (var phase in new[] { "attachment", "database", "rollback" })
+        {
+            await RunEmergencyCaseAsync(drive, phase);
+            Console.WriteLine($"PASS emergency-{phase}: capacity error, damaged database, sidecars and attachment verified, retry succeeded.");
+        }
         return 0;
+    }
+
+    private static async Task RunEmergencyCaseAsync(DriveInfo drive, string phase)
+    {
+        var directory = Path.Combine(drive.Name, Guid.NewGuid().ToString("N"));
+        var root = new VehimapDataRoot(directory, Path.Combine(directory, "data"), true);
+        var store = new SqliteVehimapDataStore();
+        const string relativeFile = "attachments/record.txt";
+        Directory.CreateDirectory(Path.Combine(root.DataPath, "attachments"));
+        var originals = new Dictionary<string, byte[]>
+        {
+            ["vehimap.db"] = "damaged database"u8.ToArray(),
+            ["vehimap.db-wal"] = [1, 2],
+            ["vehimap.db-shm"] = [3, 4],
+            ["vehimap.db-journal"] = [5, 6],
+            [relativeFile] = [7, 8]
+        };
+        foreach (var (name, bytes) in originals)
+            await File.WriteAllBytesAsync(Path.Combine(root.DataPath, name), bytes);
+
+        var incoming = RestoreProcessWorker.Data("Incoming");
+        if (phase == "database") incoming.Settings.SetValue("test", "large", new string('x', 6 * MiB));
+        byte[] replacement = phase == "attachment" ? new byte[4 * MiB] : [2, 3, 4];
+        var bundle = new VehimapBackupBundle(incoming, [new(relativeFile, replacement)]);
+        var filler = Path.Combine(directory, "pressure.bin");
+        var lateWrite = Path.Combine(directory, "late-write.bin");
+        var lastPhase = "before-staging-complete";
+        var service = new SqliteBackupService(store, new LegacyBackupService(), checkpoint =>
+        {
+            lastPhase = checkpoint;
+            if (phase != "rollback" || checkpoint != "recovery-database-installed") return;
+            LimitFreeSpace(drive, filler);
+            // Force a real failed allocation before commit. A tiny NTFS journal may be resident.
+            File.WriteAllBytes(lateWrite, new byte[4 * MiB]);
+            Assert.Fail("Unexpectedly wrote the entire late allocation.");
+        });
+        var target = Assert.IsType<DatabaseRecoveryTarget>(await service.InspectAsync(root));
+        if (phase != "rollback") LimitFreeSpace(drive, filler);
+        var error = await Record.ExceptionAsync(() => service.RecoverAsync(target, bundle));
+        AssertCapacityError(error);
+        Assert.Equal(phase == "rollback" ? "recovery-database-installed" : "before-staging-complete", lastPhase);
+        Assert.False(SqliteRestoreJournal.Exists(root));
+        Assert.Empty(Directory.GetDirectories(root.DataPath, ".restore-*"));
+        Assert.Equal(target, await service.InspectAsync(root));
+        foreach (var (name, bytes) in originals)
+            Assert.Equal(bytes, await File.ReadAllBytesAsync(Path.Combine(root.DataPath, name)));
+
+        File.Delete(filler);
+        File.Delete(lateWrite);
+        var result = await new SqliteBackupService().RecoverAsync(target, bundle);
+        foreach (var (name, bytes) in originals)
+            Assert.Equal(bytes, await File.ReadAllBytesAsync(Path.Combine(result.PreRestoreBackupPath!, name)));
+        SqliteDataMigrationService.VerifyRoundTrip(incoming, await store.LoadAsync(root));
+        Assert.True(replacement.AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(root.DataPath, relativeFile))));
+        Assert.False(SqliteRestoreJournal.Exists(root));
     }
 
     private static async Task RunCaseAsync(DriveInfo drive, string phase)

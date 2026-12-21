@@ -2,6 +2,7 @@
 using Vehimap.Application;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Models;
+using Vehimap.Application.Services;
 using Vehimap.Desktop.Localization;
 using Vehimap.Desktop.Services;
 
@@ -162,13 +163,23 @@ public sealed partial class MainWindowViewModel
                 RequestBackgroundRefresh();
             }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (RecoveryTarget is not null)
         {
             ShellStatus = LO("AppShell.Controller.ImportBackupCancelled");
         }
         catch (Exception ex)
         {
-            ShellStatus = LFO("Recovery.Failed", UserFacingError(ex));
+            if (RecoveryTarget is null)
+            {
+                ShellStatus = UserFacingExceptionMessageService.IsStorageFull(ex)
+                    ? UserFacingError(ex) + " " + LO("Recovery.RecheckRequired")
+                    : LO("Recovery.RecheckRequired");
+                LoadError = ShellStatus + Environment.NewLine + LFO("Shell.LoadError.DataFolder", target.Root.DataPath);
+            }
+            else
+            {
+                ShellStatus = LFO("Recovery.RetryableFailure", UserFacingError(ex));
+            }
         }
         finally
         {

@@ -5,6 +5,7 @@ using Vehimap.Application;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Models;
 using Vehimap.Application.Services;
+using Vehimap.Desktop.Localization;
 using Vehimap.Desktop.Services;
 using Vehimap.Desktop.ViewModels;
 using Vehimap.Desktop.Views;
@@ -17,6 +18,49 @@ namespace Vehimap.Tests.Unit;
 
 public sealed class DesktopAppShellControllerTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Emergency_restore_rechecks_originals_before_reading_the_selected_archive(bool changed)
+    {
+        var folder = Directory.CreateTempSubdirectory("vehimap-recovery-recheck-");
+        try
+        {
+            var root = new VehimapDataRoot(folder.FullName, Path.Combine(folder.FullName, "data"), true);
+            Directory.CreateDirectory(root.DataPath);
+            var database = Path.Combine(root.DataPath, "vehimap.db");
+            await File.WriteAllTextAsync(database, "broken");
+            // A missing archive is retryable; a changed recovery target must take precedence over it.
+            var vm = CreateViewModel(root, new SqliteVehimapDataStore(),
+                fileDialogService: new StubFileDialogService(Path.Combine(folder.FullName, "missing.vehimapbak")),
+                backupService: new SqliteBackupService());
+            Assert.True(vm.CanRecoverDatabase);
+            if (changed) await File.WriteAllTextAsync(database, "different");
+            var controller = new DesktopAppShellController(
+                new StubAppShellDialogService { ConfirmBackupResult = true }, new StubUpdateInstallLauncher());
+            await controller.RecoverDatabaseAsync(null!, vm);
+
+            Assert.Equal(!changed, vm.CanRecoverDatabase);
+            Assert.False(vm.CanUseDataActions);
+            Assert.Contains(root.DataPath, vm.LoadError);
+            var hint = DesktopLocalization.Localizer.GetString("Recovery.StartupHint");
+            if (changed)
+            {
+                Assert.DoesNotContain(hint, vm.LoadError);
+                Assert.Equal(DesktopLocalization.Localizer.GetString("Recovery.RecheckRequired"), vm.ShellStatus);
+            }
+            else
+            {
+                Assert.Contains(hint, vm.LoadError);
+                var localizer = DesktopLocalization.Localizer;
+                Assert.Equal(localizer.Format("Recovery.RetryableFailure",
+                    localizer.GetString("Error.Detail.FileOrFolderUnavailable")), vm.ShellStatus);
+            }
+            Assert.Equal(changed ? "different" : "broken", await File.ReadAllTextAsync(database));
+        }
+        finally { folder.Delete(true); }
+    }
+
     [Fact]
     public async Task Emergency_restore_requires_confirmation_for_the_failed_root_and_reloads_the_shell()
     {

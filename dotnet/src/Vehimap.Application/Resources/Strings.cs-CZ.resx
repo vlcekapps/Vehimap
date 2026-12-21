@@ -2009,6 +2009,8 @@ Stav: {5}</value></data>
   <data name="Recovery.Success" xml:space="preserve"><value>Data byla obnovena. Původní soubory najdete zde: {0}</value></data>
   <data name="Recovery.ReloadRequired" xml:space="preserve"><value>Data byla obnovena. Restartujte Vehimap a obnovu neopakujte. Původní soubory: {0}</value></data>
   <data name="Recovery.Failed" xml:space="preserve"><value>Nouzová obnova se nezdařila. {0} Neměňte obsah datové složky a před dalším pokusem restartujte Vehimap.</value></data>
+  <data name="Recovery.RecheckRequired" xml:space="preserve"><value>Původní databázi se nepodařilo ověřit. Neměňte obsah datové složky a restartujte Vehimap, aby ji znovu zkontroloval.</value></data>
+  <data name="Recovery.RetryableFailure" xml:space="preserve"><value>Nouzová obnova se nezdařila. {0} Po vyřešení problému můžete obnovu zopakovat.</value></data>
   <data name="Recovery.MissingAttachment" xml:space="preserve"><value>V záloze chybí spravovaná příloha. Vyberte úplnou zálohu.</value></data>
   <data name="Error.Detail.DiskFull" xml:space="preserve"><value>Na disku není dostatek místa. Uvolněte místo mimo datovou složku Vehimapu.</value></data>
   <data name="AppShell.ImportBackup.ConfirmTitle" xml:space="preserve"><value>Obnovit data ze zálohy</value></data>

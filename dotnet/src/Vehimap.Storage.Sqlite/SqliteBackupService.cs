@@ -149,11 +149,15 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
     {
         cancellationToken.ThrowIfCancellationRequested();
         Directory.CreateDirectory(dataRoot.DataPath);
+        // A pending operation must block emergency replacement before it consumes
+        // space for another copy. The staged database has its own, separate lease.
+        using var recoveryLease = recoveryTarget is null ? null : SqliteStorageLease.EnterStable(dataRoot);
         var stagingPath = Path.Combine(dataRoot.DataPath, $".restore-{Guid.NewGuid():N}");
         var stagingRoot = new VehimapDataRoot(stagingPath, stagingPath, true);
-        Directory.CreateDirectory(SqliteStoragePaths.GetAttachmentsPath(stagingRoot));
+        var installing = false;
         try
         {
+            Directory.CreateDirectory(SqliteStoragePaths.GetAttachmentsPath(stagingRoot));
             var paths = new HashSet<string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
             foreach (var attachment in backupBundle.Attachments)
             {
@@ -185,7 +189,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
                         throw new MissingRecoveryAttachmentException();
                 }
                 _restoreCheckpoint?.Invoke("recovery-staged");
-                using var recoveryLease = SqliteStorageLease.EnterStable(dataRoot);
+                installing = true;
                 var backup = await DamagedDatabaseRestore.InstallUnderLeaseAsync(
                     recoveryTarget, stagingRoot, _restoreCheckpoint, cancellationToken).ConfigureAwait(false);
                 return new BackupRestoreResult(backup, paths.Count);
@@ -212,6 +216,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
                 if (!SqliteRestoreJournal.Exists(dataRoot)) SqliteRestoreJournal.TryDiscardScratch(preRestoreBackupPath);
                 throw;
             }
+            installing = true;
             try
             {
                 _restoreCheckpoint?.Invoke("prepared");
@@ -239,9 +244,15 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
             backupBundle.Data.PersistedSnapshot = verified.PersistedSnapshot;
             return new BackupRestoreResult(preRestoreBackupPath, paths.Count);
         }
+        catch (Microsoft.Data.Sqlite.SqliteException ex) when (ex.SqliteErrorCode == 13)
+        {
+            // Schema creation and journal consolidation can also report SQLITE_FULL.
+            throw new DataStoreFullException(ex);
+        }
         finally
         {
-            if (!SqliteRestoreJournal.Exists(dataRoot)) TryDeleteDirectory(stagingPath);
+            // A journal from an earlier attempt never owns this attempt's staging directory.
+            if (!installing || !SqliteRestoreJournal.Exists(dataRoot)) TryDeleteDirectory(stagingPath);
         }
     }
 

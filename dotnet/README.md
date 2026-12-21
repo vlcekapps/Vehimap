@@ -4,7 +4,9 @@
 
 Pokud se obnova nedokončí, ukončete Vehimap, uvolněte místo **na stejném disku mimo datovou složku Vehimapu** a aplikaci znovu spusťte. Ponechte celou datovou složku včetně příloh, souborů SQLite, `.restore-journal.json`, `import-backups` a pracovních složek. Při návratu k původnímu stavu potřebuje aplikace místo i na další kopii původních příloh. Před opakováním obnovy zkontrolujte vozidla a otevřete některou známou přílohu. Pokud se data stále nenačtou, nemažte záznam obnovy ani databázi.
 
-Ruční ověření **Vehimap Windows restore capacity** v GitHub Actions používá vlastní malý svazek NTFS na jednorázovém runneru. Nevydává aplikaci. Podrobnosti: [obnova a opakování po chybě](docs/RESTORE-RECOVERY.md#volume-capacity).
+Při **nouzové obnově** nečitelné databáze se originály přesouvají, nekopírují. Pokud v archivu chybí příloha a původní stav je stále ověřitelný, lze vybrat jinou, úplnou zálohu. Pokud se původní databáze změnila, je zamčená nebo obnova čeká na dokončení, nabídka nouzové obnovy se skryje. Ponechte soubory na místě a restartujte Vehimap. Při návratu k poškozenému originálu se může znovu zobrazit původní chyba načtení.
+
+Ruční ověření **Vehimap Windows restore capacity** v GitHub Actions používá vlastní malý svazek NTFS na jednorázovém runneru. Kontroluje běžnou i nouzovou obnovu, zachování původních souborů a nový pokus po uvolnění místa. Nevydává aplikaci. Podrobnosti: [obnova a opakování po chybě](docs/RESTORE-RECOVERY.md#volume-capacity).
 
 ## Termíny a test větší flotily
 

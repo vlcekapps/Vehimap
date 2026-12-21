@@ -114,14 +114,7 @@ internal sealed class DesktopSessionController
         catch (Exception ex) when (ex is not OperationCanceledException && !IsLoaded && recoveryRoot is null
             && _backupService is IDamagedDatabaseRecovery recovery)
         {
-            try
-            {
-                RecoveryTarget = await recovery.InspectAsync(AttemptedRoot, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception probe) when (probe is not OperationCanceledException)
-            {
-                // Locked, inaccessible or pending recovery: keep the original startup error.
-            }
+            RecoveryTarget = await ProbeRecoveryAsync(recovery, AttemptedRoot, cancellationToken).ConfigureAwait(false);
             throw;
         }
         var installerLocaleSeedResult = await _installerLocaleSeedService
@@ -220,16 +213,46 @@ internal sealed class DesktopSessionController
         return result;
     }
 
+    private static async Task<DatabaseRecoveryTarget?> ProbeRecoveryAsync(IDamagedDatabaseRecovery recovery,
+        VehimapDataRoot root, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await recovery.InspectAsync(root, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception probe) when (probe is not OperationCanceledException)
+        {
+            // A locked, inaccessible or interrupted dataset cannot authorize replacement.
+            return null;
+        }
+    }
+
     public async Task<BackupRestoreResult> RecoverDatabaseAsync(string backupPath, DatabaseRecoveryTarget confirmed,
         CancellationToken cancellationToken)
     {
         if (IsLoaded || RecoveryTarget != confirmed || _backupService is not IDamagedDatabaseRecovery recovery)
             throw new InvalidOperationException("The selected database is no longer a recovery target.");
+        // Check before extracting a potentially large archive. Storage checks again at installation.
+        if (await ProbeRecoveryAsync(recovery, confirmed.Root, cancellationToken).ConfigureAwait(false) != confirmed)
+        {
+            RecoveryTarget = null;
+            throw new DataStoreConflictException();
+        }
         var bundle = await _backupService.ImportAsync(backupPath, cancellationToken).ConfigureAwait(false);
         ResetNotificationHistory(bundle.Data.Settings);
-        var result = await recovery.RecoverAsync(confirmed, bundle, cancellationToken).ConfigureAwait(false);
-        RecoveryTarget = null;
-        return result;
+        try
+        {
+            var result = await recovery.RecoverAsync(confirmed, bundle, cancellationToken).ConfigureAwait(false);
+            RecoveryTarget = null;
+            return result;
+        }
+        catch
+        {
+            // Only a completed rollback to the same originals allows another attempt.
+            if (await ProbeRecoveryAsync(recovery, confirmed.Root, CancellationToken.None).ConfigureAwait(false) != confirmed)
+                RecoveryTarget = null;
+            throw;
+        }
     }
 
     public async Task<DataStoreHealthReport> CheckDataStoreHealthAsync(CancellationToken cancellationToken = default)

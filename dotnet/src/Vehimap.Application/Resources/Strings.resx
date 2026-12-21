@@ -2009,6 +2009,8 @@ Status: {5}</value></data>
   <data name="Recovery.Success" xml:space="preserve"><value>Data restored. Original files preserved in: {0}</value></data>
   <data name="Recovery.ReloadRequired" xml:space="preserve"><value>Data restored. Restart Vehimap without repeating the restore. Original files: {0}</value></data>
   <data name="Recovery.Failed" xml:space="preserve"><value>Emergency restore failed. {0} Keep the data folder intact and restart Vehimap before trying again.</value></data>
+  <data name="Recovery.RecheckRequired" xml:space="preserve"><value>Vehimap could not verify the original database. Leave the data folder intact and restart Vehimap to check it again.</value></data>
+  <data name="Recovery.RetryableFailure" xml:space="preserve"><value>Emergency restore failed. {0} You can retry after resolving the problem.</value></data>
   <data name="Recovery.MissingAttachment" xml:space="preserve"><value>A managed attachment is missing from this backup. Select a complete backup.</value></data>
   <data name="Error.Detail.DiskFull" xml:space="preserve"><value>There is not enough free disk space. Free up space outside the Vehimap data folder.</value></data>
   <data name="AppShell.ImportBackup.ConfirmTitle" xml:space="preserve"><value>Restore data from backup</value></data>

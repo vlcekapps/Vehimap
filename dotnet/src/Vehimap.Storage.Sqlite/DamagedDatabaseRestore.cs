@@ -67,11 +67,24 @@ internal static class DamagedDatabaseRestore
         var hadAttachments = Directory.Exists(attachments);
         var id = Guid.NewGuid().ToString("N");
         var backup = SafePath(root.DataPath, $"{ImportBackupsDirectoryName}/{id}");
-        Directory.CreateDirectory(backup);
         var journal = new RestoreJournal(2, id, true, hadAttachments, hashes[0]!,
             hadAttachments ? HashTree(attachments) : string.Empty, false, hashes);
         cancellationToken.ThrowIfCancellationRequested();
-        Write(root, journal);
+        Directory.CreateDirectory(backup);
+        try
+        {
+            Write(root, journal);
+        }
+        catch
+        {
+            // Before publication no original has moved. Only remove an empty directory.
+            if (!Exists(root))
+            {
+                try { Directory.Delete(backup); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+            throw;
+        }
         try
         {
             checkpoint?.Invoke("recovery-prepared");
