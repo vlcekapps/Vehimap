@@ -45,11 +45,12 @@ public partial class NotificationWindow : Window
             return;
         }
 
-        var area = screen.WorkingArea;
-        var x = Math.Max(area.X, area.X + area.Width - (int)Width - ScreenMargin);
-        var y = Math.Max(area.Y, area.Y + area.Height - (int)Height - ScreenMargin);
-        Position = new PixelPoint(x, y);
+        Position = CalculatePosition(screen.WorkingArea, ClientSize, screen.Scaling);
     }
+
+    internal static PixelPoint CalculatePosition(PixelRect area, Size clientSize, double scaling) =>
+        new(area.X + Math.Max(0, area.Width - (int)Math.Ceiling((clientSize.Width + ScreenMargin) * scaling)),
+            area.Y + Math.Max(0, area.Height - (int)Math.Ceiling((clientSize.Height + ScreenMargin) * scaling)));
 
     private void OnNotificationKeyDown(object? sender, KeyEventArgs e)
     {

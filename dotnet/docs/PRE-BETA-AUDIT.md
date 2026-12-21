@@ -211,6 +211,48 @@ On the same final nightly, live `VehicleWrite` passed 2/2 (local evidence `dotne
 
 Release verification: 921 unit, 130 compatibility and 37 UI configuration tests passed; the default run skipped 74 opt-in UI scenarios, of which the two live profiles exercised five separately. The storage gate passed 118 compatibility and 49 unit cases. Nightly packaging, installer checksum, metadata and published license checks passed. No installer was run. See the [manual follow-up](accessibility/manual-test-protocol.md#destructive-actions-and-failed-writes).
 
+## Desktop contrast and reduced client area, 21 December 2026
+
+The previous focus test treated translucent backgrounds as opaque and only read
+XAML literals. Its replacement checks resolved foreground, surface and outline
+brushes on live headless controls in light and dark variants, with high contrast
+enabled and disabled. A source guard checks desktop views for fixed colors and
+opacity. Notification placement tests include negative origins and scaling factors
+of 1, 1.25, 2 and 4. The tray dialog test uses a long status and a 440 x 220 client.
+
+The first live Windows `Shell` run on `2.0.0-nightly.local.20261221120900`
+exposed an offscreen menu after initial vehicle-list focus: UIA showed the root
+menu items at y = -211. The tray test timed out, teardown could not use the menu,
+and isolation blocked the remaining four scenarios. Only that isolated test
+process was stopped. Local evidence: `dotnet/artifacts/windows-ui/095485549acc4b9389f7b8c1a4fefd47/`.
+The header now stays above the scrollable body. The keyboard regression exercises
+1536 x 816, 960 x 500, 480 x 240, 1280 x 720 and 1400 x 920 logical client sizes
+in a single session. It checks F10, forward/reverse Tab, menu visibility and
+preserved vehicle selection after resizing.
+
+On `2.0.0-nightly.local.20261221121343` the five live cases passed, but one
+teardown retried after a category popup (`b5a02329cbf64db9bef9529c245f3844`).
+A stronger assertion exposed that clicking a checkbox and then tabbing reached
+Detail instead of the expected vehicle list (4/5, `7e3d6e7e0fcf42ef96ab81240512c607`).
+The checkbox had a UIA identifier but lacked the XAML name used to install
+its navigation handler. Both UI suites now start from verified list focus and
+exercise the filter and tab boundaries by keyboard without toggling a filter
+or opening a popup. The headless test also checks the named control.
+
+On `2.0.0-nightly.local.20261221122245`, the first reverse Tab from the
+vehicle list timed out once during a concurrent suite run (4/5,
+`36a50b47b7474dcd8eed5dd63f58bb47`). UIA still showed list focus. The same
+keyboard test passed in isolation and the complete `Shell` repeat passed 5/5
+with no test process left (`dotnet/artifacts/windows-ui/7990677cfe0646c5ad031eb5390a672d/windows-ui.trx`).
+The timeout cause is not established; recheck first-key behavior under load
+with [NVDA and Narrator](accessibility/manual-test-protocol.md#desktop-contrast-and-scaling).
+
+Release tests: 929 unit, 130 compatibility and 37 UI configuration cases passed;
+74 live tests are opt-in. The storage gate passed 118 compatibility and 49 unit
+cases. Nightly packaging, installer metadata, checksum and published license
+checks passed. The installer was not run. These are not measurements of actual
+Windows contrast themes, 200/400% display scaling or screen-reader speech.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

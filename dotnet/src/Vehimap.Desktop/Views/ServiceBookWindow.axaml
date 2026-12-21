@@ -61,7 +61,7 @@
                   AutomationProperties.Name="{i18n:Loc ServiceBook.Window.ContentName}"
                   AutomationProperties.AutomationId="ServiceBookContentScrollViewer">
       <StackPanel Spacing="18">
-        <Border Padding="14" Background="#10203040" CornerRadius="8">
+        <Border Padding="14" Background="{DynamicResource PanelTint}" CornerRadius="8">
           <TextBlock Text="{Binding SelectedItemDetail}"
                      TextWrapping="Wrap"
                      AutomationProperties.Name="{Binding SelectedItemDetail}"
@@ -93,7 +93,7 @@
             <DataTemplate x:DataType="vm:ServiceBookItemViewModel">
               <Border Padding="10"
                       Margin="0,0,0,6"
-                      Background="#08102030"
+                      Background="{DynamicResource PanelTint}"
                       CornerRadius="6"
                       AutomationProperties.Name="{Binding AccessibleLabel}"
                       AutomationProperties.ItemType="{i18n:Loc ServiceBook.Window.ItemType}"
@@ -134,7 +134,7 @@
             <DataTemplate x:DataType="vm:ServiceBookItemViewModel">
               <Border Padding="10"
                       Margin="0,0,0,6"
-                      Background="#08102030"
+                      Background="{DynamicResource PanelTint}"
                       CornerRadius="6"
                       AutomationProperties.Name="{Binding AccessibleLabel}"
                       AutomationProperties.ItemType="{i18n:Loc ServiceBook.Window.ItemType}"
@@ -175,7 +175,7 @@
             <DataTemplate x:DataType="vm:ServiceBookItemViewModel">
               <Border Padding="10"
                       Margin="0,0,0,6"
-                      Background="#08102030"
+                      Background="{DynamicResource PanelTint}"
                       CornerRadius="6"
                       AutomationProperties.Name="{Binding AccessibleLabel}"
                       AutomationProperties.ItemType="{i18n:Loc ServiceBook.Window.ItemType}"
@@ -197,7 +197,7 @@
           Margin="0,16,0,0"
           ColumnDefinitions="*,Auto,Auto,Auto">
       <TextBlock VerticalAlignment="Center"
-                 Opacity="0.72"
+                 Opacity="{DynamicResource SecondaryTextOpacity}"
                  Text="{i18n:Loc ServiceBook.Window.FooterHelp}"
                  TextWrapping="Wrap" />
       <Button Grid.Column="1"

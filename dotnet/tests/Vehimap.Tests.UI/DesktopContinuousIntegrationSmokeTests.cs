@@ -516,29 +516,8 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     }
 
     [AppiumFact]
-    public void Main_menu_roots_are_skipped_by_regular_tab_navigation_when_appium_is_available()
-    {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
-        {
-            throw new InvalidOperationException(reason);
-        }
-
-        var session = startedSession!;
-        using (session)
-        {
-            var menuRoots = new[] { "FileMenuRoot", "VehicleMenuRoot", "OverviewMenuRoot", "QuickActionsMenuRoot", "AppMenuRoot" };
-
-            session.ClickByAccessibilityId("HideInactiveVehiclesCheckBox");
-            session.SendKeysToActiveElement(Keys.Tab);
-
-            Assert.DoesNotContain(session.GetFocusedAutomationId(), menuRoots);
-
-            session.ClickByAccessibilityId("VehicleCategoryFilterBox");
-            session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);
-
-            Assert.DoesNotContain(session.GetFocusedAutomationId(), menuRoots);
-        }
-    }
+    public void Main_menu_roots_are_skipped_by_regular_tab_navigation_when_appium_is_available() =>
+        ShellNavigationScenario.VerifyTabOrder();
 
     [AppiumFact]
     public void Primary_workspace_headers_are_exposed_when_appium_is_available()

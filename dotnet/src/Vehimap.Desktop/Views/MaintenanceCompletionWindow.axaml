@@ -31,13 +31,13 @@
                  Text="{Binding PlanTitle}"
                  AutomationProperties.Name="{Binding PlanTitle}"
                  AutomationProperties.AutomationId="MaintenanceCompletionPlanText" />
-      <TextBlock Opacity="0.78"
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
                  Text="{Binding CurrentStatus}"
                  AutomationProperties.Name="{Binding CurrentStatus}"
                  AutomationProperties.AutomationId="MaintenanceCompletionCurrentStatusText"
                  AutomationProperties.LiveSetting="Polite"
                  TextWrapping="Wrap" />
-      <TextBlock Opacity="0.78"
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
                  Text="{i18n:Loc MaintenanceCompletion.Description}"
                  AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.Description}"
                  AutomationProperties.AutomationId="MaintenanceCompletionDescriptionText"
@@ -101,7 +101,7 @@
 
         <TextBlock Grid.Row="9"
                    Margin="0,12,0,0"
-                   Foreground="#B00020"
+                   Foreground="{DynamicResource ErrorText}"
                    Text="{Binding ErrorMessage}"
                    TextWrapping="Wrap"
                    AutomationProperties.Name="{Binding ErrorMessage}"

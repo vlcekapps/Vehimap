@@ -25,10 +25,10 @@
   <Grid RowDefinitions="Auto,*" ColumnDefinitions="1.1*,1.1*,1.2*">
     <StackPanel Grid.ColumnSpan="3" Spacing="8">
       <TextBlock Text="{Binding AuditSummary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding AuditSummary}" AutomationProperties.AutomationId="DashboardAuditSummaryText" />
-      <TextBlock Opacity="0.82" Text="{Binding CostSummary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding CostSummary}" AutomationProperties.AutomationId="DashboardCostSummaryText" />
-      <TextBlock Opacity="0.75" Text="{Binding CostComparison}" TextWrapping="Wrap" AutomationProperties.Name="{Binding CostComparison}" AutomationProperties.AutomationId="DashboardCostComparisonText" />
-      <TextBlock Opacity="0.75" Text="{Binding DashboardTimelineSummary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding DashboardTimelineSummary}" AutomationProperties.AutomationId="DashboardTimelineSummaryText" />
-      <TextBlock Opacity="0.75"
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding CostSummary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding CostSummary}" AutomationProperties.AutomationId="DashboardCostSummaryText" />
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding CostComparison}" TextWrapping="Wrap" AutomationProperties.Name="{Binding CostComparison}" AutomationProperties.AutomationId="DashboardCostComparisonText" />
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding DashboardTimelineSummary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding DashboardTimelineSummary}" AutomationProperties.AutomationId="DashboardTimelineSummaryText" />
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
                  Text="{i18n:Loc DashboardWorkspace.KeyboardHelp}"
                  TextWrapping="Wrap"
                  AutomationProperties.Name="{i18n:Loc DashboardWorkspace.KeyboardHelpName}"
@@ -104,7 +104,7 @@
                 AutomationProperties.AutomationId="DashboardEditVehicleButton" />
       </WrapPanel>
     </StackPanel>
-    <Border Grid.Row="1" Grid.Column="0" Margin="0,16,12,0" Padding="16" Background="#10203040" CornerRadius="8">
+    <Border Grid.Row="1" Grid.Column="0" Margin="0,16,12,0" Padding="16" Background="{DynamicResource PanelTint}" CornerRadius="8">
       <Grid RowDefinitions="Auto,Auto,*">
         <TextBlock FontSize="18"
                    FontWeight="SemiBold"
@@ -125,12 +125,12 @@
           </ListBox.KeyBindings>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="itemvm:AuditItemViewModel">
-              <Border Padding="12" Margin="0,0,0,8" Background="#143A4A5A" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc AuditWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding Severity}">
+              <Border Padding="12" Margin="0,0,0,8" Background="{DynamicResource PanelTint}" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc AuditWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding Severity}">
                 <StackPanel Spacing="4">
                   <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
                   <TextBlock Text="{Binding VehicleName}" />
-                  <TextBlock Opacity="0.8" Text="{Binding Severity}" />
-                  <TextBlock Opacity="0.8" Text="{Binding Message}" TextWrapping="Wrap" />
+                  <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Severity}" />
+                  <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Message}" TextWrapping="Wrap" />
                 </StackPanel>
               </Border>
             </DataTemplate>
@@ -138,7 +138,7 @@
         </ListBox>
       </Grid>
     </Border>
-    <Border Grid.Row="1" Grid.Column="1" Margin="0,16,12,0" Padding="16" Background="#10203040" CornerRadius="8">
+    <Border Grid.Row="1" Grid.Column="1" Margin="0,16,12,0" Padding="16" Background="{DynamicResource PanelTint}" CornerRadius="8">
       <Grid RowDefinitions="Auto,Auto,*">
         <TextBlock FontSize="18"
                    FontWeight="SemiBold"
@@ -159,13 +159,13 @@
           </ListBox.KeyBindings>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="itemvm:CostVehicleItemViewModel">
-              <Border Padding="12" Margin="0,0,0,8" Background="#143A4A5A" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc CostWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding Status}">
+              <Border Padding="12" Margin="0,0,0,8" Background="{DynamicResource PanelTint}" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc CostWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding Status}">
                 <StackPanel Spacing="4">
                   <TextBlock FontWeight="SemiBold" Text="{Binding VehicleName}" />
-                  <TextBlock Opacity="0.8" Text="{Binding Category}" />
-                  <TextBlock Opacity="0.8" Text="{Binding TotalCost}" />
-                  <TextBlock Opacity="0.8" Text="{Binding CostPerDistance}" />
-                  <TextBlock Opacity="0.8" Text="{Binding Status}" TextWrapping="Wrap" />
+                  <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Category}" />
+                  <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding TotalCost}" />
+                  <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding CostPerDistance}" />
+                  <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Status}" TextWrapping="Wrap" />
                 </StackPanel>
               </Border>
             </DataTemplate>
@@ -173,7 +173,7 @@
         </ListBox>
       </Grid>
     </Border>
-    <Border Grid.Row="1" Grid.Column="2" Margin="0,16,0,0" Padding="16" Background="#10203040" CornerRadius="8">
+    <Border Grid.Row="1" Grid.Column="2" Margin="0,16,0,0" Padding="16" Background="{DynamicResource PanelTint}" CornerRadius="8">
       <Grid RowDefinitions="Auto,Auto,Auto,*">
         <TextBlock FontSize="18"
                    FontWeight="SemiBold"
@@ -182,7 +182,7 @@
                    AutomationProperties.AutomationId="DashboardTimelineHeadingText"
                    AutomationProperties.HeadingLevel="2" />
         <Button Grid.Row="1" x:Name="DashboardTimelineOpenButton" Margin="0,12,0,0" Width="150" HorizontalAlignment="Left" Command="{Binding OpenSelectedDashboardTimelineItemCommand}" Content="{i18n:Loc DashboardWorkspace.TimelineOpen}" AutomationProperties.Name="{i18n:Loc DashboardWorkspace.TimelineOpenName}" AutomationProperties.AutomationId="DashboardTimelineOpenButton" />
-        <TextBlock Grid.Row="2" Margin="0,12,0,0" Opacity="0.75" Text="{Binding SelectedDashboardTimelineDetail}" TextWrapping="Wrap" AutomationProperties.Name="{Binding SelectedDashboardTimelineDetail}" AutomationProperties.AutomationId="SelectedDashboardTimelineDetailText" />
+        <TextBlock Grid.Row="2" Margin="0,12,0,0" Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding SelectedDashboardTimelineDetail}" TextWrapping="Wrap" AutomationProperties.Name="{Binding SelectedDashboardTimelineDetail}" AutomationProperties.AutomationId="SelectedDashboardTimelineDetailText" />
         <ListBox x:Name="DashboardTimelineListBox"
                  Grid.Row="3"
                  Margin="0,12,0,0"
@@ -195,13 +195,13 @@
           </ListBox.KeyBindings>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="itemvm:VehicleTimelineItemViewModel">
-              <Border Padding="12" Margin="0,0,0,8" Background="#143A4A5A" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc TimelineWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding Status}">
+              <Border Padding="12" Margin="0,0,0,8" Background="{DynamicResource PanelTint}" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc TimelineWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding Status}">
                 <StackPanel Spacing="4">
                   <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
                   <TextBlock Text="{Binding VehicleName}" />
-                  <TextBlock Opacity="0.8" Text="{Binding Date}" />
-                  <TextBlock Opacity="0.8" Text="{Binding KindLabel}" />
-                  <TextBlock Opacity="0.8" Text="{Binding Status}" TextWrapping="Wrap" />
+                  <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Date}" />
+                  <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding KindLabel}" />
+                  <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Status}" TextWrapping="Wrap" />
                 </StackPanel>
               </Border>
             </DataTemplate>

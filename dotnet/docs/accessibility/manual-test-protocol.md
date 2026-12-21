@@ -15,6 +15,26 @@ customer-facing Accessibility Conformance Report.
   available.
 - Future passes: Android screen reader, macOS VoiceOver and Linux Orca.
 
+## Desktop contrast and scaling
+
+Record the build, language, monitor resolution, display and text scale, contrast
+theme, input method and reader. Use disposable data with several vehicles and
+long names. Keep the original display settings and restore them after the run.
+
+1. Repeat with standard light/dark and light/dark Windows contrast themes.
+   Switch while the app is open. Check selected vs focused vs hovered tabs,
+   selected list items, validation errors, dimmed descriptions and disabled actions.
+2. At 200% and 400% where available, resize from wide to narrow and back with
+   focus in search. Verify the same vehicle is selected. Tab from the list to
+   the active tab, press F10 twice, Shift+Tab back, then Tab twice to Open
+   window. Record clipping, two-axis scrolling, hidden focus or lost speech.
+3. Check all workspaces, especially the last action in each editor, with the
+   keyboard and with NVDA and Narrator separately. Check a long tray status,
+   Shift+Tab from Show main window, the last action, Close and Escape.
+4. On monitors with different scaling and origins, check the app-owned
+   notification fits the working area. Record native Windows notifications
+   separately. Do not count headless viewport tests as manual results.
+
 ## Core Scenarios
 
 1. Start Vehimap with empty data and with migrated 1.x/2.0 data; verify window

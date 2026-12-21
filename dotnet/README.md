@@ -1,5 +1,13 @@
 # Vehimap Developer README
 
+## Kontrast a malé pracovní plochy
+
+Hlavní okno při nedostatku místa umožní svislý posun. Na úzké ploše jsou vozidla nad kartami; široký obsah evidence lze posunout i vodorovně. Při změně rozložení se ovládací prvky nevytvářejí znovu. Klávesou F10 lze přejít z karty do menu a druhým stiskem se vrátit. V okně akcí na liště se posouvají zprávy i akce, nikoli tlačítko Zavřít.
+
+Barvy vlastních ploch, obrysů, chyb a průhlednost pomocného textu patří do `App.DesktopColors.cs`. Ve vysokém kontrastu aplikace používá vlastní černobílou variantu těchto prvků, nikoli kopii celé uživatelské palety Windows. Testy `DesktopContrastAndLayoutTests.cs` simulují zmenšenou plochu a změny barev bez přepínání nastavení počítače. Před betou ještě proveďte [ruční ověření měřítka a kontrastu](docs/accessibility/manual-test-protocol.md#desktop-contrast-and-scaling).
+
+Na lokální nightly se zavřeným Vehimapem a spuštěným Appiem lze zvlášť ověřit start, klávesu F10, vynechání menu v pořadí Tab, dostupnost karet a okno akcí na liště: `pwsh -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Shell`. Hlavní nabídka zůstává mimo posouvaný obsah, aby šla použít i po automatickém přesunu na seznam vozidel.
+
 ## Bezpečné potvrzování a návrat do editoru
 
 V potvrzení obnovy, odstranění vozidla a zahození změn je první volbou **Zrušit** nebo **Pokračovat v úpravách**. Tab přejde na text jen pro čtení, další Tab na potvrzení. Escape dialog zruší. Zdroj i cíl obnovy jsou součástí textu, nikoli jen nápovědy. Při chybě zápisu se editor nemá zavřít ani ztratit rozpracované hodnoty.

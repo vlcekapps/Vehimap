@@ -249,13 +249,19 @@ do not remove working accessibility behavior merely because the framework was up
   `WrapPanel.ItemWidth` or `WrapPanel.ItemHeight` must follow the same floor. The guard
   test intentionally treats this as a minimum target-size floor; manual pointer testing
   is still required before a customer-facing ACR.
-- Custom visual styles that override standard controls must keep an explicit visible
-  focus state. The app-level `RadioButton.tab-header:focus` and
-  `RadioButton.tab-header:checked:focus` styles provide the workspace tab strip with a
-  stable 2 px focus border and higher-contrast focused background in the standard theme.
-  The automated accessibility guard checks that the focus border keeps at least 3:1
-  non-text contrast against the focused background; do not remove the styles unless a
-  manually verified replacement covers standard, forced-colors and high-DPI modes.
+- Custom visual styles must keep a visible focus state. `RadioButton.tab-header`
+  reserves a four-DIP border for both selected and unselected tabs. Focus changes
+  the outline, not the control size. The standard radio indicator and text weight
+  distinguish selection from focus.
+- Use dynamic resources for desktop view colors and secondary text opacity. The
+  contrast preference removes decorative tints and dimming and selects black on
+  white or white on black for custom surfaces. This is not exact replication of
+  user-defined Windows colors. Keep standard Fluent selection and control states.
+- `DesktopContrastAndLayoutTests` checks resolved opaque brush pairs (3:1 outline,
+  4.5:1 text), not pixels or every template state. Its small client areas exercise
+  reflow, resize with focus, F10 and forward/reverse tab navigation. A narrow
+  workspace may still require horizontal scrolling. Follow the [manual protocol](accessibility/manual-test-protocol.md#desktop-contrast-and-scaling)
+  before reporting results for Windows contrast themes or high DPI.
 - Do not encode critical state only with color, icon shape, visual position or tooltip.
 
 ## Documented keyboard/focus exceptions

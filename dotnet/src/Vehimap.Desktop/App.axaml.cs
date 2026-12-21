@@ -24,6 +24,7 @@ public partial class App : Avalonia.Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        InitializeDesktopColors();
     }
 
     public override void OnFrameworkInitializationCompleted()

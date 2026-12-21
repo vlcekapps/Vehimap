@@ -25,12 +25,12 @@
                    AutomationProperties.Name="{Binding WindowTitle}"
                    AutomationProperties.AutomationId="CostWindowHeadingText"
                    AutomationProperties.HeadingLevel="1" />
-        <TextBlock Opacity="0.78"
+        <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
                    Text="{Binding CostSummary}"
                    AutomationProperties.Name="{Binding CostSummary}"
                    AutomationProperties.AutomationId="CostWindowSummaryText"
                    TextWrapping="Wrap" />
-        <TextBlock Opacity="0.78"
+        <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
                    Text="{Binding CostComparison}"
                    AutomationProperties.Name="{Binding CostComparison}"
                    AutomationProperties.AutomationId="CostWindowComparisonText"

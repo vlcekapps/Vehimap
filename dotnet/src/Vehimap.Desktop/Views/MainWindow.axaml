@@ -8,8 +8,8 @@
         x:DataType="vm:MainWindowViewModel"
         Width="1400"
         Height="920"
-        MinWidth="1120"
-        MinHeight="760"
+        MinWidth="360"
+        MinHeight="200"
         CanResize="True"
         WindowState="Maximized"
         Title="{Binding Title}"
@@ -25,16 +25,18 @@
     <KeyBinding Gesture="Ctrl+T" Command="{Binding FocusUpcomingOverviewCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+T" Command="{Binding FocusOverdueOverviewCommand}" />
   </Window.KeyBindings>
-  <Grid Margin="20" RowDefinitions="Auto,Auto,Auto,*">
-    <Grid ColumnDefinitions="*,Auto">
+  <Grid x:Name="ShellLayout" Margin="20" RowDefinitions="Auto,*">
+    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
       <StackPanel Spacing="4">
         <TextBlock FontSize="28"
+                   TextWrapping="Wrap"
                    FontWeight="SemiBold"
                    Text="{Binding Title}"
                    AutomationProperties.Name="{Binding Title}"
                    AutomationProperties.AutomationId="AppTitleText"
                    AutomationProperties.HeadingLevel="1" />
-        <TextBlock Opacity="0.75"
+        <TextBlock x:Name="ShellSubtitle" Opacity="{DynamicResource SecondaryTextOpacity}"
+                   TextWrapping="Wrap"
                    Text="{Binding Subtitle}"
                    AutomationProperties.Name="{Binding Subtitle}"
                    AutomationProperties.AutomationId="AppSubtitleText" />
@@ -49,6 +51,9 @@
             AutomationProperties.AutomationId="AppMenuBar"
             AutomationProperties.LandmarkType="Navigation"
             AutomationProperties.AccessibilityView="Control">
+        <Menu.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+        </Menu.ItemsPanel>
         <MenuItem x:Name="FileMenuRoot"
                   Header="{i18n:Loc MainMenu.File}"
                   IsTabStop="False"
@@ -454,67 +459,73 @@
       </Menu>
     </Grid>
 
-    <Grid Grid.Row="1"
+    <ScrollViewer x:Name="ShellViewport" Grid.Row="1" Focusable="False" IsTabStop="False"
+                  VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
+    <Grid RowDefinitions="Auto,Auto,*">
+    <Grid Grid.Row="0"
           Margin="0,18,0,0"
           ColumnDefinitions="180,*"
           RowDefinitions="Auto,Auto,Auto,Auto">
       <TextBlock Grid.Row="0" Grid.Column="0" FontWeight="SemiBold" Text="{i18n:Loc Shell.DataModeLabel}" />
-      <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding DataMode}" AutomationProperties.Name="{Binding DataMode}" AutomationProperties.AutomationId="DataModeText" />
+      <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding DataMode}" TextWrapping="Wrap" AutomationProperties.Name="{Binding DataMode}" AutomationProperties.AutomationId="DataModeText" />
       <TextBlock Grid.Row="1" Grid.Column="0" FontWeight="SemiBold" Text="{i18n:Loc Shell.DataPathLabel}" />
       <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DataPath}" TextWrapping="Wrap" AutomationProperties.Name="{Binding DataPath}" AutomationProperties.AutomationId="DataPathText" />
-      <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Foreground="IndianRed" Text="{Binding LoadError}" TextWrapping="Wrap" AutomationProperties.Name="{Binding LoadError}" AutomationProperties.AutomationId="LoadErrorText" AutomationProperties.LiveSetting="Assertive" />
+      <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Foreground="{DynamicResource ErrorText}" Text="{Binding LoadError}" TextWrapping="Wrap" AutomationProperties.Name="{Binding LoadError}" AutomationProperties.AutomationId="LoadErrorText" AutomationProperties.LiveSetting="Assertive" />
       <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Margin="0,8,0,0" Text="{Binding ShellStatus}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ShellStatus}" AutomationProperties.AutomationId="ShellStatusText" AutomationProperties.LiveSetting="Polite" />
     </Grid>
 
-    <Grid Grid.Row="2"
-          Margin="0,18,0,0"
-          ColumnDefinitions="*,*,*,*,*,*,*">
-      <Border Margin="0,0,8,0" Padding="12" Background="#143A4A5A" CornerRadius="8">
+    <UniformGrid x:Name="ShellCounters" Grid.Row="1" Columns="7" Margin="0,18,0,0">
+      <UniformGrid.Styles>
+        <Style Selector="TextBlock">
+          <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+      </UniformGrid.Styles>
+      <Border Margin="0,0,8,6" Padding="12" Background="{DynamicResource PanelTint}" CornerRadius="8">
         <StackPanel>
           <TextBlock FontWeight="SemiBold" Text="{i18n:Loc Shell.VehicleCount}" />
           <TextBlock FontSize="22" Text="{Binding VehicleCount}" />
         </StackPanel>
       </Border>
-      <Border Grid.Column="1" Margin="0,0,8,0" Padding="12" Background="#143A4A5A" CornerRadius="8">
+      <Border Margin="0,0,8,6" Padding="12" Background="{DynamicResource PanelTint}" CornerRadius="8">
         <StackPanel>
           <TextBlock FontWeight="SemiBold" Text="{i18n:Loc Shell.HistoryCount}" />
           <TextBlock FontSize="22" Text="{Binding HistoryCount}" />
         </StackPanel>
       </Border>
-      <Border Grid.Column="2" Margin="0,0,8,0" Padding="12" Background="#143A4A5A" CornerRadius="8">
+      <Border Margin="0,0,8,6" Padding="12" Background="{DynamicResource PanelTint}" CornerRadius="8">
         <StackPanel>
           <TextBlock FontWeight="SemiBold" Text="{i18n:Loc Shell.FuelCount}" />
           <TextBlock FontSize="22" Text="{Binding FuelCount}" />
         </StackPanel>
       </Border>
-      <Border Grid.Column="3" Margin="0,0,8,0" Padding="12" Background="#143A4A5A" CornerRadius="8">
+      <Border Margin="0,0,8,6" Padding="12" Background="{DynamicResource PanelTint}" CornerRadius="8">
         <StackPanel>
           <TextBlock FontWeight="SemiBold" Text="{i18n:Loc Shell.RecordsCount}" />
           <TextBlock FontSize="22" Text="{Binding RecordsCount}" />
         </StackPanel>
       </Border>
-      <Border Grid.Column="4" Margin="0,0,8,0" Padding="12" Background="#143A4A5A" CornerRadius="8">
+      <Border Margin="0,0,8,6" Padding="12" Background="{DynamicResource PanelTint}" CornerRadius="8">
         <StackPanel>
           <TextBlock FontWeight="SemiBold" Text="{i18n:Loc Shell.RemindersCount}" />
           <TextBlock FontSize="22" Text="{Binding RemindersCount}" />
         </StackPanel>
       </Border>
-      <Border Grid.Column="5" Margin="0,0,8,0" Padding="12" Background="#143A4A5A" CornerRadius="8">
+      <Border Margin="0,0,8,6" Padding="12" Background="{DynamicResource PanelTint}" CornerRadius="8">
         <StackPanel>
           <TextBlock FontWeight="SemiBold" Text="{i18n:Loc Shell.MaintenanceCount}" />
           <TextBlock FontSize="22" Text="{Binding MaintenanceCount}" />
         </StackPanel>
       </Border>
-      <Border Grid.Column="6" Padding="12" Background="#143A4A5A" CornerRadius="8">
+      <Border Margin="0,0,8,6" Padding="12" Background="{DynamicResource PanelTint}" CornerRadius="8">
         <StackPanel>
           <TextBlock FontWeight="SemiBold" Text="{i18n:Loc Shell.AuditCount}" />
           <TextBlock FontSize="22" Text="{Binding AuditCount}" />
         </StackPanel>
       </Border>
-    </Grid>
+    </UniformGrid>
 
-    <Grid Grid.Row="3" Margin="0,18,0,0" ColumnDefinitions="420,*">
-      <Border Padding="16" BorderBrush="#304050" BorderThickness="1" CornerRadius="10" AutomationProperties.LandmarkType="Navigation" AutomationProperties.AccessibilityView="Control">
+    <Grid x:Name="ShellPanes" Grid.Row="2" Margin="0,18,0,0" ColumnDefinitions="420,*">
+      <Border Padding="16" BorderBrush="{DynamicResource PanelOutline}" BorderThickness="1" CornerRadius="10" AutomationProperties.LandmarkType="Navigation" AutomationProperties.AccessibilityView="Control">
         <Grid RowDefinitions="Auto,Auto,Auto,*">
           <TextBlock FontSize="18"
                      FontWeight="SemiBold"
@@ -565,7 +576,7 @@
                     Content="{i18n:Loc VehicleList.ClearFilters}"
                     AutomationProperties.Name="{i18n:Loc VehicleList.ClearFiltersName}"
                     AutomationProperties.AutomationId="ClearVehicleFiltersButton" />
-            <CheckBox Grid.Row="3"
+            <CheckBox x:Name="HideInactiveVehiclesCheckBox" Grid.Row="3"
                       Grid.ColumnSpan="2"
                       Margin="0,12,0,0"
                       IsChecked="{Binding HideInactiveVehicles}"
@@ -596,17 +607,17 @@
               <DataTemplate x:DataType="vm:VehicleListItemViewModel">
                 <Border Padding="10"
                         Margin="0,0,0,8"
-                        Background="#10203040"
+                        Background="{DynamicResource PanelTint}"
                         CornerRadius="6"
                         AutomationProperties.Name="{Binding AccessibleLabel}"
                         AutomationProperties.ItemType="{i18n:Loc VehicleList.ItemType}"
                         AutomationProperties.ItemStatus="{Binding StatusSummary}">
                   <StackPanel Spacing="4">
-                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
-                    <TextBlock Opacity="0.82" Text="{Binding MakeModel}" />
-                    <TextBlock Opacity="0.82" Text="{Binding Category}" />
-                    <TextBlock Opacity="0.82" Text="{Binding Plate}" />
-                    <TextBlock Opacity="0.72" Text="{Binding StatusSummary}" TextWrapping="Wrap" />
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" />
+                    <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding MakeModel}" TextWrapping="Wrap" />
+                    <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Category}" TextWrapping="Wrap" />
+                    <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Plate}" TextWrapping="Wrap" />
+                    <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding StatusSummary}" TextWrapping="Wrap" />
                   </StackPanel>
                 </Border>
               </DataTemplate>
@@ -615,7 +626,7 @@
         </Grid>
       </Border>
 
-      <Border Grid.Column="1" Margin="16,0,0,0" Padding="16" BorderBrush="#304050" BorderThickness="1" CornerRadius="10" AutomationProperties.LandmarkType="Main" AutomationProperties.AccessibilityView="Control">
+      <Border x:Name="WorkspacePane" Grid.Column="1" Margin="16,0,0,0" Padding="16" BorderBrush="{DynamicResource PanelOutline}" BorderThickness="1" CornerRadius="10" AutomationProperties.LandmarkType="Main" AutomationProperties.AccessibilityView="Control">
         <Grid RowDefinitions="Auto,*">
           <Grid RowDefinitions="Auto,Auto,Auto">
             <TextBlock FontWeight="SemiBold"
@@ -776,7 +787,9 @@
                        AutomationProperties.LiveSetting="Polite" />
           </Grid>
 
-          <Grid Grid.Row="1"
+          <ScrollViewer x:Name="WorkspaceViewport" Grid.Row="1" Focusable="False" IsTabStop="False"
+                        VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
+          <Grid Width="{Binding #WorkspaceViewport.Bounds.Width}" MinWidth="620"
                 Margin="0,16,0,0"
                 AutomationProperties.Name="{i18n:Loc WorkspaceTabs.ContentName}"
                 AutomationProperties.HelpText="{i18n:Loc WorkspaceTabs.ContentHelp}">
@@ -982,9 +995,12 @@
                                                     DataContext="{Binding SmartAdvisorWorkspace}" />
             </Grid>
           </Grid>
+          </ScrollViewer>
         </Grid>
       </Border>
     </Grid>
 
+    </Grid>
+    </ScrollViewer>
   </Grid>
 </Window>

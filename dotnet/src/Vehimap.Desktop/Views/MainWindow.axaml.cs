@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
@@ -79,6 +79,59 @@ public partial class MainWindow : Window
     private bool _workspaceEditorDialogOpen;
     private Window? _activeWorkspaceWindow;
     private Control? _lastNonMenuFocusTarget;
+    private bool? _stackedPanes;
+    private bool _resizeScrollPending;
+
+    private void UpdateShellLayout(Avalonia.Size size)
+    {
+        var stacked = size.Width < 1160;
+        var scroll = stacked || size.Height < 800;
+        ShellSubtitle.IsVisible = size.Height >= 400;
+        ShellViewport.VerticalScrollBarVisibility = scroll ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+        ShellCounters.Columns = size.Width < 560 ? 2 : size.Width < 960 ? 4 : 7;
+        // A scrolling shell measures with infinite height. Bound list viewports independently
+        // of the number of records and reserve extra rows for wrapped tab headers.
+        const int vehicleHeight = 620;
+        const int workspaceHeight = 720;
+        const int wrappedHeaderSpace = 320;
+        ShellPanes.Height = stacked
+            ? vehicleHeight + workspaceHeight + wrappedHeaderSpace
+            : scroll ? workspaceHeight : double.NaN;
+        if (scroll && !_resizeScrollPending)
+        {
+            _resizeScrollPending = true;
+            Dispatcher.UIThread.Post(ShowFocusAfterResize, DispatcherPriority.Loaded);
+        }
+
+        if (_stackedPanes == stacked)
+        {
+            return;
+        }
+
+        _stackedPanes = stacked;
+        ShellLayout.Margin = new Avalonia.Thickness(stacked ? 10 : 20);
+        Grid.SetRow(AppMenuBar, stacked ? 1 : 0);
+        Grid.SetColumn(AppMenuBar, stacked ? 0 : 1);
+        AppMenuBar.HorizontalAlignment = stacked ? Avalonia.Layout.HorizontalAlignment.Stretch : Avalonia.Layout.HorizontalAlignment.Right;
+        ShellPanes.ColumnDefinitions = new ColumnDefinitions(stacked ? "*" : "420,*");
+        ShellPanes.RowDefinitions = stacked
+            ? [new RowDefinition(vehicleHeight, Avalonia.Controls.GridUnitType.Pixel), new RowDefinition(GridLength.Star)]
+            : [new RowDefinition(GridLength.Star)];
+        Grid.SetRow(WorkspacePane, stacked ? 1 : 0);
+        Grid.SetColumn(WorkspacePane, stacked ? 0 : 1);
+        WorkspacePane.Margin = stacked ? new Avalonia.Thickness(0, 16, 0, 0) : new Avalonia.Thickness(16, 0, 0, 0);
+        WorkspaceViewport.HorizontalScrollBarVisibility = stacked ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+    }
+
+    private void ShowFocusAfterResize()
+    {
+        _resizeScrollPending = false;
+        if (FocusManager?.GetFocusedElement() is Control focused && focused.IsFocused && ShellViewport.IsVisualAncestorOf(focused))
+        {
+            var target = focused is ListBox { SelectedIndex: >= 0 } list ? list.ContainerFromIndex(list.SelectedIndex) ?? list : focused;
+            target.BringIntoView();
+        }
+    }
 
     public Func<Task>? ExitApplicationRequested { get; set; }
     public Func<Task>? MinimizeToTrayRequested { get; set; }
@@ -88,7 +141,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         OpenTrayActionsCommand = new AsyncRelayCommand(OpenTrayActionsAsync);
-        AvaloniaXamlLoader.Load(this);
+        InitializeComponent();
+        SizeChanged += (_, e) => UpdateShellLayout(e.NewSize);
         KeyBindings.Add(new KeyBinding
         {
             Gesture = KeyGesture.Parse("Ctrl+Shift+Y"),

@@ -54,7 +54,7 @@
       </Grid>
       <TextBlock Grid.Row="3"
                  Margin="0,8,12,0"
-                 Opacity="0.72"
+                 Opacity="{DynamicResource SecondaryTextOpacity}"
                  Text="{Binding FuelSearchSummary}"
                  TextWrapping="Wrap"
                  AutomationProperties.Name="{Binding FuelSearchSummary}"
@@ -70,7 +70,7 @@
           <DataTemplate x:DataType="itemvm:VehicleFuelItemViewModel">
             <Border Padding="12"
                     Margin="0,0,0,8"
-                    Background="#10203040"
+                    Background="{DynamicResource PanelTint}"
                     CornerRadius="6"
                     AutomationProperties.Name="{Binding AccessibleLabel}"
                     AutomationProperties.ItemType="{i18n:Loc FuelWorkspace.ItemType}"
@@ -79,7 +79,7 @@
                 <TextBlock Grid.Column="0" Text="{Binding Date}" />
                 <StackPanel Grid.Column="1">
                   <TextBlock Text="{Binding FuelType}" />
-                  <TextBlock Opacity="0.75" Text="{Binding FuelDetail}" TextWrapping="Wrap" />
+                  <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding FuelDetail}" TextWrapping="Wrap" />
                 </StackPanel>
                 <TextBlock Grid.Column="2" Text="{Binding FuelAmount}" />
                 <TextBlock Grid.Column="3" Text="{Binding TotalCost}" />
@@ -96,7 +96,7 @@
             Grid.Column="1"
             Margin="12,16,0,0"
             Padding="16"
-            Background="#10203040"
+            Background="{DynamicResource PanelTint}"
             CornerRadius="8">
       <ScrollViewer VerticalScrollBarVisibility="Auto"
                     HorizontalScrollBarVisibility="Disabled"
@@ -123,7 +123,7 @@
                     AutomationProperties.HelpText="{i18n:Loc FuelWorkspace.DeleteHelp}"
                     AutomationProperties.AutomationId="DeleteFuelButton" />
           </WrapPanel>
-          <TextBlock Opacity="0.82"
+          <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
                      Text="{Binding FuelEditorStatus}"
                      TextWrapping="Wrap"
                      AutomationProperties.Name="{Binding FuelEditorStatus}"
@@ -133,7 +133,7 @@
                      TextWrapping="Wrap"
                      AutomationProperties.Name="{Binding SelectedFuelDetail}"
                      AutomationProperties.AutomationId="SelectedFuelDetailText" />
-          <Border Height="1" Background="#20304050" />
+          <Border Height="1" Background="{DynamicResource PanelTint}" />
           <TextBlock FontSize="18"
                      FontWeight="SemiBold"
                      Text="{i18n:Loc FuelWorkspace.AnalysisHeading}"
@@ -162,14 +162,14 @@
               <DataTemplate x:DataType="itemvm:FuelConsumptionSegmentItemViewModel">
                 <Border Padding="10"
                         Margin="0,0,0,6"
-                        Background="#10203040"
+                        Background="{DynamicResource PanelTint}"
                         CornerRadius="6"
                         AutomationProperties.Name="{Binding AccessibleLabel}"
                         AutomationProperties.ItemType="{i18n:Loc FuelWorkspace.ConsumptionItemType}">
                   <StackPanel>
                     <TextBlock Text="{Binding Period}" />
-                    <TextBlock Opacity="0.78" Text="{Binding Consumption}" />
-                    <TextBlock Opacity="0.78" Text="{Binding Distance}" />
+                    <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Consumption}" />
+                    <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Distance}" />
                   </StackPanel>
                 </Border>
               </DataTemplate>
@@ -197,14 +197,14 @@
               <DataTemplate x:DataType="itemvm:FuelGroupSummaryItemViewModel">
                 <Border Padding="10"
                         Margin="0,0,0,6"
-                        Background="#10203040"
+                        Background="{DynamicResource PanelTint}"
                         CornerRadius="6"
                         AutomationProperties.Name="{Binding AccessibleLabel}"
                         AutomationProperties.ItemType="{i18n:Loc FuelWorkspace.GroupItemType}">
                   <StackPanel>
                     <TextBlock Text="{Binding Station}" />
-                    <TextBlock Opacity="0.78" Text="{Binding Fuel}" />
-                    <TextBlock Opacity="0.78" Text="{Binding AveragePricePerVolume}" />
+                    <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Fuel}" />
+                    <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding AveragePricePerVolume}" />
                   </StackPanel>
                 </Border>
               </DataTemplate>
@@ -232,15 +232,15 @@
               <DataTemplate x:DataType="itemvm:FuelAnalysisWarningItemViewModel">
                 <Border Padding="10"
                         Margin="0,0,0,6"
-                        Background="#10203040"
+                        Background="{DynamicResource PanelTint}"
                         CornerRadius="6"
                         AutomationProperties.Name="{Binding AccessibleLabel}"
                         AutomationProperties.ItemType="{i18n:Loc FuelWorkspace.WarningItemType}"
                         AutomationProperties.ItemStatus="{Binding Severity}">
                   <StackPanel>
                     <TextBlock Text="{Binding Title}" />
-                    <TextBlock Opacity="0.78" Text="{Binding Severity}" />
-                    <TextBlock Opacity="0.78" Text="{Binding Description}" TextWrapping="Wrap" />
+                    <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Severity}" />
+                    <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Description}" TextWrapping="Wrap" />
                   </StackPanel>
                 </Border>
               </DataTemplate>

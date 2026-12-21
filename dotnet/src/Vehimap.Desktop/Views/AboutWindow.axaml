@@ -26,7 +26,7 @@
 
     <TextBlock Grid.Row="1"
                Margin="0,8,0,0"
-               Opacity="0.78"
+               Opacity="{DynamicResource SecondaryTextOpacity}"
                Text="{i18n:Loc About.Description}"
                TextWrapping="Wrap"
                AutomationProperties.Name="{i18n:Loc About.Description}"
@@ -35,7 +35,7 @@
     <Border Grid.Row="2"
             Margin="0,18,0,0"
             Padding="14"
-            Background="#10203040"
+            Background="{DynamicResource PanelTint}"
             CornerRadius="8"
             AutomationProperties.Name="{i18n:Loc About.BasicInfo}"
             AutomationProperties.AutomationId="AboutSummaryPanel">
@@ -121,7 +121,7 @@
     <Border Grid.Row="5"
             Margin="0,18,0,0"
             Padding="12"
-            Background="#143A4A5A"
+            Background="{DynamicResource PanelTint}"
             CornerRadius="8">
       <TextBlock Text="{Binding StatusMessage}"
                  TextWrapping="Wrap"

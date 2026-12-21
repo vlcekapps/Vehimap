@@ -25,7 +25,7 @@
 
     <TextBlock Grid.Row="1"
                Margin="0,12,0,0"
-               Opacity="0.82"
+               Opacity="{DynamicResource SecondaryTextOpacity}"
                Text="{Binding VehicleEditorStatus}"
                TextWrapping="Wrap"
                AutomationProperties.Name="{Binding VehicleEditorStatus}"
@@ -227,7 +227,7 @@
                  AutomationProperties.AutomationId="VehicleEditorNoteBox" />
         <TextBlock Grid.Row="11"
                    Margin="0,14,0,0"
-                   Opacity="0.72"
+                   Opacity="{DynamicResource SecondaryTextOpacity}"
                    Text="{i18n:Loc VehicleEditor.Warning}"
                    AutomationProperties.Name="{i18n:Loc VehicleEditor.Warning}"
                    AutomationProperties.AutomationId="VehicleEditorWarningText"

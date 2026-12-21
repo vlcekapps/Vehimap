@@ -25,7 +25,7 @@
                AutomationProperties.HeadingLevel="1" />
     <TextBlock Grid.Row="1"
                Margin="0,8,0,0"
-               Opacity="0.78"
+               Opacity="{DynamicResource SecondaryTextOpacity}"
                Text="{i18n:Loc Settings.Description}"
                TextWrapping="Wrap" />
 
@@ -36,7 +36,7 @@
                   AutomationProperties.Name="{i18n:Loc Settings.OptionsListName}"
                   AutomationProperties.AutomationId="SettingsContentScrollViewer">
       <StackPanel Spacing="18">
-      <Border Padding="14" Background="#143A4A5A" CornerRadius="8">
+      <Border Padding="14" Background="{DynamicResource PanelTint}" CornerRadius="8">
         <Grid ColumnDefinitions="280,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
           <TextBlock Grid.Row="0"
                      Grid.ColumnSpan="2"
@@ -100,13 +100,13 @@
         </Grid>
       </Border>
 
-      <TextBlock Opacity="0.78"
+      <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
                  Text="{i18n:Loc Settings.LanguageRestartNotice}"
                  TextWrapping="Wrap"
                  AutomationProperties.Name="{i18n:Loc Settings.LanguageRestartNotice}"
                  AutomationProperties.AutomationId="LanguageRestartNoticeText" />
 
-      <Border Padding="14" Background="#143A4A5A" CornerRadius="8">
+      <Border Padding="14" Background="{DynamicResource PanelTint}" CornerRadius="8">
         <Grid ColumnDefinitions="280,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
           <TextBlock Grid.Row="0" Text="{i18n:Loc Settings.TechnicalReminderDays}" VerticalAlignment="Center" />
           <TextBox x:Name="TechnicalReminderDaysBox"
@@ -151,7 +151,7 @@
         </Grid>
       </Border>
 
-      <Border Padding="14" Background="#143A4A5A" CornerRadius="8">
+      <Border Padding="14" Background="{DynamicResource PanelTint}" CornerRadius="8">
         <StackPanel Spacing="10">
           <CheckBox x:Name="RunAtStartupCheckBox"
                     IsChecked="{Binding RunAtStartup}"
@@ -162,13 +162,13 @@
                     Content="{i18n:Loc Settings.HideOnLaunch}"
                     AutomationProperties.Name="{i18n:Loc Settings.HideOnLaunch}"
                     AutomationProperties.AutomationId="HideOnLaunchCheckBox" />
-          <TextBlock Opacity="0.76"
+          <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
                      Text="{i18n:Loc Settings.StartupNotice}"
                      TextWrapping="Wrap" />
         </StackPanel>
       </Border>
 
-      <Border Padding="14" Background="#143A4A5A" CornerRadius="8">
+      <Border Padding="14" Background="{DynamicResource PanelTint}" CornerRadius="8">
         <Grid ColumnDefinitions="280,*" RowDefinitions="Auto,Auto,Auto,Auto">
           <CheckBox Grid.Row="0"
                     Grid.ColumnSpan="2"
@@ -222,7 +222,7 @@
     <Border Grid.Row="3"
             Margin="0,18,0,0"
             Padding="12"
-            Background="#143A4A5A"
+            Background="{DynamicResource PanelTint}"
             CornerRadius="8">
       <TextBlock Text="{Binding StatusMessage}"
                  TextWrapping="Wrap"

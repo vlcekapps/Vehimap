@@ -511,52 +511,8 @@ public sealed class DesktopAccessibilitySmokeTests
     }
 
     [AppiumFact]
-    public void Main_menu_roots_are_skipped_by_regular_tab_navigation_when_appium_is_available()
-    {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
-        {
-            throw new InvalidOperationException(reason);
-        }
-
-        var session = startedSession!;
-        using (session)
-        {
-            var menuRootIds = new[] { "FileMenuRoot", "VehicleMenuRoot", "OverviewMenuRoot", "QuickActionsMenuRoot", "AppMenuRoot" };
-            var tabButtonIds = new[]
-            {
-                "DetailTabButton",
-                "HistoryTabButton",
-                "FuelTabButton",
-                "ReminderTabButton",
-                "MaintenanceTabButton",
-                "TimelineTabButton",
-                "RecordTabButton",
-                "AuditTabButton",
-                "CostTabButton",
-                "DashboardTabButton",
-                "SearchTabButton",
-                "UpcomingOverviewTabButton",
-                "OverdueOverviewTabButton"
-            };
-
-            session.ClickByAccessibilityId("HideInactiveVehiclesCheckBox");
-            session.SendKeysToActiveElement(Keys.Tab);
-            Assert.Equal("VehicleListBox", session.WaitForFocusedAutomationId(12, "VehicleListBox"));
-
-            session.SendKeysToActiveElement(Keys.Tab);
-            var focusedTabId = session.WaitForFocusedAutomationId(12, tabButtonIds);
-            Assert.Contains(focusedTabId, tabButtonIds);
-
-            session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);
-            Assert.Equal("VehicleListBox", session.WaitForFocusedAutomationId(12, "VehicleListBox"));
-
-            Assert.DoesNotContain(session.GetFocusedAutomationId(), menuRootIds);
-
-            session.ClickByAccessibilityId("VehicleCategoryFilterBox");
-            session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);
-            Assert.DoesNotContain(session.GetFocusedAutomationId(), menuRootIds);
-        }
-    }
+    public void Main_menu_roots_are_skipped_by_regular_tab_navigation_when_appium_is_available() =>
+        ShellNavigationScenario.VerifyTabOrder();
 
     [AppiumFact]
     public void Workspace_windows_open_from_selected_tabs_when_appium_is_available()

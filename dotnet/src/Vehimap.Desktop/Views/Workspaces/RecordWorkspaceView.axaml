@@ -40,7 +40,7 @@
         <ComboBox Grid.Column="1" ItemsSource="{Binding RecordSortOptions}" SelectedItem="{Binding SelectedRecordSortOption}" AutomationProperties.Name="{i18n:Loc RecordWorkspace.SortName}" AutomationProperties.AutomationId="RecordSortComboBox" />
         <CheckBox Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" Content="{i18n:Loc Common.SortDescending}" IsChecked="{Binding RecordSortDescending}" AutomationProperties.Name="{i18n:Loc RecordWorkspace.SortDescendingName}" AutomationProperties.AutomationId="RecordSortDescendingCheckBox" />
       </Grid>
-      <TextBlock Grid.Row="3" Margin="0,8,12,0" Opacity="0.72" Text="{Binding RecordSearchSummary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding RecordSearchSummary}" AutomationProperties.AutomationId="RecordSearchSummaryText" />
+      <TextBlock Grid.Row="3" Margin="0,8,12,0" Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding RecordSearchSummary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding RecordSearchSummary}" AutomationProperties.AutomationId="RecordSearchSummaryText" />
       <ListBox x:Name="RecordListBox"
                Grid.Row="4"
                Margin="0,12,12,0"
@@ -53,21 +53,21 @@
         </ListBox.KeyBindings>
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="itemvm:VehicleRecordItemViewModel">
-            <Border Padding="12" Margin="0,0,0,8" Background="#10203040" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc RecordWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding AttachmentState}">
+            <Border Padding="12" Margin="0,0,0,8" Background="{DynamicResource PanelTint}" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc RecordWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding AttachmentState}">
               <StackPanel Spacing="4">
                 <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
-                <TextBlock Opacity="0.82" Text="{Binding RecordType}" />
-                <TextBlock Opacity="0.82" Text="{Binding Provider}" />
-                <TextBlock Opacity="0.82" Text="{Binding Validity}" />
-                <TextBlock Opacity="0.82" Text="{Binding AttachmentMode}" />
-                <TextBlock Opacity="0.72" Text="{Binding AttachmentState}" TextWrapping="Wrap" />
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding RecordType}" />
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Provider}" />
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Validity}" />
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding AttachmentMode}" />
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding AttachmentState}" TextWrapping="Wrap" />
               </StackPanel>
             </Border>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
     </Grid>
-    <Border Grid.Row="1" Grid.Column="1" Margin="12,16,0,0" Padding="16" Background="#10203040" CornerRadius="8">
+    <Border Grid.Row="1" Grid.Column="1" Margin="12,16,0,0" Padding="16" Background="{DynamicResource PanelTint}" CornerRadius="8">
       <ScrollViewer VerticalScrollBarVisibility="Auto"
                     HorizontalScrollBarVisibility="Disabled"
                     AutomationProperties.Name="{i18n:Loc RecordWorkspace.DetailName}"
@@ -92,7 +92,7 @@
               <Button Command="{Binding CopySelectedRecordPathCommand}" Content="{i18n:Loc RecordWorkspace.CopyPath}" AutomationProperties.Name="{i18n:Loc RecordWorkspace.CopyPathName}" AutomationProperties.AutomationId="CopyRecordPathButton" />
             </WrapPanel>
           </StackPanel>
-          <TextBlock Grid.Row="2" Margin="0,12,0,0" Opacity="0.82" Text="{Binding RecordEditorStatus}" TextWrapping="Wrap" AutomationProperties.Name="{Binding RecordEditorStatus}" AutomationProperties.AutomationId="RecordStatusText" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock Grid.Row="2" Margin="0,12,0,0" Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding RecordEditorStatus}" TextWrapping="Wrap" AutomationProperties.Name="{Binding RecordEditorStatus}" AutomationProperties.AutomationId="RecordStatusText" AutomationProperties.LiveSetting="Polite" />
           <TextBlock Grid.Row="3" Margin="0,16,0,0" Text="{Binding SelectedRecordDetail}" TextWrapping="Wrap" AutomationProperties.Name="{Binding SelectedRecordDetail}" AutomationProperties.AutomationId="SelectedRecordDetailText" />
         </Grid>
       </ScrollViewer>

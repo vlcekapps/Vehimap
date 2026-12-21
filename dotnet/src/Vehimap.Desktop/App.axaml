@@ -11,27 +11,22 @@
     </Style>
     <Style Selector="RadioButton.tab-header">
       <Setter Property="Margin" Value="0,0,8,8" />
-      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Padding" Value="10,6" />
       <Setter Property="MinWidth" Value="96" />
       <Setter Property="MinHeight" Value="34" />
-      <Setter Property="Background" Value="#143A4A5A" />
-      <Setter Property="BorderBrush" Value="#304050" />
-      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="Foreground" Value="{DynamicResource MessageText}" />
+      <Setter Property="Background" Value="{DynamicResource TabSurface}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="4" />
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="RadioButton.tab-header:focus">
-      <Setter Property="Background" Value="#253A4A5A" />
-      <Setter Property="BorderBrush" Value="#FFFFD54F" />
-    </Style>
     <Style Selector="RadioButton.tab-header:checked">
-      <Setter Property="Background" Value="#2A57708C" />
-      <Setter Property="BorderBrush" Value="#6AA4D8" />
+      <Setter Property="Background" Value="{DynamicResource TabSelectedSurface}" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
-    <Style Selector="RadioButton.tab-header:checked:focus">
-      <Setter Property="Background" Value="#3557708C" />
-      <Setter Property="BorderBrush" Value="#FFFFD54F" />
+    <Style Selector="RadioButton.tab-header:focus">
+      <Setter Property="BorderBrush" Value="{DynamicResource TabFocusOutline}" />
     </Style>
   </Application.Styles>
 </Application>

@@ -25,7 +25,7 @@
                    AutomationProperties.Name="{Binding WindowTitle}"
                    AutomationProperties.AutomationId="RemindersWindowHeadingText"
                    AutomationProperties.HeadingLevel="1" />
-        <TextBlock Opacity="0.78"
+        <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}"
                    Text="{Binding ReminderSummary}"
                    AutomationProperties.Name="{Binding ReminderSummary}"
                    AutomationProperties.AutomationId="RemindersWindowSummaryText"

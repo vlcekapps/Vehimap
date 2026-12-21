@@ -1856,6 +1856,17 @@ public sealed class DesktopAccessibilityLabelTests
     }
 
     [Fact]
+    public void Desktop_views_should_not_lock_colors_or_dim_text_across_contrast_modes()
+    {
+        var fixedColors = new Regex("\\b(?:Background|Foreground|BorderBrush|Opacity)=\"(?!Transparent\"|\\{)[^\"]+\"");
+        foreach (var (path, xaml) in ReadAllDesktopXamlFiles())
+        {
+            var match = fixedColors.Match(xaml);
+            Assert.False(match.Success, $"{path}: use a theme-aware resource rather than {match.Value}.");
+        }
+    }
+
+    [Fact]
     public void Workspace_tab_headers_should_keep_visible_focus_indicator()
     {
         var appXaml = ReadDesktopRootFile("App.axaml");
@@ -1863,40 +1874,10 @@ public sealed class DesktopAccessibilityLabelTests
             appXaml,
             "RadioButton.tab-header",
             "MinHeight");
-        var normalFocusedBackground = GetStyleSetterValue(
-            appXaml,
-            "RadioButton.tab-header:focus",
-            "Background");
-        var checkedFocusedBackground = GetStyleSetterValue(
-            appXaml,
-            "RadioButton.tab-header:checked:focus",
-            "Background");
-        var focusBorderBrush = GetStyleSetterValue(
-            appXaml,
-            "RadioButton.tab-header:focus",
-            "BorderBrush");
-        var checkedFocusBorderBrush = GetStyleSetterValue(
-            appXaml,
-            "RadioButton.tab-header:checked:focus",
-            "BorderBrush");
-
-        Assert.Contains("<Style Selector=\"RadioButton.tab-header\">", appXaml);
-        Assert.Contains("<Setter Property=\"BorderThickness\" Value=\"2\" />", appXaml);
-        Assert.Equal("34", tabHeaderMinHeight);
-        Assert.Contains("<Style Selector=\"RadioButton.tab-header:focus\">", appXaml);
-        Assert.Contains("<Style Selector=\"RadioButton.tab-header:checked:focus\">", appXaml);
-        Assert.Contains("<Setter Property=\"BorderBrush\" Value=\"#FFFFD54F\" />", appXaml);
-        Assert.Contains("<Setter Property=\"Background\" Value=\"#253A4A5A\" />", appXaml);
-        Assert.Contains("<Setter Property=\"Background\" Value=\"#3557708C\" />", appXaml);
-        Assert.True(
-            ParseInvariantDouble(tabHeaderMinHeight) >= 24.0,
-            "Workspace tab headers must keep an explicit target height of at least 24 px.");
-        Assert.True(
-            ContrastRatio(focusBorderBrush, normalFocusedBackground) >= 3.0,
-            "Workspace tab focus border must keep at least 3:1 non-text contrast against the focused background.");
-        Assert.True(
-            ContrastRatio(checkedFocusBorderBrush, checkedFocusedBackground) >= 3.0,
-            "Checked workspace tab focus border must keep at least 3:1 non-text contrast against the focused background.");
+        Assert.True(ParseInvariantDouble(tabHeaderMinHeight) >= 24.0);
+        Assert.Equal("4", GetStyleSetterValue(appXaml, "RadioButton.tab-header", "BorderThickness"));
+        Assert.Equal("{DynamicResource TabFocusOutline}",
+            GetStyleSetterValue(appXaml, "RadioButton.tab-header:focus", "BorderBrush"));
     }
 
     [Fact]
@@ -2976,46 +2957,6 @@ public sealed class DesktopAccessibilityLabelTests
 
     private static double ParseInvariantDouble(string value) =>
         double.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture);
-
-    private static double ContrastRatio(string firstColor, string secondColor)
-    {
-        var firstLuminance = RelativeLuminance(ParseHexColor(firstColor));
-        var secondLuminance = RelativeLuminance(ParseHexColor(secondColor));
-        var lighter = Math.Max(firstLuminance, secondLuminance);
-        var darker = Math.Min(firstLuminance, secondLuminance);
-
-        return (lighter + 0.05) / (darker + 0.05);
-    }
-
-    private static (double Red, double Green, double Blue) ParseHexColor(string value)
-    {
-        Assert.StartsWith("#", value);
-        var hex = value[1..];
-        if (hex.Length == 8)
-        {
-            hex = hex[2..];
-        }
-
-        Assert.True(hex.Length == 6, $"Color {value} must use #RRGGBB or #AARRGGBB notation.");
-        return (
-            byte.Parse(hex[..2], NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255.0,
-            byte.Parse(hex[2..4], NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255.0,
-            byte.Parse(hex[4..6], NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255.0);
-    }
-
-    private static double RelativeLuminance((double Red, double Green, double Blue) color)
-    {
-        return 0.2126 * LinearizeSrgb(color.Red)
-            + 0.7152 * LinearizeSrgb(color.Green)
-            + 0.0722 * LinearizeSrgb(color.Blue);
-    }
-
-    private static double LinearizeSrgb(double channel)
-    {
-        return channel <= 0.03928
-            ? channel / 12.92
-            : Math.Pow((channel + 0.055) / 1.055, 2.4);
-    }
 
     private static int GetLineNumber(string content, int index)
     {

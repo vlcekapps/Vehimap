@@ -8,6 +8,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 ## [Unreleased]
 
 ### Změněno
+- Menu hlavního okna zůstává viditelné i po posunu na seznam vozidel. Poslední filtr seznamu je znovu zapojený do klávesové navigace mezi filtry, vozidly a vybranou kartou.
+- Na úzké ploše se seznam vozidel a pracovní karty řadí pod sebe. Po změně velikosti okna zůstává zachovaný výběr vozidla a zobrazení se posune k zaměřenému prvku. V malém okně akcí na liště lze posouvat i dlouhou stavovou zprávu.
+- Rámeček zaměřené pracovní karty, chybové texty a oznámení reagují na světlý a tmavý motiv i požadavek na vysoký kontrast. Umístění oznámení Vehimapu u okraje obrazovky zohledňuje měřítko monitoru.
 - U větších vozových parků se přehledy termínů sestavují bez opakovaného zpracování celé historie a všech tankování pro každé vozidlo. Při ukládání a obnově zálohy se opakovaně používají připravené příkazy SQLite. Formát dat ani ochrana proti přepsání novějších změn se nemění.
 - Desktop přechází z Avalonie 12.1.2 na 12.2.2. Přibylo předávání pozice položky v seznamu a vazby mezi polem a popiskem do Windows UI Automation, opravy hlášení fokusu v překryvných oknech a posouvání seznamů přes čtečku. Dočasná podpora čtení textu pod kurzorem zůstává. Android čeká na samostatné ověření s TalkBackem.
 - Aktualizovány závislosti .NET 10 pro SQLite a systémové události, SQLitePCLRaw a testovací balíčky. Formát uživatelských dat se nemění.

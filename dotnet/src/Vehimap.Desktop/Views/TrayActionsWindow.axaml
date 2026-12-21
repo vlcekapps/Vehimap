@@ -7,16 +7,16 @@
         x:DataType="vm:TrayActionsDialogViewModel"
         Width="520"
         Height="560"
-        MinWidth="480"
-        MinHeight="420"
+        MinWidth="340"
+        MinHeight="200"
         CanResize="True"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterScreen"
         Title="{Binding Title}"
         AutomationProperties.Name="{i18n:Loc TrayActions.WindowName}"
         AutomationProperties.AutomationId="TrayActionsWindow">
-  <Border Margin="16" Padding="20" Background="#1C2B38" CornerRadius="10">
-    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+  <Border Margin="8" Padding="12" Background="{DynamicResource MessageSurface}" TextElement.Foreground="{DynamicResource MessageText}" CornerRadius="10">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
       <TextBlock FontSize="22"
                  FontWeight="SemiBold"
                  Text="{Binding Title}"
@@ -24,30 +24,30 @@
                  AutomationProperties.Name="{Binding Title}"
                  AutomationProperties.AutomationId="TrayActionsHeadingText"
                  AutomationProperties.HeadingLevel="1" />
-      <Border Grid.Row="1"
-              Padding="10"
-              Background="#263B4D"
-              CornerRadius="8">
-        <StackPanel Spacing="8">
-          <TextBlock Text="{Binding BackgroundStatus}"
-                     TextWrapping="Wrap"
-                     AutomationProperties.Name="{Binding BackgroundStatus}"
-                     AutomationProperties.AutomationId="TrayActionsBackgroundStatusText"
-                     AutomationProperties.LiveSetting="Polite" />
-          <Button x:Name="OpenBackgroundStatusTrayActionButton"
-                  Click="OnOpenBackgroundStatusClick"
-                  Content="{Binding OpenBackgroundStatusLabel}"
-                  IsEnabled="{Binding CanOpenBackgroundStatus}"
-                  AutomationProperties.Name="{i18n:Loc TrayActions.OpenBackgroundStatusName}"
-                  AutomationProperties.AutomationId="OpenBackgroundStatusTrayActionButton" />
-        </StackPanel>
-      </Border>
-      <ScrollViewer Grid.Row="2"
+      <ScrollViewer Grid.Row="1" Focusable="False" IsTabStop="False"
                     VerticalScrollBarVisibility="Auto"
                     HorizontalScrollBarVisibility="Disabled"
                     AutomationProperties.Name="{i18n:Loc TrayActions.ScrollViewerName}"
                     AutomationProperties.AutomationId="TrayActionsScrollViewer">
         <StackPanel Spacing="10">
+          <Border
+                  Padding="10"
+                  Background="{DynamicResource PanelTint}"
+                  CornerRadius="8">
+            <StackPanel Spacing="8">
+              <TextBlock Text="{Binding BackgroundStatus}"
+                         TextWrapping="Wrap"
+                         AutomationProperties.Name="{Binding BackgroundStatus}"
+                         AutomationProperties.AutomationId="TrayActionsBackgroundStatusText"
+                         AutomationProperties.LiveSetting="Polite" />
+              <Button x:Name="OpenBackgroundStatusTrayActionButton"
+                      Click="OnOpenBackgroundStatusClick"
+                      Content="{Binding OpenBackgroundStatusLabel}"
+                      IsEnabled="{Binding CanOpenBackgroundStatus}"
+                      AutomationProperties.Name="{i18n:Loc TrayActions.OpenBackgroundStatusName}"
+                      AutomationProperties.AutomationId="OpenBackgroundStatusTrayActionButton" />
+            </StackPanel>
+          </Border>
           <TextBlock FontWeight="SemiBold" Text="{i18n:Loc TrayActions.Section.ApplicationAndOverviews}" />
           <Button x:Name="ShowMainWindowTrayActionButton"
                   Click="OnShowMainWindowClick"
@@ -224,7 +224,7 @@
                   AutomationProperties.AutomationId="ExitTrayActionButton" />
         </StackPanel>
       </ScrollViewer>
-      <Button Grid.Row="3"
+      <Button Grid.Row="2"
               x:Name="CloseTrayActionsButton"
               HorizontalAlignment="Right"
               MinWidth="120"

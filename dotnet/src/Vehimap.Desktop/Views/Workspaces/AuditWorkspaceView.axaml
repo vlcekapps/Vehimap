@@ -81,7 +81,7 @@
     </Grid>
     <TextBlock Grid.Row="3"
                Margin="0,8,0,0"
-               Opacity="0.75"
+               Opacity="{DynamicResource SecondaryTextOpacity}"
                Text="{i18n:Loc AuditWorkspace.KeyboardHelp}"
                TextWrapping="Wrap"
                AutomationProperties.Name="{i18n:Loc AuditWorkspace.KeyboardHelpName}"
@@ -98,13 +98,13 @@
       </ListBox.KeyBindings>
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="itemvm:AuditItemViewModel">
-          <Border Padding="12" Margin="0,0,0,8" Background="#10203040" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc AuditWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding Severity}">
+          <Border Padding="12" Margin="0,0,0,8" Background="{DynamicResource PanelTint}" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc AuditWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding Severity}">
             <StackPanel Spacing="4">
               <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
               <TextBlock Text="{Binding VehicleName}" />
-              <TextBlock Opacity="0.8" Text="{Binding Severity}" />
-              <TextBlock Opacity="0.8" Text="{Binding Category}" />
-              <TextBlock Opacity="0.8" Text="{Binding Message}" TextWrapping="Wrap" />
+              <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Severity}" />
+              <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Category}" />
+              <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Message}" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
         </DataTemplate>

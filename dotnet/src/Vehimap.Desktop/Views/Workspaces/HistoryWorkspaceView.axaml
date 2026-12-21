@@ -54,7 +54,7 @@
       </Grid>
       <TextBlock Grid.Row="3"
                  Margin="0,8,12,0"
-                 Opacity="0.72"
+                 Opacity="{DynamicResource SecondaryTextOpacity}"
                  Text="{Binding HistorySearchSummary}"
                  TextWrapping="Wrap"
                  AutomationProperties.Name="{Binding HistorySearchSummary}"
@@ -70,7 +70,7 @@
           <DataTemplate x:DataType="itemvm:VehicleHistoryItemViewModel">
             <Border Padding="12"
                     Margin="0,0,0,8"
-                    Background="#10203040"
+                    Background="{DynamicResource PanelTint}"
                     CornerRadius="6"
                     AutomationProperties.Name="{Binding AccessibleLabel}"
                     AutomationProperties.ItemType="{i18n:Loc HistoryWorkspace.ItemType}">
@@ -90,7 +90,7 @@
             Grid.Column="1"
             Margin="12,16,0,0"
             Padding="16"
-            Background="#10203040"
+            Background="{DynamicResource PanelTint}"
             CornerRadius="8">
       <ScrollViewer VerticalScrollBarVisibility="Auto"
                     HorizontalScrollBarVisibility="Disabled"
@@ -126,7 +126,7 @@
           </StackPanel>
           <TextBlock Grid.Row="2"
                      Margin="0,12,0,0"
-                     Opacity="0.82"
+                     Opacity="{DynamicResource SecondaryTextOpacity}"
                      Text="{Binding HistoryEditorStatus}"
                      TextWrapping="Wrap"
                      AutomationProperties.Name="{Binding HistoryEditorStatus}"

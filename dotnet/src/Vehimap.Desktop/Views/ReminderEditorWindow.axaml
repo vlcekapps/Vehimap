@@ -24,7 +24,7 @@
                AutomationProperties.HeadingLevel="1" />
     <TextBlock Grid.Row="1"
                Margin="0,12,0,0"
-               Opacity="0.82"
+               Opacity="{DynamicResource SecondaryTextOpacity}"
                Text="{Binding ReminderEditorStatus}"
                TextWrapping="Wrap"
                AutomationProperties.Name="{Binding ReminderEditorStatus}"

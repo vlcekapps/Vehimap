@@ -32,7 +32,7 @@
     <Border Grid.Row="2"
             Margin="0,18,0,0"
             Padding="12"
-            Background="#143A4A5A"
+            Background="{DynamicResource PanelTint}"
             CornerRadius="8">
       <ScrollViewer VerticalScrollBarVisibility="Auto"
                     HorizontalScrollBarVisibility="Disabled"
@@ -47,7 +47,7 @@
     <Border Grid.Row="3"
             Margin="0,18,0,0"
             Padding="12"
-            Background="#143A4A5A"
+            Background="{DynamicResource PanelTint}"
             CornerRadius="8">
       <TextBlock Text="{Binding StatusMessage}"
                  TextWrapping="Wrap"

@@ -3,7 +3,7 @@ param(
     [uri]$ServerUrl = 'http://127.0.0.1:4725/',
     [ValidateSet('Windows', 'NovaWindows')]
     [string]$AutomationName = 'Windows',
-    [ValidateSet('Startup', 'Recovery', 'Core', 'Editors', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'All')]
+    [ValidateSet('Startup', 'Shell', 'Recovery', 'Core', 'Editors', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'All')]
     [string]$Profile = 'Core',
     [string]$AppPath,
     [string]$Configuration = 'Release',
@@ -24,6 +24,14 @@ $status = Invoke-RestMethod -Uri ([uri]::new($ServerUrl, 'status')) -TimeoutSec 
 if ($status.value.ready -ne $true) { throw 'The Appium server is not ready.' }
 
 $startup = 'Main_shell_exposes_visible_startup_controls_when_appium_is_available'
+$menu = 'Main_menu_can_be_invoked_with_f10_without_entering_regular_tab_order_when_appium_is_available'
+$shell = @(
+    $startup,
+    $menu,
+    'Main_menu_roots_are_skipped_by_regular_tab_navigation_when_appium_is_available',
+    'Primary_workspace_headers_are_exposed_when_appium_is_available',
+    'App_menu_opens_accessible_tray_actions_dialog_when_appium_is_available'
+)
 $recovery = @(
     $startup,
     'Emergency_restore_exposes_the_failed_root_and_blocks_normal_import_when_appium_is_available',
@@ -31,7 +39,7 @@ $recovery = @(
 )
 $core = @(
     $startup,
-    'Main_menu_can_be_invoked_with_f10_without_entering_regular_tab_order_when_appium_is_available',
+    $menu,
     'Vehicle_detail_save_returns_focus_to_primary_action_when_appium_is_available',
     'Vehicle_detail_cancel_returns_focus_to_primary_action_when_appium_is_available',
     'Vehicle_detail_editor_keeps_standard_textbox_cursor_navigation_when_appium_is_available',
@@ -39,6 +47,7 @@ $core = @(
 )
 $filter = switch ($Profile) {
     'Startup' { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$startup" }
+    'Shell' { ($shell | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$_" }) -join '|' }
     'Recovery' { ($recovery | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$_" }) -join '|' }
     'VehicleWrite' { 'FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Vehicle_editor_conflict|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Vehicle_detail_save_returns_focus' }
     'Core' { ($core | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$_" }) -join '|' }
@@ -87,7 +96,7 @@ try {
 
     [xml]$results = Get-Content -LiteralPath (Join-Path $runRoot 'windows-ui.trx') -Raw
     $counters = $results.TestRun.ResultSummary.Counters
-    $expected = switch ($Profile) { 'Startup' { 1 } 'Recovery' { $recovery.Count } 'Core' { $core.Count } 'Editors' { 12 } 'VehicleWrite' { 2 } 'Repairs' { 3 } 'PendingRepairs' { 2 } 'All' { [int]$counters.total } }
+    $expected = switch ($Profile) { 'Startup' { 1 } 'Shell' { $shell.Count } 'Recovery' { $recovery.Count } 'Core' { $core.Count } 'Editors' { 12 } 'VehicleWrite' { 2 } 'Repairs' { 3 } 'PendingRepairs' { 2 } 'All' { [int]$counters.total } }
     if ($expected -lt 1 -or [int]$counters.total -ne $expected -or [int]$counters.passed -ne $expected -or [int]$counters.executed -ne $expected) {
         throw 'The live UI gate did not execute and pass every expected scenario.'
     }
