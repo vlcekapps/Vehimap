@@ -16,6 +16,8 @@ Single-vehicle imports save under the same lease but use a separate attachment j
 
 ## Emergency Restore Of An Unreadable Database
 
+Managed mode alone does not imply a file: starter documents can have no attachment path. An empty path needs no file. A non-empty managed path must still resolve to an included file before any replacement is allowed.
+
 The desktop shell offers **File -> Emergency restore from backup** only after a failed initial load and a separate probe of the same data root. A bad database header, corrupt SQLite content or an unsupported schema can qualify. Missing files, a busy lease, pending storage operations or an inconclusive probe do not themselves authorize replacement. Ordinary editing and import stay disabled. This is not a repair tool: choose a known-good, complete backup, check the source and destination and confirm replacement. Cancel has initial focus.
 
 1. Import the backup in isolation. Never replay a journal supplied in a backup. Stage and verify the replacement as above, including every referenced managed attachment. External attachment paths are not file contents. Consolidate the staged database so it does not depend on a separate WAL.

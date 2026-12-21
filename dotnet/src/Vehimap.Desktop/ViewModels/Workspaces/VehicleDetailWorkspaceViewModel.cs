@@ -145,7 +145,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
         {
             if (SetProperty(ref vehicleEditorCategory, value))
             {
-                NotifyKnownValueOptionChanged(nameof(SelectedVehicleCategoryOption), nameof(VehicleCategoryOptions));
+                OnPropertyChanged(nameof(SelectedVehicleCategoryOption));
             }
         }
     }
@@ -153,7 +153,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
     public LocalizedOptionViewModel SelectedVehicleCategoryOption
     {
         get => KnownValueOptions.SelectVehicleCategory(VehicleEditorCategory);
-        set => VehicleEditorCategory = value?.Value ?? string.Empty;
+        set { if (value is not null) VehicleEditorCategory = value.Value; }
     }
 
     public string VehicleEditorNote
@@ -217,7 +217,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
         {
             if (SetProperty(ref vehicleEditorState, value))
             {
-                NotifyKnownValueOptionChanged(nameof(SelectedVehicleStateOption), nameof(VehicleStateOptions));
+                OnPropertyChanged(nameof(SelectedVehicleStateOption));
             }
         }
     }
@@ -225,7 +225,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
     public LocalizedOptionViewModel SelectedVehicleStateOption
     {
         get => KnownValueOptions.SelectVehicleState(VehicleEditorState);
-        set => VehicleEditorState = value?.Value ?? string.Empty;
+        set { if (value is not null) VehicleEditorState = value.Value; }
     }
 
     public string VehicleEditorTags
@@ -241,7 +241,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
         {
             if (SetProperty(ref vehicleEditorPowertrain, value))
             {
-                NotifyKnownValueOptionChanged(nameof(SelectedVehiclePowertrainOption), nameof(VehiclePowertrainOptions));
+                OnPropertyChanged(nameof(SelectedVehiclePowertrainOption));
             }
         }
     }
@@ -249,7 +249,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
     public LocalizedOptionViewModel SelectedVehiclePowertrainOption
     {
         get => KnownValueOptions.SelectVehiclePowertrain(VehicleEditorPowertrain);
-        set => VehicleEditorPowertrain = value?.Value ?? string.Empty;
+        set { if (value is not null) VehicleEditorPowertrain = value.Value; }
     }
 
     public string VehicleEditorClimateProfile
@@ -259,7 +259,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
         {
             if (SetProperty(ref vehicleEditorClimateProfile, value))
             {
-                NotifyKnownValueOptionChanged(nameof(SelectedVehicleClimateProfileOption), nameof(VehicleClimateProfileOptions));
+                OnPropertyChanged(nameof(SelectedVehicleClimateProfileOption));
             }
         }
     }
@@ -267,7 +267,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
     public LocalizedOptionViewModel SelectedVehicleClimateProfileOption
     {
         get => KnownValueOptions.SelectVehicleClimateProfile(VehicleEditorClimateProfile);
-        set => VehicleEditorClimateProfile = value?.Value ?? string.Empty;
+        set { if (value is not null) VehicleEditorClimateProfile = value.Value; }
     }
 
     public string VehicleEditorTimingDrive
@@ -277,7 +277,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
         {
             if (SetProperty(ref vehicleEditorTimingDrive, value))
             {
-                NotifyKnownValueOptionChanged(nameof(SelectedVehicleTimingDriveOption), nameof(VehicleTimingDriveOptions));
+                OnPropertyChanged(nameof(SelectedVehicleTimingDriveOption));
             }
         }
     }
@@ -285,7 +285,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
     public LocalizedOptionViewModel SelectedVehicleTimingDriveOption
     {
         get => KnownValueOptions.SelectVehicleTimingDrive(VehicleEditorTimingDrive);
-        set => VehicleEditorTimingDrive = value?.Value ?? string.Empty;
+        set { if (value is not null) VehicleEditorTimingDrive = value.Value; }
     }
 
     public string VehicleEditorTransmission
@@ -295,7 +295,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
         {
             if (SetProperty(ref vehicleEditorTransmission, value))
             {
-                NotifyKnownValueOptionChanged(nameof(SelectedVehicleTransmissionOption), nameof(VehicleTransmissionOptions));
+                OnPropertyChanged(nameof(SelectedVehicleTransmissionOption));
             }
         }
     }
@@ -303,7 +303,7 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
     public LocalizedOptionViewModel SelectedVehicleTransmissionOption
     {
         get => KnownValueOptions.SelectVehicleTransmission(VehicleEditorTransmission);
-        set => VehicleEditorTransmission = value?.Value ?? string.Empty;
+        set { if (value is not null) VehicleEditorTransmission = value.Value; }
     }
 
     public ICommand CreateVehicleCommand => Root.CreateVehicleCommand;
@@ -397,9 +397,4 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
         return true;
     }
 
-    private void NotifyKnownValueOptionChanged(string selectedOptionPropertyName, string optionsPropertyName)
-    {
-        OnPropertyChanged(selectedOptionPropertyName);
-        OnPropertyChanged(optionsPropertyName);
-    }
 }

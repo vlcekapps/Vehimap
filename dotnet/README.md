@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Spolehlivost editorů před betou
+
+Sedm dialogových editorů má regresní test s pozastaveným zápisem. Při chybě nebo přerušení zápisu připomínky test kontroluje také opakování, návrat fokusu a úspěšný druhý pokus. Testy používají Avalonia Headless bez Appia, nikoli uživatelskou databázi. Viz [postup spuštění](docs/DEVELOPMENT.md#headless-editor-tests) a [předbeta audit](docs/PRE-BETA-AUDIT.md).
+
+Při výměně spravované přílohy musí vzniknout samostatná kopie. Původní soubor lze uklidit až po potvrzení databázového zápisu a ověření ostatních odkazů. Neodstraňovat rekurzivně složku vozidla. Testy těchto pravidel spouští i `Test-DotnetStorageNightlyGate.ps1`.
+
 ## Nouzová obnova před betou
 
 Po neúspěšném startu nad nečitelnou nebo nekompatibilní databází se může v nabídce Soubor objevit **Nouzová obnova ze zálohy**. Nezpřístupní běžné editory nad prázdnými daty. Potvrzení ukazuje zdroj a cílovou složku, výchozí fokus je na Zrušit. Aplikace ověří úplnost spravovaných příloh a obsah nové databáze, znovu zkontroluje původní soubory a přesune je do `data/import-backups/<id>/`. Nejde o opravu poškozených řádků ani automatické přepsání databáze. [Postup a omezení](docs/RESTORE-RECOVERY.md).

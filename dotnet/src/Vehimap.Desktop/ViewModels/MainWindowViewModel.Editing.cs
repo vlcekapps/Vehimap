@@ -82,6 +82,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanSaveReminder))]
     private async Task SaveReminderAsync()
     {
+        if (IsWritingData || !CanSaveReminder) return;
         if (SelectedVehicle is null || _dataRoot is null)
         {
             return;
@@ -149,6 +150,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanCancelReminderEdit))]
     private void CancelReminderEdit()
     {
+        if (IsWritingData) return;
         CancelReminderEditCore(clearStatus: true);
     }
 
@@ -283,6 +285,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanSaveRecord))]
     private async Task SaveRecordAsync()
     {
+        if (IsWritingData || !CanSaveRecord) return;
         if (SelectedVehicle is null || _dataRoot is null)
         {
             return;
@@ -353,6 +356,7 @@ public sealed partial class MainWindowViewModel
         var rollbackDataSet = CloneDataSet(_dataSet);
 
         string filePath;
+        _isPreparingAttachment = true;
         try
         {
             filePath = await BuildRecordFilePathAsync(existingRecord, attachmentMode);
@@ -363,11 +367,21 @@ public sealed partial class MainWindowViewModel
             RequestFocus(DesktopFocusTarget.RecordEditorPathInput);
             return;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            RecordEditorStatus = LO("Persistence.SaveCancelled");
+            RequestFocus(DesktopFocusTarget.RecordEditorPathInput);
+            return;
+        }
+        catch (Exception ex)
         {
             RecordEditorStatus = LFO("RecordEditor.Validation.AttachmentPreparationFailed", UserFacingError(ex));
             RequestFocus(DesktopFocusTarget.RecordEditorPathInput);
             return;
+        }
+        finally
+        {
+            _isPreparingAttachment = false;
         }
 
         var previousManagedPath = existingRecord?.AttachmentMode == VehicleRecordAttachmentMode.Managed ? existingRecord.FilePath : null;
@@ -400,11 +414,11 @@ public sealed partial class MainWindowViewModel
                 failureFocus: DesktopFocusTarget.RecordEditorTitle,
                 failurePrefix: LO("RecordEditor.Persistence.SaveFailed")))
         {
-            DeleteManagedAttachmentIfUnused(createdManagedPath);
+            TryDeleteUnusedAttachment(createdManagedPath);
             return;
         }
 
-        DeleteManagedAttachmentIfUnused(previousManagedPath);
+        TryDeleteUnusedAttachment(previousManagedPath);
         CancelRecordEditCore(clearStatus: false);
         RecordEditorStatus = existingRecord is null
             ? LO("RecordEditor.Status.Created")
@@ -416,6 +430,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanCancelRecordEdit))]
     private void CancelRecordEdit()
     {
+        if (IsWritingData) return;
         CancelRecordEditCore(clearStatus: true);
     }
 
@@ -444,7 +459,7 @@ public sealed partial class MainWindowViewModel
         }
 
         RecordEditorStatus = LO("RecordEditor.Status.Deleted");
-        DeleteManagedAttachmentIfUnused(deletedManagedPath);
+        TryDeleteUnusedAttachment(deletedManagedPath);
         RequestFocus(DesktopFocusTarget.RecordList);
     }
 
@@ -576,19 +591,23 @@ public sealed partial class MainWindowViewModel
             return false;
         }
 
+        _isPersistingEdit = true;
         try
         {
             await _session.PersistAsync().ConfigureAwait(true);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
             if (rollbackDataSet is not null)
             {
                 _session.RestoreDataSet(rollbackDataSet);
             }
 
-            var message = $"{failurePrefix ?? LO("Persistence.GenericSaveFailed")}: {UserFacingError(ex)}";
+            var message = ex is OperationCanceledException
+                ? LO("Persistence.SaveCancelled")
+                : $"{failurePrefix ?? LO("Persistence.GenericSaveFailed")}: {UserFacingError(ex)}";
             setFailureStatus?.Invoke(message);
+            _lastEditWriteStatus = message;
             ShellStatus = message;
             if (failureFocus is { } focusTarget)
             {
@@ -597,19 +616,24 @@ public sealed partial class MainWindowViewModel
 
             return false;
         }
-
-        Load();
-
-        SelectedVehicle = FindById(Vehicles, item => item.Id, vehicleId);
-        if (SelectedVehicle is null)
+        finally
         {
-            if (!requireVehicleSelection)
-            {
-                RequestBackgroundRefresh();
-                return true;
-            }
+            _isPersistingEdit = false;
+        }
 
-            return false;
+        // The transaction has committed. Refresh from that snapshot instead of
+        // reopening storage and treating a failed read as a failed write.
+        _session.RestoreDataSet(_dataSet);
+        RefreshShellFromSessionState(vehicleId, tabIndex);
+        if (_lastEditWriteStatus is not null && ShellStatus == _lastEditWriteStatus)
+            ShellStatus = LO("Persistence.Saved");
+        _lastEditWriteStatus = null;
+        if (requireVehicleSelection && RevealCommittedVehicle(vehicleId))
+            ShellStatus = LO("VehicleList.Status.SavedOutsideFilters");
+        if (!requireVehicleSelection || SelectedVehicle?.Id != vehicleId)
+        {
+            RequestBackgroundRefresh();
+            return true;
         }
 
         SelectedVehicleTabIndex = tabIndex;
@@ -725,7 +749,7 @@ public sealed partial class MainWindowViewModel
             return existingManagedPath;
         }
 
-        var relativePath = BuildManagedAttachmentRelativePath(SelectedVehicle!.Id, sourcePath, existingManagedPath);
+        var relativePath = BuildManagedAttachmentRelativePath(SelectedVehicle!.Id, sourcePath);
         var targetPath = ResolveManagedAttachmentAbsolutePath(relativePath);
         var directory = Path.GetDirectoryName(targetPath);
         if (!string.IsNullOrWhiteSpace(directory))
@@ -734,8 +758,21 @@ public sealed partial class MainWindowViewModel
         }
 
         await using var sourceStream = File.OpenRead(sourcePath);
-        await using var targetStream = File.Create(targetPath);
-        await sourceStream.CopyToAsync(targetStream);
+        // Never truncate the currently referenced file, even if the new file has the same name.
+        var newCopy = new FileStream(targetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        try
+        {
+            await using (newCopy)
+            {
+                await sourceStream.CopyToAsync(newCopy);
+                newCopy.Flush(flushToDisk: true);
+            }
+        }
+        catch
+        {
+            TryDeleteUnusedAttachment(relativePath);
+            throw;
+        }
         return relativePath;
     }
 
@@ -869,9 +906,8 @@ public sealed partial class MainWindowViewModel
             : ResolvePotentialPath(record.FilePath);
     }
 
-    private string BuildManagedAttachmentRelativePath(string vehicleId, string sourcePath, string? currentRelativePath)
+    private string BuildManagedAttachmentRelativePath(string vehicleId, string sourcePath)
     {
-        var normalizedCurrent = NormalizeManagedRelativePath(currentRelativePath);
         var fileName = SanitizeFileName(Path.GetFileNameWithoutExtension(sourcePath));
         if (string.IsNullOrWhiteSpace(fileName))
         {
@@ -883,7 +919,7 @@ public sealed partial class MainWindowViewModel
         var relativePath = $"{relativeDirectory}/{fileName}{extension}";
         var suffix = 2;
 
-        while (IsManagedAttachmentPathUsed(relativePath, normalizedCurrent))
+        while (IsManagedAttachmentPathUsed(relativePath))
         {
             relativePath = $"{relativeDirectory}/{fileName}-{suffix}{extension}";
             suffix += 1;
@@ -892,7 +928,7 @@ public sealed partial class MainWindowViewModel
         return relativePath;
     }
 
-    private bool IsManagedAttachmentPathUsed(string relativePath, string? ignoreRelativePath)
+    private bool IsManagedAttachmentPathUsed(string relativePath)
     {
         var normalizedCandidate = NormalizeManagedRelativePath(relativePath);
         if (string.IsNullOrWhiteSpace(normalizedCandidate))
@@ -903,28 +939,29 @@ public sealed partial class MainWindowViewModel
         foreach (var record in _dataSet.Records.Where(item => item.AttachmentMode == VehicleRecordAttachmentMode.Managed))
         {
             var normalized = NormalizeManagedRelativePath(record.FilePath);
-            if (!string.IsNullOrWhiteSpace(ignoreRelativePath)
-                && string.Equals(normalized, ignoreRelativePath, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
             if (string.Equals(normalized, normalizedCandidate, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(ignoreRelativePath)
-            && string.Equals(normalizedCandidate, ignoreRelativePath, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        return File.Exists(ResolveManagedAttachmentAbsolutePath(normalizedCandidate));
+        return Path.Exists(ResolveManagedAttachmentAbsolutePath(normalizedCandidate));
     }
 
-    private void DeleteManagedAttachmentIfUnused(string? relativePath)
+    private void TryDeleteUnusedAttachment(string? relativePath)
+    {
+        try
+        {
+            DeleteUnusedAttachment(relativePath, _dataSet.Records);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidDataException)
+        {
+            // Cleanup is not part of the database transaction; never invite a second save.
+            ShellStatus = $"{ShellStatus} {LO("RecordEditor.Persistence.CleanupPending")}".Trim();
+        }
+    }
+
+    private void DeleteUnusedAttachment(string? relativePath, IEnumerable<VehicleRecord> externalReferences)
     {
         if (_dataRoot is null)
         {
@@ -945,7 +982,8 @@ public sealed partial class MainWindowViewModel
         }
 
         var absolutePath = ResolveManagedAttachmentAbsolutePath(normalized);
-        if (File.Exists(absolutePath))
+        if (File.Exists(absolutePath) && !externalReferences.Any(item => item.AttachmentMode == VehicleRecordAttachmentMode.External
+            && PathsEqual(ResolvePotentialPath(item.FilePath), absolutePath)))
         {
             File.Delete(absolutePath);
         }

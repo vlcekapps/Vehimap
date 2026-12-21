@@ -278,6 +278,8 @@ public sealed partial class MainWindowViewModel
             _isImportingVehiclePackage = false;
             RefreshShellFromSessionState(result.ImportedVehicleId, DetailTabIndex, applyLaunchTabPreference: false);
             ShellStatus = LFO("AppShell.VehiclePackage.ImportSuccess", result.ImportedVehicleName);
+            if (RevealCommittedVehicle(result.ImportedVehicleId))
+                ShellStatus += " " + LO("VehicleList.Status.SavedOutsideFilters");
             if (result.RestoredAttachmentCount > 0)
             {
                 ShellStatus += " " + FormatPlural(
@@ -320,7 +322,7 @@ public sealed partial class MainWindowViewModel
 
     internal async Task SaveSupportedSettingsAsync(DesktopSupportedSettingsSnapshot snapshot)
     {
-        if (BlockActionDuringDataImport()) return;
+        if (BlockActionDuringWrite()) return;
         if (!_session.IsLoaded)
         {
             return;
@@ -338,7 +340,7 @@ public sealed partial class MainWindowViewModel
 
     internal async Task SetDashboardShowOnLaunchAsync(bool showDashboardOnLaunch)
     {
-        if (BlockActionDuringDataImport()) return;
+        if (BlockActionDuringWrite()) return;
         if (!_session.IsLoaded)
         {
             DashboardWorkspace.SyncShowDashboardOnLaunch(showDashboardOnLaunch);
@@ -387,8 +389,8 @@ public sealed partial class MainWindowViewModel
 
     internal async Task<AutomaticBackupResult> RunAutomaticBackupCheckAsync(CancellationToken cancellationToken = default)
     {
-        if (IsImportingData)
-            return new AutomaticBackupResult(false, false, string.Empty, ImportStatus);
+        if (IsWritingData)
+            return new AutomaticBackupResult(false, false, string.Empty, WriteStatus);
         if (!_session.IsLoaded)
         {
             return new AutomaticBackupResult(false, true, string.Empty, LO("AppShell.AutomaticBackup.NotLoaded"));
@@ -405,7 +407,7 @@ public sealed partial class MainWindowViewModel
 
     internal Task<bool> ShouldShowAndRememberDueNotificationAsync(string notificationKey, CancellationToken cancellationToken = default)
     {
-        return _session.IsLoaded && !IsImportingData
+        return _session.IsLoaded && !IsWritingData
             ? _session.ShouldShowAndRememberDueNotificationAsync(notificationKey, DateOnly.FromDateTime(DateTime.Today), cancellationToken)
             : Task.FromResult(false);
     }

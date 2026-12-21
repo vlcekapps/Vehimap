@@ -92,6 +92,15 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanClearVehicleFilters))]
     private void ClearVehicleFilters()
     {
+        ResetVisibleVehicleFilters();
+        RefreshVehicleList();
+        PersistVehicleListFilterPreferencesAsync();
+        ShellStatus = LO("VehicleList.Status.FiltersCleared");
+        RequestFocus(DesktopFocusTarget.VehicleSearch);
+    }
+
+    private void ResetVisibleVehicleFilters()
+    {
         _suppressVehicleListFilterRefresh = true;
         try
         {
@@ -105,11 +114,19 @@ public sealed partial class MainWindowViewModel
             _suppressVehicleListFilterRefresh = false;
         }
 
-        RefreshVehicleList();
         NotifyVehicleListFilterStateChanged();
-        PersistVehicleListFilterPreferencesAsync();
-        ShellStatus = LO("VehicleList.Status.FiltersCleared");
-        RequestFocus(DesktopFocusTarget.VehicleSearch);
+    }
+
+    private bool RevealCommittedVehicle(string vehicleId)
+    {
+        if (SelectVehicleById(vehicleId) || !_dataSet.Vehicles.Any(v => v.Id == vehicleId))
+            return false;
+
+        // A successful save must not turn into a retry or select another vehicle
+        // because the saved vehicle no longer matches the current filters.
+        ResetVisibleVehicleFilters();
+        RefreshVehicleList(vehicleId);
+        return true;
     }
 
     private void ApplyVehicleListFilterPreferences()

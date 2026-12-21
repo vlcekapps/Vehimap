@@ -1467,19 +1467,22 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         public VehimapDataSet CurrentDataSet { get; private set; }
 
         public Exception? SaveException { get; set; }
+        public TaskCompletionSource? WriteBarrier { get; set; }
+        public int SaveCalls { get; private set; }
 
         public Task<VehimapDataSet> LoadAsync(VehimapDataRoot dataRoot, CancellationToken cancellationToken = default)
             => Task.FromResult(_cloneOnLoad ? CloneDataSet(CurrentDataSet) : CurrentDataSet);
 
-        public Task SaveAsync(VehimapDataRoot dataRoot, VehimapDataSet dataSet, CancellationToken cancellationToken = default)
+        public async Task SaveAsync(VehimapDataRoot dataRoot, VehimapDataSet dataSet, CancellationToken cancellationToken = default)
         {
+            SaveCalls++;
+            if (WriteBarrier is not null) await WriteBarrier.Task.WaitAsync(cancellationToken);
             if (SaveException is not null)
             {
                 throw SaveException;
             }
 
             CurrentDataSet = _cloneOnLoad ? CloneDataSet(dataSet) : dataSet;
-            return Task.CompletedTask;
         }
 
         private static VehimapDataSet CloneDataSet(VehimapDataSet source)

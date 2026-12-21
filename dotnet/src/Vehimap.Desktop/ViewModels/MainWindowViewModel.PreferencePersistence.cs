@@ -10,7 +10,7 @@ public sealed partial class MainWindowViewModel
 
     private void PersistPreferenceSettingsAsync(Action<VehimapSettings> updateSettings, string failurePrefix)
     {
-        if (!_session.IsLoaded || _suppressPreferencePersistence)
+        if (!_session.IsLoaded || _suppressPreferencePersistence || IsWritingData)
         {
             return;
         }
@@ -30,7 +30,7 @@ public sealed partial class MainWindowViewModel
         await _preferencePersistGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (!_session.IsLoaded)
+            if (!_session.IsLoaded || IsWritingData)
             {
                 return;
             }

@@ -73,7 +73,7 @@ public sealed partial class ReminderWorkspaceViewModel : WorkspaceViewModelBase
     public LocalizedOptionViewModel SelectedReminderRepeatModeOption
     {
         get => KnownValueOptions.SelectReminderRepeatMode(ReminderEditorRepeatMode);
-        set => ReminderEditorRepeatMode = value?.Value ?? string.Empty;
+        set { if (value is not null) ReminderEditorRepeatMode = value.Value; }
     }
 
     [ObservableProperty]
@@ -158,7 +158,6 @@ public sealed partial class ReminderWorkspaceViewModel : WorkspaceViewModelBase
     partial void OnReminderEditorRepeatModeChanged(string value)
     {
         OnPropertyChanged(nameof(SelectedReminderRepeatModeOption));
-        OnPropertyChanged(nameof(ReminderRepeatModeOptions));
     }
 
     partial void OnReminderSortDescendingChanged(bool value)

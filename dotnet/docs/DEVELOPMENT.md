@@ -46,6 +46,10 @@ dotnet test Vehimap.sln --configuration Release
 
 The application is self-contained only after `dotnet publish`. Developers still need the .NET 10 SDK to build and test source code.
 
+## Headless Editor Tests
+
+Run `dotnet test dotnet/tests/Vehimap.Tests.Unit -c Release --filter "FullyQualifiedName~MainWindowViewModelEditingTests"` from the repository root. Avalonia.Headless (test-only, pinned to the desktop version) loads the actual editor dialogs and dispatches key events against a controlled store. The tests need neither Appium nor a desktop session. They do not exercise native UI Automation or speech.
+
 ## Windows Development
 
 ### Required

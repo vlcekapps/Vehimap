@@ -254,6 +254,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanSaveHistory))]
     private async Task SaveHistoryAsync()
     {
+        if (IsWritingData || !CanSaveHistory) return;
         if (SelectedVehicle is null)
         {
             return;
@@ -313,6 +314,7 @@ public sealed partial class MainWindowViewModel
             (HistoryEditorNote ?? string.Empty).Trim());
 
         var wasUnplannedRepair = HistoryWorkspace.IsRecordingUnplannedRepair;
+        var wasNew = _editingHistoryId is null;
         var rollbackDataSet = CloneDataSet(_dataSet);
         UpsertHistoryEntry(updatedEntry);
         if (!await PersistDataAndRestoreSelectionAsync(
@@ -327,7 +329,6 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var wasNew = _editingHistoryId is null;
         CancelHistoryEditCore(clearStatus: false);
         HistoryEditorStatus = wasUnplannedRepair
             ? LO("UnplannedRepair.Created")
@@ -339,6 +340,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanCancelHistoryEdit))]
     private void CancelHistoryEdit()
     {
+        if (IsWritingData) return;
         CancelHistoryEditCore(clearStatus: true);
     }
 
@@ -425,6 +427,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanSaveFuel))]
     private async Task SaveFuelAsync()
     {
+        if (IsWritingData || !CanSaveFuel) return;
         if (SelectedVehicle is null)
         {
             return;
@@ -494,6 +497,7 @@ public sealed partial class MainWindowViewModel
             (FuelEditorStation ?? string.Empty).Trim());
 
         var rollbackDataSet = CloneDataSet(_dataSet);
+        var wasNew = _editingFuelId is null;
         UpsertFuelEntry(updatedEntry);
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
@@ -507,7 +511,6 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var wasNew = _editingFuelId is null;
         CancelFuelEditCore(clearStatus: false);
         FuelEditorStatus = wasNew
             ? LO("FuelEditor.Status.Created")
@@ -519,6 +522,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanCancelFuelEdit))]
     private void CancelFuelEdit()
     {
+        if (IsWritingData) return;
         CancelFuelEditCore(clearStatus: true);
     }
 
@@ -594,6 +598,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanSaveMaintenance))]
     private async Task SaveMaintenanceAsync()
     {
+        if (IsWritingData || !CanSaveMaintenance) return;
         if (SelectedVehicle is null)
         {
             return;
@@ -678,6 +683,7 @@ public sealed partial class MainWindowViewModel
             (MaintenanceEditorNote ?? string.Empty).Trim());
 
         var rollbackDataSet = CloneDataSet(_dataSet);
+        var wasNew = _editingMaintenanceId is null;
         UpsertMaintenancePlan(updatedPlan);
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
@@ -691,7 +697,6 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var wasNew = _editingMaintenanceId is null;
         CancelMaintenanceEditCore(clearStatus: false);
         MaintenanceEditorStatus = wasNew
             ? LO("MaintenanceEditor.Status.Created")
@@ -703,6 +708,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanCancelMaintenanceEdit))]
     private void CancelMaintenanceEdit()
     {
+        if (IsWritingData) return;
         CancelMaintenanceEditCore(clearStatus: true);
     }
 

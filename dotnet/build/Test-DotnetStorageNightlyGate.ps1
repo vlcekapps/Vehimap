@@ -21,6 +21,7 @@ Write-Host "Includes restore journal recovery after process termination and inte
 Write-Host "Includes emergency restore confirmation, raw database preservation and simulated disk-full failures."
 Write-Host "Includes archive limits and package copy/commit rollback with shell lifecycle guards."
 Write-Host "Includes killed vehicle imports, repeatable quarantine and staged repair history verification."
+Write-Host "Includes attachment replacement, shared references and vehicle selection after commit."
 
 Push-Location $dotnetRoot
 try {
@@ -29,7 +30,19 @@ try {
         exit $LASTEXITCODE
     }
 
-    dotnet test $unitProject --configuration $Configuration --filter "FullyQualifiedName~Vehimap.Tests.Unit.RuntimeStorageWriteGuardTests|FullyQualifiedName~Vehimap.Tests.Unit.DataArchiveSafetyTests|FullyQualifiedName~Package_import_publishes_only_committed_data|FullyQualifiedName~DesktopAppShellControllerTests.Emergency_restore|FullyQualifiedName~DesktopAppShellControllerTests.Recovery_errors" -p:UseSharedCompilation=false
+    $storageTests = @(
+        'Vehimap.Tests.Unit.RuntimeStorageWriteGuardTests'
+        'Vehimap.Tests.Unit.DataArchiveSafetyTests'
+        'Package_import_publishes_only_committed_data'
+        'DesktopAppShellControllerTests.Emergency_restore'
+        'DesktopAppShellControllerTests.Recovery_errors'
+        'Replacing_a_same_name_attachment'
+        'Switching_to_external_path'
+        'Deleting_a_vehicle_only_removes'
+        'Committed_vehicle_hidden_by_filters'
+    )
+    $filter = ($storageTests | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'
+    dotnet test $unitProject --configuration $Configuration --filter $filter -p:UseSharedCompilation=false
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }

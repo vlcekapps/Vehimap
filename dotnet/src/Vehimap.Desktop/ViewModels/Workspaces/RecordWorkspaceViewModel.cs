@@ -67,7 +67,7 @@ public sealed partial class RecordWorkspaceViewModel : WorkspaceViewModelBase
     public LocalizedOptionViewModel SelectedRecordTypeOption
     {
         get => KnownValueOptions.SelectRecordType(RecordEditorRecordType);
-        set => RecordEditorRecordType = value?.Value ?? string.Empty;
+        set { if (value is not null) RecordEditorRecordType = value.Value; }
     }
 
     [ObservableProperty]
@@ -209,7 +209,6 @@ public sealed partial class RecordWorkspaceViewModel : WorkspaceViewModelBase
     partial void OnRecordEditorRecordTypeChanged(string value)
     {
         OnPropertyChanged(nameof(SelectedRecordTypeOption));
-        OnPropertyChanged(nameof(RecordTypeOptions));
     }
 
     partial void OnRecordSortDescendingChanged(bool value)

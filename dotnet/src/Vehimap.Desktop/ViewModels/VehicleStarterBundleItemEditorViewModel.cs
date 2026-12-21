@@ -96,7 +96,7 @@ public sealed partial class VehicleStarterBundleItemEditorViewModel : Observable
     public LocalizedOptionViewModel SelectedRecordTypeOption
     {
         get => KnownValueOptions.SelectRecordType(RecordType);
-        set => RecordType = value?.Value ?? string.Empty;
+        set { if (value is not null) RecordType = value.Value; }
     }
 
     [ObservableProperty]
@@ -125,7 +125,7 @@ public sealed partial class VehicleStarterBundleItemEditorViewModel : Observable
     public LocalizedOptionViewModel SelectedReminderRepeatModeOption
     {
         get => KnownValueOptions.SelectReminderRepeatMode(RepeatMode);
-        set => RepeatMode = value?.Value ?? string.Empty;
+        set { if (value is not null) RepeatMode = value.Value; }
     }
 
     [ObservableProperty]
@@ -138,13 +138,11 @@ public sealed partial class VehicleStarterBundleItemEditorViewModel : Observable
     partial void OnRecordTypeChanged(string value)
     {
         OnPropertyChanged(nameof(SelectedRecordTypeOption));
-        OnPropertyChanged(nameof(RecordTypeOptions));
     }
 
     partial void OnRepeatModeChanged(string value)
     {
         OnPropertyChanged(nameof(SelectedReminderRepeatModeOption));
-        OnPropertyChanged(nameof(ReminderRepeatModeOptions));
     }
 
     public VehicleStarterBundleTemplate ToTemplate()

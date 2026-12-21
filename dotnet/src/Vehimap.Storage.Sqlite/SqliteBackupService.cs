@@ -178,7 +178,8 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
                 var stagedDb = SqliteStoragePaths.GetDatabasePath(stagingRoot);
                 if (File.Exists(stagedDb + "-wal") || File.Exists(stagedDb + "-journal"))
                     throw new InvalidDataException("Staged database is not self-contained.");
-                foreach (var record in verified.Records.Where(r => r.AttachmentMode == VehicleRecordAttachmentMode.Managed))
+                foreach (var record in verified.Records.Where(r => r.AttachmentMode == VehicleRecordAttachmentMode.Managed
+                    && !string.IsNullOrWhiteSpace(r.FilePath)))
                 {
                     if (!File.Exists(SqliteStoragePaths.ResolveManagedAttachmentPath(stagingRoot, record.FilePath)))
                         throw new MissingRecoveryAttachmentException();

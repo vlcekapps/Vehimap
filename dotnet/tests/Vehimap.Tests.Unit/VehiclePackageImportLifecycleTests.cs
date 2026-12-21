@@ -30,7 +30,7 @@ public sealed partial class MainWindowViewModelEditingTests
         Assert.False(vm.CanImportVehiclePackage);
         Assert.False(vm.CanCreateVehicle);
         Assert.False(vm.CanUseVehicleList);
-        Assert.True(vm.BlockActionDuringDataImport());
+        Assert.True(vm.BlockActionDuringWrite());
         vm.ConfirmPendingEditsHandler = _ => Task.FromResult(true);
         Assert.False(await vm.ConfirmDiscardPendingEditsAsync("exit"));
         Assert.False(await vm.ShouldShowAndRememberDueNotificationAsync("due-item"));
@@ -60,7 +60,7 @@ public sealed partial class MainWindowViewModelEditingTests
         }
         Assert.True(vm.CanUseVehicleList);
         Assert.Equal(outcome != "cleanup-pending", vm.CanImportVehiclePackage);
-        Assert.False(vm.BlockActionDuringDataImport());
+        Assert.False(vm.BlockActionDuringWrite());
         Assert.False(vm.HasPendingEdits);
         Assert.Equal("Milena", Assert.Single(data.Vehicles).Name);
     }

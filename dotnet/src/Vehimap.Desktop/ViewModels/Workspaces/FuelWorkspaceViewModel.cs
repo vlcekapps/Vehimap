@@ -84,7 +84,7 @@ public sealed partial class FuelWorkspaceViewModel : WorkspaceViewModelBase
     public LocalizedOptionViewModel SelectedFuelTypeOption
     {
         get => KnownValueOptions.SelectFuelType(FuelEditorFuelType);
-        set => FuelEditorFuelType = value?.Value ?? string.Empty;
+        set { if (value is not null) FuelEditorFuelType = value.Value; }
     }
 
     [ObservableProperty]
@@ -281,7 +281,6 @@ public sealed partial class FuelWorkspaceViewModel : WorkspaceViewModelBase
     partial void OnFuelEditorFuelTypeChanged(string value)
     {
         OnPropertyChanged(nameof(SelectedFuelTypeOption));
-        OnPropertyChanged(nameof(FuelTypeOptions));
     }
 
     partial void OnFuelSortDescendingChanged(bool value)

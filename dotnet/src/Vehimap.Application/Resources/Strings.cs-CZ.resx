@@ -1673,6 +1673,11 @@ Stav: {5}</value></data>
   <data name="Overview.MissingGreen.Status" xml:space="preserve"><value>Chybí</value></data>
   <data name="Overview.MissingGreen.Title" xml:space="preserve"><value>Chybí zelená karta</value></data>
   <data name="Overview.Persistence.Error" xml:space="preserve"><value>Nepodařilo se uložit volby přehledu termínů</value></data>
+  <data name="RecordEditor.Persistence.CleanupPending" xml:space="preserve"><value>Nepoužívanou přílohu se nepodařilo odstranit.</value></data>
+  <data name="Persistence.SaveCancelled" xml:space="preserve"><value>Ukládání bylo přerušeno. Zkontrolujte formulář a zkuste uložení znovu.</value></data>
+  <data name="Persistence.InProgress" xml:space="preserve"><value>Probíhá ukládání změn. Počkejte prosím.</value></data>
+  <data name="Persistence.Saved" xml:space="preserve"><value>Změny byly uloženy.</value></data>
+  <data name="VehicleList.Status.SavedOutsideFilters" xml:space="preserve"><value>Uložené vozidlo nevyhovovalo filtrům. Filtry byly dočasně zrušeny.</value></data>
   <data name="Persistence.GenericSaveFailed" xml:space="preserve"><value>Změny se nepodařilo uložit</value></data>
   <data name="Error.Detail.AccessDenied" xml:space="preserve"><value>Přístup k požadovanému souboru nebo složce byl odepřen.</value></data>
   <data name="Error.Detail.FileOrFolderUnavailable" xml:space="preserve"><value>Požadovaný soubor nebo složka nejsou dostupné.</value></data>
@@ -1790,7 +1795,7 @@ Stav: {5}</value></data>
   <data name="VehicleDetail.Status.VehicleUpdated" xml:space="preserve"><value>Vozidlo bylo upraveno.</value></data>
   <data name="VehicleDelete.AttachmentCleanup.DeleteFailed" xml:space="preserve"><value>Spravované přílohy se nepodařilo smazat: {0}</value></data>
   <data name="VehicleDelete.AttachmentCleanup.UnsafePath" xml:space="preserve"><value>Spravované přílohy nebyly smazány, protože cílová cesta neleží v datové složce příloh.</value></data>
-  <data name="VehicleDelete.Confirmation.AttachmentWarning" xml:space="preserve"><value>Spravované přílohy tohoto vozidla budou smazány z datové složky. Externí soubory dokladů zůstanou beze změny.</value></data>
+  <data name="VehicleDelete.Confirmation.AttachmentWarning" xml:space="preserve"><value>Spravované přílohy, které používá jen toto vozidlo, budou smazány z jeho složky. Sdílené přílohy a externí soubory zůstanou beze změny.</value></data>
   <data name="VehicleDelete.Confirmation.EvidenceHeading" xml:space="preserve"><value>Současně se odstraní navázaná evidence:</value></data>
   <data name="VehicleDelete.Confirmation.FuelCount.One" xml:space="preserve"><value>- 1 záznam tankování</value></data>
   <data name="VehicleDelete.Confirmation.FuelCount.Few" xml:space="preserve"><value>- {0} záznamy tankování</value></data>

@@ -22,6 +22,12 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Opraveno
 
+- Při pomalém ukládání už nelze znovu odeslat formulář, zahodit jeho obsah ani ukončit aplikaci z lišty uprostřed zápisu. Po chybě zůstane formulář otevřený pro další pokus.
+- Rozbalovací seznamy v editorech při výběru nevracejí předchozí hodnotu. Opraven i pád při zavírání připomínky s opakováním.
+- Pokud by aktivní filtry skryly právě uložené vozidlo, Vehimap je dočasně zruší a vybere správné vozidlo. Úprava historie, tankování a údržby se už nehlásí jako nový záznam.
+- Při výměně přílohy za stejnojmenný soubor se až do úspěšného uložení zachová originál. Odstranění vozidla nemaže celou složku příloh, takže neohrozí sdílené soubory.
+- Nouzová obnova zálohy přijme doklad bez přiřazeného souboru. Pokud je však příloha v dokladu uvedena a v záloze chybí, obnova se stále zastaví.
+
 - Po dobu obnovy nelze spustit souběžný import ani automatickou zálohu. Import odmítne archiv obsahující rozpracovanou operaci úložiště. Chyby nedostatku místa při práci se soubory mají srozumitelnou českou i anglickou zprávu.
 - Extrémní částky a objemy už nezpůsobí pád přehledů nákladů, tankování a servisní knížky. Nevyčíslitelný výsledek se zobrazí jako nedostupný, nikoli jako nula. Platné položky zůstanou čitelné i v exportech. Součet kilometrů zvládne i velké vozové parky.
 - Dlouhá historie tankování už při každém výpočtu úseku znovu neprochází všechny dny s nejasným pořadím záznamů.

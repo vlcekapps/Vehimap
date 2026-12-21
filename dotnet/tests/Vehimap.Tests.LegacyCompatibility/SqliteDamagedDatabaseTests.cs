@@ -168,6 +168,26 @@ public sealed partial class SqliteStorageCompatibilityTests
     }
 
     [Fact]
+    public async Task Emergency_restore_accepts_a_managed_document_without_an_assigned_file()
+    {
+        var directory = await PrepareProcessFixture(true);
+        try
+        {
+            var root = await DamagedFixture(directory);
+            var service = new SqliteBackupService();
+            var data = RestoreProcessWorker.Data("Incoming");
+            data.Records[0] = data.Records[0] with { FilePath = "" };
+            var archive = Path.Combine(directory, "no-file.vehimapbak");
+            await service.ExportAsync(archive, root, data);
+            var target = Assert.IsType<DatabaseRecoveryTarget>(await service.InspectAsync(root));
+            await service.RecoverAsync(target, await service.ImportAsync(archive));
+            var restored = await new SqliteVehimapDataStore().LoadAsync(root);
+            Assert.Equal(data.Records[0], Assert.Single(restored.Records));
+        }
+        finally { DeleteTempRoot(directory); }
+    }
+
+    [Fact]
     public async Task Emergency_restore_refuses_missing_attachments_cancellation_and_pending_import()
     {
         var directory = await PrepareProcessFixture(true);

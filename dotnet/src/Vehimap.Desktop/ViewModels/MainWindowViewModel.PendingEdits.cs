@@ -9,18 +9,24 @@ public sealed partial class MainWindowViewModel
     private Func<string, Task<bool>>? _confirmVehicleDeleteHandler;
     private bool _isImportingVehiclePackage;
     private bool _isRestoringBackup;
+    private bool _isPersistingEdit;
+    private string? _lastEditWriteStatus;
+    private bool _isPreparingAttachment;
     private bool IsImportingData => _isRestoringBackup || _isImportingVehiclePackage;
+    private bool IsWritingData => IsImportingData || _isPersistingEdit || _isPreparingAttachment;
+    private string WriteStatus => IsImportingData ? ImportStatus : LP("Persistence.InProgress");
     private string ImportStatus => _isRestoringBackup ? LP("Recovery.InProgress") : LP("AppShell.VehiclePackage.ImportInProgress");
 
-    internal bool BlockActionDuringDataImport()
+    internal bool BlockActionDuringWrite()
     {
-        if (!IsImportingData) return false;
-        ShellStatus = ImportStatus;
+        if (!IsWritingData) return false;
+        ShellStatus = WriteStatus;
+        if (!IsImportingData) _lastEditWriteStatus = ShellStatus;
         return true;
     }
 
     internal bool HasPendingEdits =>
-        IsImportingData
+        IsWritingData
         || IsRepairsWindowOpen
         || VehicleDetailWorkspace.IsEditingVehicle
         || IsEditingHistory
@@ -38,12 +44,12 @@ public sealed partial class MainWindowViewModel
     public bool CanUseWorkspaceNavigation => !HasPendingEdits;
 
     public string VehicleListLockStatus =>
-        IsImportingData ? ImportStatus : HasPendingEdits
+        IsWritingData ? WriteStatus : HasPendingEdits
             ? LFP("PendingEdits.VehicleListLockStatus", GetPendingEditLabel())
             : string.Empty;
 
     public string WorkspaceNavigationLockStatus =>
-        IsImportingData ? ImportStatus : HasPendingEdits
+        IsWritingData ? WriteStatus : HasPendingEdits
             ? LFP("PendingEdits.WorkspaceNavigationLockStatus", GetPendingEditLabel())
             : string.Empty;
 
@@ -138,7 +144,7 @@ public sealed partial class MainWindowViewModel
 
     internal async Task<bool> ConfirmDiscardPendingEditsAsync(string actionDescription)
     {
-        if (BlockActionDuringDataImport()) return false;
+        if (BlockActionDuringWrite()) return false;
         if (!HasPendingEdits)
         {
             return true;
@@ -149,11 +155,12 @@ public sealed partial class MainWindowViewModel
             return false;
         }
 
-        return await _confirmPendingEditsHandler(actionDescription).ConfigureAwait(true);
+        return await _confirmPendingEditsHandler(actionDescription).ConfigureAwait(true) && !BlockActionDuringWrite();
     }
 
     internal void DiscardPendingEdits(bool clearStatus = true)
     {
+        if (BlockActionDuringWrite()) return;
         CancelVehicleEditCore(clearStatus);
         CancelHistoryEditCore(clearStatus);
         CancelFuelEditCore(clearStatus);
@@ -249,7 +256,7 @@ public sealed partial class MainWindowViewModel
 
     internal bool BlockDataActionIfEditing(string actionDescription)
     {
-        if (BlockActionDuringDataImport()) return true;
+        if (BlockActionDuringWrite()) return true;
         if (!HasPendingEdits)
         {
             return false;

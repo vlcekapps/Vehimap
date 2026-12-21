@@ -1,12 +1,14 @@
 # Development-only dependency notices
 
-Generated: **2026-12-20**
+Updated: **2026-12-21**
 
 These packages are used by test projects or local development tooling. They are not intended to be shipped in normal end-user Vehimap desktop releases. If a future release ships test tooling, Appium support, screenshots, sample data or other development artifacts, re-check these notices.
 
 | Package | Version observed | License from NuGet metadata | Scope |
 |---|---:|---|---|
 | Appium.WebDriver | 8.4.0 | Apache-2.0 | UI smoke tests only. |
+| Avalonia.Headless | 12.2.2 | MIT | In-process desktop editor tests only. |
+| Avalonia.Fonts.Inter | 12.2.2 | MIT (NuGet package metadata) | Transitive dependency of the headless test backend. |
 | Microsoft.CodeCoverage | 17.14.2 | MIT | Transitive test infrastructure. |
 | Microsoft.NET.Test.Sdk | 17.14.2 | MIT | Unit/UI test projects. |
 | Microsoft.TestPlatform.ObjectModel | 17.14.2 | MIT | Transitive test infrastructure. |

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Avalonia.Controls;
+using Avalonia.Automation;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using System.Windows.Input;
 using Vehimap.Desktop.ViewModels;
+using Vehimap.Desktop.Localization;
 
 namespace Vehimap.Desktop.Views;
 
@@ -117,6 +119,7 @@ internal sealed class EditorDialogLifecycle<TViewModel>
     private TViewModel? _viewModel;
     private bool _closeRequested;
     private bool _saveInProgress;
+    private string? _pendingFocus;
 
     public EditorDialogLifecycle(
         Window window,
@@ -168,14 +171,37 @@ internal sealed class EditorDialogLifecycle<TViewModel>
             return;
         }
 
+        var content = _window.Content as Control;
+        var previousFocus = _window.FocusManager?.GetFocusedElement() as Control;
+        var disabled = false;
         _saveInProgress = true;
         try
         {
-            await EditorDialogFocusHelpers.ExecuteCommandAsync(command).ConfigureAwait(true);
+            var save = EditorDialogFocusHelpers.ExecuteCommandAsync(command);
+            // Synchronous validation must not disturb focus. For longer writes,
+            // prevent edits to values that have already been submitted.
+            if (!save.IsCompleted && content is { IsEnabled: true })
+            {
+                disabled = true;
+                AutomationProperties.SetItemStatus(_window, DesktopLocalization.LiveLocalizer.GetString("Persistence.InProgress"));
+                content.IsEnabled = false;
+            }
+            await save.ConfigureAwait(true);
         }
         finally
         {
             _saveInProgress = false;
+            if (disabled)
+            {
+                content!.IsEnabled = true;
+                AutomationProperties.SetItemStatus(_window, string.Empty);
+            }
+            if (_isEditing(viewModel))
+            {
+                if (_pendingFocus is { } name) EditorDialogFocusHelpers.FocusControl(_window, name);
+                else if (disabled) previousFocus?.Focus();
+            }
+            _pendingFocus = null;
         }
 
         if (_isEditing(viewModel))
@@ -217,7 +243,8 @@ internal sealed class EditorDialogLifecycle<TViewModel>
         var controlName = _getFocusControlName(target);
         if (!string.IsNullOrWhiteSpace(controlName))
         {
-            EditorDialogFocusHelpers.FocusControl(_window, controlName);
+            if (_saveInProgress) _pendingFocus = controlName;
+            else EditorDialogFocusHelpers.FocusControl(_window, controlName);
         }
     }
 

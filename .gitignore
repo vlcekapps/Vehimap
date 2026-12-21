@@ -23,6 +23,7 @@ docs/*
 dotnet/artifacts/
 dotnet/**/bin/
 dotnet/**/obj/
+dotnet/tests/**/TestResults/
 !src/
 !src/**
 src/data/

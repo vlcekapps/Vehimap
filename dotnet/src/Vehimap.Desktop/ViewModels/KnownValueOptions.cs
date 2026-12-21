@@ -6,6 +6,9 @@ namespace Vehimap.Desktop.ViewModels;
 
 public static class KnownValueOptions
 {
+    // Dialogs receive their initial value (including custom values) before binding.
+    // Don't replace ItemsSource during selection: ComboBox can write back its old
+    // item or a transient null. Clearing a value uses a real option with Value == "".
     private static readonly KnownValueDefinition[] VehicleCategoryDefinitions =
     [
         Definition(LegacyKnownValues.Categories[0], "KnownValue.Category.PassengerVehicles", "KnownValue.Category.PassengerVehicles.LegacyShort"),

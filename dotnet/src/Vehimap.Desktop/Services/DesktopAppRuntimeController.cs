@@ -169,7 +169,7 @@ internal sealed class DesktopAppRuntimeController : IAsyncDisposable
 
     private void OnMainWindowClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (_shell.BlockActionDuringDataImport())
+        if (_shell.BlockActionDuringWrite())
         {
             e.Cancel = true;
             return;
@@ -436,7 +436,7 @@ internal sealed class DesktopAppRuntimeController : IAsyncDisposable
 
     private async Task ConfirmAndCloseMainWindowAsync()
     {
-        if (_shell.BlockActionDuringDataImport()) return;
+        if (_shell.BlockActionDuringWrite()) return;
         _closeConfirmationInProgress = true;
         try
         {
@@ -449,6 +449,7 @@ internal sealed class DesktopAppRuntimeController : IAsyncDisposable
                 return;
             }
 
+            if (_shell.BlockActionDuringWrite()) return;
             _shell.DiscardPendingEdits();
             _allowClose = true;
             _mainWindow.Close();
@@ -462,7 +463,7 @@ internal sealed class DesktopAppRuntimeController : IAsyncDisposable
 
     private async Task ExitApplicationCoreAsync()
     {
-        if (_shell.BlockActionDuringDataImport()) return;
+        if (_shell.BlockActionDuringWrite()) return;
         if (_shell.HasPendingEdits)
         {
             if (!_mainWindow.IsVisible)
@@ -481,6 +482,7 @@ internal sealed class DesktopAppRuntimeController : IAsyncDisposable
                 return;
             }
 
+            if (_shell.BlockActionDuringWrite()) return;
             _shell.DiscardPendingEdits();
         }
 

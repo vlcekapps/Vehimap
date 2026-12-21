@@ -153,7 +153,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var attachmentCleanupWarning = DeleteManagedAttachmentDirectory(vehicleId);
+        var attachmentCleanupWarning = DeleteVehicleAttachments(vehicleId, rollbackDataSet.Records);
 
         var status = LFO("VehicleDelete.Status.Deleted", vehicleName);
         if (!string.IsNullOrWhiteSpace(attachmentCleanupWarning))
@@ -170,6 +170,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanSaveVehicle))]
     private async Task SaveVehicleAsync()
     {
+        if (IsWritingData || !CanSaveVehicle) return;
         if (_dataRoot is null)
         {
             return;
@@ -292,11 +293,13 @@ public sealed partial class MainWindowViewModel
         VehicleDetailWorkspace.VehicleEditorStatus = wasNew
             ? LO("VehicleDetail.Status.NewVehicleSaved")
             : LO("VehicleDetail.Status.VehicleUpdated");
+        RequestFocus(DesktopFocusTarget.VehicleList);
     }
 
     [RelayCommand(CanExecute = nameof(CanCancelVehicleEdit))]
     private void CancelVehicleEdit()
     {
+        if (IsWritingData) return;
         CancelVehicleEditCore(clearStatus: true);
     }
 
@@ -629,7 +632,7 @@ public sealed partial class MainWindowViewModel
         return _dataSet.Vehicles.FirstOrDefault(item => !string.Equals(item.Id, vehicleId, StringComparison.Ordinal))?.Id;
     }
 
-    private string? DeleteManagedAttachmentDirectory(string vehicleId)
+    private string? DeleteVehicleAttachments(string vehicleId, IReadOnlyList<VehicleRecord> previousRecords)
     {
         if (_dataRoot is null || string.IsNullOrWhiteSpace(vehicleId))
         {
@@ -638,19 +641,24 @@ public sealed partial class MainWindowViewModel
 
         try
         {
-            var attachmentsRoot = Path.GetFullPath(Path.Combine(_dataRoot.DataPath, "attachments"));
-            var vehicleAttachmentDirectory = Path.GetFullPath(Path.Combine(attachmentsRoot, vehicleId));
-            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-            var safeRootPrefix = attachmentsRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                + Path.DirectorySeparatorChar;
-            if (!vehicleAttachmentDirectory.StartsWith(safeRootPrefix, comparison))
+            if (vehicleId.Contains('/') || vehicleId.Contains('\\'))
             {
                 return LO("VehicleDelete.AttachmentCleanup.UnsafePath");
             }
 
-            if (Directory.Exists(vehicleAttachmentDirectory))
+            // The folder may also contain other vehicles' attachments or external files.
+            var folder = $"attachments/{vehicleId}";
+            var directory = ResolveManagedAttachmentAbsolutePath(folder);
+            foreach (var record in previousRecords.Where(r => r.VehicleId == vehicleId && r.AttachmentMode == VehicleRecordAttachmentMode.Managed))
             {
-                Directory.Delete(vehicleAttachmentDirectory, recursive: true);
+                var path = NormalizeManagedRelativePath(record.FilePath);
+                if (path.StartsWith(folder + "/", StringComparison.Ordinal))
+                    DeleteUnusedAttachment(path, previousRecords);
+            }
+
+            if (Directory.Exists(directory) && !Directory.EnumerateFileSystemEntries(directory).Any())
+            {
+                Directory.Delete(directory);
             }
 
             return null;
