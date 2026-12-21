@@ -22,6 +22,7 @@ Write-Host "Includes emergency restore confirmation, raw database preservation a
 Write-Host "Includes archive limits and package copy/commit rollback with shell lifecycle guards."
 Write-Host "Includes killed vehicle imports, repeatable quarantine and staged repair history verification."
 Write-Host "Includes attachment replacement, shared references and vehicle selection after commit."
+Write-Host "Includes conflicting SQLite writes, editor retries and package import rollback."
 
 Push-Location $dotnetRoot
 try {
@@ -40,6 +41,7 @@ try {
         'Switching_to_external_path'
         'Deleting_a_vehicle_only_removes'
         'Committed_vehicle_hidden_by_filters'
+        'Stale_vehicle_editor'
     )
     $filter = ($storageTests | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'
     dotnet test $unitProject --configuration $Configuration --filter $filter -p:UseSharedCompilation=false

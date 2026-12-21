@@ -67,7 +67,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         try
         {
             var tempRoot = new VehimapDataRoot(tempDirectory, tempDirectory, true);
-            await _dataStore.SaveAsync(tempRoot, dataSet, cancellationToken).ConfigureAwait(false);
+            await _dataStore.SaveAsync(tempRoot, dataSet.DetachedCopy(), cancellationToken).ConfigureAwait(false);
 
             var attachments = await CopyReferencedManagedAttachmentsAsync(
                     dataRoot,
@@ -166,7 +166,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
             }
             // Validate the incoming database before touching any live file, including
             // malformed rows that would cause the real SQLite transaction to fail.
-            await _dataStore.SaveAsync(stagingRoot, backupBundle.Data, cancellationToken).ConfigureAwait(false);
+            await _dataStore.SaveAsync(stagingRoot, backupBundle.Data.DetachedCopy(), cancellationToken).ConfigureAwait(false);
             if (recoveryTarget is not null)
                 SqliteDatabaseSnapshot.ConsolidateStagedDatabase(SqliteStoragePaths.GetDatabasePath(stagingRoot));
             var verified = await _dataStore.LoadAsync(stagingRoot, cancellationToken).ConfigureAwait(false);
@@ -225,6 +225,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
                 throw;
             }
             SqliteRestoreJournal.RecoverUnderLease(dataRoot);
+            backupBundle.Data.PersistedSnapshot = verified.PersistedSnapshot;
             return new BackupRestoreResult(preRestoreBackupPath, paths.Count);
         }
         finally

@@ -96,23 +96,26 @@ public sealed class SqliteDataMigrationService : IDataMigrationService
 
     internal static void VerifyRoundTrip(VehimapDataSet expected, VehimapDataSet actual)
     {
+        if (!SameData(expected, actual))
+            throw new InvalidDataException("SQLite staging verification failed; original data and safety backup were preserved.");
+    }
+
+    internal static bool SameData(VehimapDataSet expected, VehimapDataSet actual)
+    {
         var settingsMatch = expected.Settings.Sections.Count == actual.Settings.Sections.Count
             && expected.Settings.Sections.All(section =>
                 actual.Settings.Sections.TryGetValue(section.Key, out var values)
                 && section.Value.Count == values.Count
                 && section.Value.All(entry => values.TryGetValue(entry.Key, out var value) && value == entry.Value));
-        if (!settingsMatch || !expected.Vehicles.SequenceEqual(actual.Vehicles)
-            || !expected.VehicleMetaEntries.SequenceEqual(actual.VehicleMetaEntries)
-            || !expected.HistoryEntries.SequenceEqual(actual.HistoryEntries)
-            || !expected.FuelEntries.SequenceEqual(actual.FuelEntries)
-            || !expected.Records.SequenceEqual(actual.Records)
-            || !expected.Reminders.SequenceEqual(actual.Reminders)
-            || !expected.MaintenancePlans.SequenceEqual(actual.MaintenancePlans)
-            || expected.Repairs.Count != actual.Repairs.Count
-            || !expected.Repairs.Zip(actual.Repairs, SameRepair).All(equal => equal))
-        {
-            throw new InvalidDataException("SQLite staging verification failed; original data and safety backup were preserved.");
-        }
+        return settingsMatch && expected.Vehicles.SequenceEqual(actual.Vehicles)
+            && expected.VehicleMetaEntries.SequenceEqual(actual.VehicleMetaEntries)
+            && expected.HistoryEntries.SequenceEqual(actual.HistoryEntries)
+            && expected.FuelEntries.SequenceEqual(actual.FuelEntries)
+            && expected.Records.SequenceEqual(actual.Records)
+            && expected.Reminders.SequenceEqual(actual.Reminders)
+            && expected.MaintenancePlans.SequenceEqual(actual.MaintenancePlans)
+            && expected.Repairs.Count == actual.Repairs.Count
+            && expected.Repairs.Zip(actual.Repairs, SameRepair).All(equal => equal);
     }
 
     // Record equality compares the schedule arrays by reference, not their contents.

@@ -1677,6 +1677,7 @@ Status: {5}</value></data>
   <data name="Persistence.SaveCancelled" xml:space="preserve"><value>Saving was interrupted. Check the form and try again.</value></data>
   <data name="Persistence.InProgress" xml:space="preserve"><value>Saving changes. Please wait.</value></data>
   <data name="Persistence.Saved" xml:space="preserve"><value>Changes saved.</value></data>
+  <data name="Error.Detail.DataStoreConflict" xml:space="preserve"><value>The database has changed since it was loaded or is no longer available. Changes were not saved. Make a note of your edits, check the data folder and reload the data.</value></data>
   <data name="VehicleList.Status.SavedOutsideFilters" xml:space="preserve"><value>The saved vehicle was hidden by your filters. The filters have been temporarily cleared.</value></data>
   <data name="Persistence.GenericSaveFailed" xml:space="preserve"><value>Changes could not be saved</value></data>
   <data name="Error.Detail.AccessDenied" xml:space="preserve"><value>Access to the requested file or folder was denied.</value></data>

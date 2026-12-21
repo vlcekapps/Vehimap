@@ -1247,6 +1247,40 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     }
 
     [AppiumFact]
+    public void Vehicle_editor_conflict_keeps_focus_and_draft_without_replacing_newer_data()
+    {
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
+            throw new InvalidOperationException(reason);
+
+        using var session = startedSession!;
+        session.ClickByAccessibilityId("DetailTabButton");
+        session.ClickByAccessibilityId("OpenVehicleDetailWindowButton");
+        session.WithinWindow("VehicleDetailWindow");
+        session.ClickByAccessibilityId("EditVehicleButton");
+        session.WithinWindow("VehicleEditorWindow");
+        const string draft = "Unsaved conflict test";
+        session.ReplaceTextByAccessibilityId("VehicleEditorNameBox", draft);
+
+        var current = ReadPersistedData(session);
+        current.Settings.SetValue("test", "concurrent_edit", "newer");
+        var dataPath = session.TemporaryDataPath!;
+        var root = new VehimapDataRoot(Path.GetDirectoryName(dataPath)!, dataPath, true);
+        new SqliteVehimapDataStore().SaveAsync(root, current).GetAwaiter().GetResult();
+        session.ClickByAccessibilityId("SaveVehicleButton");
+
+        Assert.Equal("VehicleEditorNameBox", session.WaitForFocusedAutomationId(12, "VehicleEditorNameBox"));
+        Assert.Contains("Databáze se od načtení změnila", session.GetNameByAccessibilityId("VehicleEditorStatusText"));
+        Assert.Equal(draft, session.CopyTextByAccessibilityId("VehicleEditorNameBox"));
+        var persisted = ReadPersistedData(session);
+        Assert.Equal("newer", persisted.Settings.GetValue("test", "concurrent_edit"));
+        Assert.Equal(current.Vehicles, persisted.Vehicles);
+        session.ClickByAccessibilityId("CancelVehicleButton");
+        session.WaitForElementToDisappearByAccessibilityId("SaveVehicleButton");
+        session.WithinWindow("VehicleDetailWindow");
+        Assert.Equal("EditVehicleButton", session.WaitForFocusedAutomationId(12, "EditVehicleButton"));
+    }
+
+    [AppiumFact]
     public void Vehicle_detail_save_returns_focus_to_primary_action_when_appium_is_available()
     {
         if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))

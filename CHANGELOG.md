@@ -22,6 +22,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Opraveno
 
+- Pokud někdo změní databázi po jejím načtení, uložení starší kopie ani import vozidla už nepřepíše novější údaje. Rozpracovaný formulář zůstane při konfliktu otevřený.
+- Když SQLite při ukládání oznámí nedostatek místa, Vehimap zobrazí srozumitelnou zprávu v češtině nebo angličtině. Údaje z neúspěšného zápisu nenahradí poslední uloženou verzi.
+
 - Při pomalém ukládání už nelze znovu odeslat formulář, zahodit jeho obsah ani ukončit aplikaci z lišty uprostřed zápisu. Po chybě zůstane formulář otevřený pro další pokus.
 - Rozbalovací seznamy v editorech při výběru nevracejí předchozí hodnotu. Opraven i pád při zavírání připomínky s opakováním.
 - Pokud by aktivní filtry skryly právě uložené vozidlo, Vehimap je dočasně zruší a vybere správné vozidlo. Úprava historie, tankování a údržby se už nehlásí jako nový záznam.

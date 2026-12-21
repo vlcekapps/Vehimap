@@ -1677,6 +1677,7 @@ Stav: {5}</value></data>
   <data name="Persistence.SaveCancelled" xml:space="preserve"><value>Ukládání bylo přerušeno. Zkontrolujte formulář a zkuste uložení znovu.</value></data>
   <data name="Persistence.InProgress" xml:space="preserve"><value>Probíhá ukládání změn. Počkejte prosím.</value></data>
   <data name="Persistence.Saved" xml:space="preserve"><value>Změny byly uloženy.</value></data>
+  <data name="Error.Detail.DataStoreConflict" xml:space="preserve"><value>Databáze se od načtení změnila nebo už není dostupná. Změny nebyly uloženy. Poznamenejte si rozpracované údaje, zkontrolujte datovou složku a znovu načtěte data.</value></data>
   <data name="VehicleList.Status.SavedOutsideFilters" xml:space="preserve"><value>Uložené vozidlo nevyhovovalo filtrům. Filtry byly dočasně zrušeny.</value></data>
   <data name="Persistence.GenericSaveFailed" xml:space="preserve"><value>Změny se nepodařilo uložit</value></data>
   <data name="Error.Detail.AccessDenied" xml:space="preserve"><value>Přístup k požadovanému souboru nebo složce byl odepřen.</value></data>

@@ -2282,7 +2282,7 @@ public sealed class I18nFoundationTests
             "ViewModels",
             "MainWindowViewModel.PreferencePersistence.cs"));
 
-        Assert.Contains("ShellStatus = failurePrefix;", preferencePersistence);
+        Assert.Contains("{failurePrefix} {UserFacingError(ex)}", preferencePersistence);
         Assert.DoesNotContain("ex.Message", preferencePersistence);
         Assert.DoesNotContain("\": {ex.Message}\"", preferencePersistence);
     }

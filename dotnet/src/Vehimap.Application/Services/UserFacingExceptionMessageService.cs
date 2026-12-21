@@ -12,11 +12,13 @@ public static class UserFacingExceptionMessageService
         ArgumentNullException.ThrowIfNull(exception);
 
         var resolvedLocalizer = localizer ?? new ResourceAppLocalizer();
-        var effectiveException = exception.GetBaseException();
+        var effectiveException = exception is DataStoreFullException ? exception : exception.GetBaseException();
         var resourceKey = effectiveException switch
         {
             DataArchiveLimitException => "Error.Detail.ArchiveLimitExceeded",
             MissingRecoveryAttachmentException => "Recovery.MissingAttachment",
+            DataStoreConflictException => "Error.Detail.DataStoreConflict",
+            DataStoreFullException => "Error.Detail.DiskFull",
             IOException io when io.HResult is unchecked((int)0x80070070) or unchecked((int)0x80070027)
                 || (!OperatingSystem.IsWindows() && io.HResult == 28)
                 => "Error.Detail.DiskFull",

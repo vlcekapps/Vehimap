@@ -32,7 +32,9 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
         {
             await SaveUnderLeaseAsync(dataRoot, new VehimapDataSet(), cancellationToken).ConfigureAwait(false);
         }
-        return await ReadUnderLeaseAsync(dataRoot, cancellationToken).ConfigureAwait(false);
+        var data = await ReadUnderLeaseAsync(dataRoot, cancellationToken).ConfigureAwait(false);
+        data.PersistedSnapshot = data.DetachedCopy();
+        return data;
     }
 
     internal static async Task<VehimapDataSet> ReadUnderLeaseAsync(VehimapDataRoot dataRoot, CancellationToken cancellationToken)
@@ -42,7 +44,11 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         using var snapshot = connection.BeginTransaction(deferred: true);
         await ValidateSchemaAsync(connection, cancellationToken).ConfigureAwait(false);
+        return await ReadRowsAsync(connection, cancellationToken).ConfigureAwait(false);
+    }
 
+    private static async Task<VehimapDataSet> ReadRowsAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    {
         var dataSet = new VehimapDataSet
         {
             Settings = await LoadSettingsAsync(connection, cancellationToken).ConfigureAwait(false),
@@ -81,7 +87,13 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
         VehicleRepairService.ValidateReferences(dataSet);
         Directory.CreateDirectory(dataRoot.DataPath);
         var isNewDatabase = !File.Exists(SqliteStoragePaths.GetDatabasePath(dataRoot));
-        await using var connection = new SqliteConnection(BuildConnectionString(dataRoot));
+        if (isNewDatabase && dataSet.PersistedSnapshot is not null)
+            throw new DataStoreConflictException();
+        var writeConnection = new SqliteConnectionStringBuilder(BuildConnectionString(dataRoot))
+        {
+            Mode = isNewDatabase ? SqliteOpenMode.ReadWriteCreate : SqliteOpenMode.ReadWrite
+        };
+        await using var connection = new SqliteConnection(writeConnection.ToString());
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         if (isNewDatabase)
         {
@@ -100,17 +112,31 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
             await backup.OpenAsync(cancellationToken).ConfigureAwait(false);
             connection.BackupDatabase(backup);
         }
-        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await WriteSnapshotAsync(connection, dataSet, cancellationToken, checkpoint).ConfigureAwait(false);
+    }
+
+    internal static async Task WriteSnapshotAsync(SqliteConnection connection, VehimapDataSet dataSet,
+        CancellationToken cancellationToken, Action<string>? checkpoint = null)
+    {
+        var nextSnapshot = dataSet.DetachedCopy();
+        // Take SQLite's writer lock before checking the rows. The file lease alone
+        // cannot detect edits made between our last load and this transaction.
         try
         {
+            // Dispose rolls back uncommitted changes. SQLITE_FULL can already
+            // have rolled back the transaction when the failing statement returns.
+            await using var transaction = connection.BeginTransaction(deferred: false);
             await ValidateSchemaAsync(connection, cancellationToken).ConfigureAwait(false);
+            var current = await ReadRowsAsync(connection, cancellationToken).ConfigureAwait(false);
+            if (!SqliteDataMigrationService.SameData(dataSet.PersistedSnapshot ?? new VehimapDataSet(), current))
+                throw new DataStoreConflictException();
             await ExecuteAsync(connection, transaction, RepairSchema, cancellationToken).ConfigureAwait(false);
             foreach (var statement in ResetTableStatements)
             {
                 await ExecuteAsync(connection, transaction, statement, cancellationToken).ConfigureAwait(false);
             }
 
-            foreach (var (section, values) in dataSet.Settings.Sections)
+            foreach (var (section, values) in nextSnapshot.Settings.Sections)
             {
                 foreach (var (key, value) in values)
                 {
@@ -126,7 +152,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
                 }
             }
 
-            foreach (var vehicle in dataSet.Vehicles)
+            foreach (var vehicle in nextSnapshot.Vehicles)
             {
                 await ExecuteAsync(
                         connection,
@@ -151,7 +177,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
                     .ConfigureAwait(false);
             }
 
-            foreach (var meta in dataSet.VehicleMetaEntries)
+            foreach (var meta in nextSnapshot.VehicleMetaEntries)
             {
                 await ExecuteAsync(
                         connection,
@@ -171,7 +197,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
                     .ConfigureAwait(false);
             }
 
-            foreach (var item in dataSet.HistoryEntries)
+            foreach (var item in nextSnapshot.HistoryEntries)
             {
                 await ExecuteAsync(
                         connection,
@@ -191,7 +217,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
                     .ConfigureAwait(false);
             }
 
-            foreach (var item in dataSet.FuelEntries)
+            foreach (var item in nextSnapshot.FuelEntries)
             {
                 await ExecuteAsync(
                         connection,
@@ -215,7 +241,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
                     .ConfigureAwait(false);
             }
 
-            foreach (var item in dataSet.Records)
+            foreach (var item in nextSnapshot.Records)
             {
                 await ExecuteAsync(
                         connection,
@@ -239,7 +265,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
                     .ConfigureAwait(false);
             }
 
-            foreach (var item in dataSet.Reminders)
+            foreach (var item in nextSnapshot.Reminders)
             {
                 await ExecuteAsync(
                         connection,
@@ -259,7 +285,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
                     .ConfigureAwait(false);
             }
 
-            foreach (var item in dataSet.MaintenancePlans)
+            foreach (var item in nextSnapshot.MaintenancePlans)
             {
                 await ExecuteAsync(
                         connection,
@@ -281,7 +307,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
                     .ConfigureAwait(false);
             }
 
-            foreach (var repair in dataSet.Repairs)
+            foreach (var repair in nextSnapshot.Repairs)
             {
                 await ExecuteAsync(connection, transaction, """
                     INSERT INTO vehicle_repairs(id, vehicle_id, title, description, reported_date, planned_date,
@@ -294,11 +320,11 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
             }
             checkpoint?.Invoke("transaction-open");
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            dataSet.PersistedSnapshot = nextSnapshot;
         }
-        catch
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 13) // SQLITE_FULL
         {
-            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-            throw;
+            throw new DataStoreFullException(ex);
         }
     }
 

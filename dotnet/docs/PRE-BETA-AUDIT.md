@@ -138,6 +138,24 @@ Local verification on 21 December 2026: 883 unit, 116 compatibility and 37 UI co
 
 Windows x64, 21 December 2026, local nightly `2.0.0-nightly.local.20261221083922`: 900 unit, 117 compatibility and 37 UI configuration tests passed. The ordinary suite skipped 71 opt-in UI cases. The separate storage gate reran 105 compatibility and 44 unit cases. Package metadata, installer checksum and published-file licensing checks passed; no installer was run. Appium/WinAppDriver then passed startup focus, reminder save and document save (3/3) using isolated portable copies, with no Vehimap process left running. Local TRX evidence: `dotnet/artifacts/windows-ui/0f94d6c2733f4bb68565de936534f1bf/`. These live checks verify ordinary saves; the delayed failure/retry cases ran headlessly, not with a screen reader.
 
+## Concurrent Writes And SQLite Capacity
+
+- The full-table writer previously accepted an outdated session even after a second connection committed changes. The file lease serializes cooperating operations but does not detect intervening commits. Ordinary saves and vehicle package merges now compare the last loaded or committed logical rows with the current rows **inside the SQLite write transaction**, before deleting anything. This covers settings and repair schedule contents as well as vehicle records. No schema, backup or package field was added.
+- The in-memory baseline advances only after commit. Working copies preserve it, while temporary backup and restore databases use detached copies. A conflicting save does not merge changes. Copy any unsaved input, verify that the expected database is present, close the editor and reload with F5 before editing again. Explicitly confirmed database replacement is a different workflow.
+- `SqliteConcurrentWriteTests` covers an open WAL writer, repeated stale saves, a missing database, copies of repair schedules, a competing update after package file copy, rollback and retry after reload, and saving after restore. `Stale_vehicle_editor_keeps_input_and_does_not_overwrite_newer_settings` exercises both languages over SQLite.
+- Limiting page count on a disposable connection forces SQLite itself to report SQLITE_FULL during insertion. The test verifies both localized messages, original rows and retry. This does not fill the physical disk or exercise power loss.
+- The comparison is by supported logical values, not file identity, attachment bytes or a revision counter. It does not detect an identical replacement, changes outside the model or an uncooperative filesystem swap. It requires another read of the tables on save and retains a copy of the collection structure and mutable schedule arrays. Large-fleet timing and peak memory still require measurement.
+
+### Windows verification, 21 December 2026
+
+| Scope | Result |
+| --- | --- |
+| Baseline `2.0.0-nightly.local.20261221083922` | Live `Editors` 12/12 passed, including SQLite readback and keyboard checks, before the concurrent-write changes. Local evidence: `dotnet/artifacts/windows-ui/fd1eec60dddf4543ad2c553bcc59507a/windows-ui.trx`. |
+| Release tests | 902 unit, 123 compatibility and 37 UI configuration tests passed. Appium cases are opt-in. The storage gate independently reran 111 compatibility and 46 unit tests. |
+| New `2.0.0-nightly.local.20261221091102` | Published license check, installer metadata and checksum passed. The installer was not run. Live `VehicleWrite` 2/2 passed on isolated copies, including successful validation/save and conflict handling (UIA status, preserved draft, original vehicle data, newer setting, editor and return focus). Local evidence: `dotnet/artifacts/windows-ui/70ac033d6e7a463482cb2ec59806d415/windows-ui.trx`. |
+
+Neither live run left a Vehimap process behind. These checks do not verify speech with a screen reader or imply that the entire extended UI suite was run on the new build.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in
@@ -150,7 +168,7 @@ following list; they do not close it wholesale.
 - Follow-up: the process-termination part of restore safety now has a journal, repeatable rollback and real child-process kill regressions, described in [RESTORE-RECOVERY.md](RESTORE-RECOVERY.md). Physical power loss, filesystem durability and disk-full failure remain distinct validation work; do not advertise power-loss-atomic restore. The actual safety directory is `data/import-backups/<id>/`; preserve it with the journal on failure.
 - Exercise the new emergency restore from File with NVDA and Narrator using disposable data only. Check the startup error, source and destination, initial Cancel focus, refusal of an incomplete backup and the location of preserved files after successful recovery.
 - ZIP expansion/entry-count limits and bounded legacy imports have focused regressions; see [IMPORT-SAFETY.md](IMPORT-SAFETY.md). Numeric boundary tests are not exhaustive fuzzing. Extremely large imported fleets still need row-count and peak-memory measurements; archive bounds are not a total memory guarantee.
-- Optimistic concurrency across unrelated external database writers remains open. Injected disk-full exceptions do not substitute for testing on a genuinely full disposable volume, especially when rollback also needs free space.
+- Test restore and rollback on a genuinely full disposable volume. The SQLite capacity test and injected filesystem exceptions do not cover every phase of recovery or a second failure during rollback.
 - The complete extended UI suite, native Windows focus and speech after a failed save with NVDA/Narrator, high contrast/scaling, real installer update/relaunch and macOS/Linux/Android execution remain independent acceptance work. Current TextBox/UIA and native-tray limitations remain in `ACCESSIBILITY.md`; no new ACR conformance claim is made.
 - Some shell cards intentionally hide editing actions while their workspace windows expose them. The tests now use the implemented entry points; making all cards consistent is a separate UX decision, not grounds for silently changing an assertion or bringing inline editors back.
 

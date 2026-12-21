@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+using System.Globalization;
+using Microsoft.Data.Sqlite;
+using Vehimap.Application.Abstractions;
+using Vehimap.Application.Services;
+using Vehimap.Domain.Models;
+using Vehimap.Storage.Sqlite;
+using Xunit;
+
+namespace Vehimap.Tests.LegacyCompatibility;
+
+public sealed partial class SqliteStorageCompatibilityTests
+{
+    [Fact]
+    public async Task SQLite_page_limit_during_insert_rolls_back_and_allows_retry()
+    {
+        var temp = CreateTempRoot("vehimap-sqlite-full");
+        try
+        {
+            var root = CreateDataRoot(temp);
+            var store = new SqliteVehimapDataStore();
+            var original = BuildSampleDataSet();
+            await store.SaveAsync(root, original);
+            var edit = original.Copy();
+            edit.Settings.SetValue("test", "large", new string('x', 1024 * 1024));
+            using (var connection = OpenDatabase(root))
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "PRAGMA page_count;";
+                var pages = (long)command.ExecuteScalar()!;
+                command.CommandText = $"PRAGMA max_page_count={pages};";
+                Assert.Equal(pages, (long)command.ExecuteScalar()!);
+                var error = await Assert.ThrowsAsync<DataStoreFullException>(() =>
+                    SqliteVehimapDataStore.WriteSnapshotAsync(connection, edit, CancellationToken.None));
+                Assert.Equal(13, Assert.IsType<SqliteException>(error.InnerException).SqliteErrorCode);
+                foreach (var culture in new[] { "en-US", "cs-CZ" })
+                {
+                    var localizer = new ResourceAppLocalizer(CultureInfo.GetCultureInfo(culture));
+                    Assert.Equal(localizer.GetString("Error.Detail.DiskFull"),
+                        UserFacingExceptionMessageService.Describe(error, localizer));
+                }
+            }
+            SqliteDataMigrationService.VerifyRoundTrip(original, await store.LoadAsync(root));
+            await store.SaveAsync(root, edit);
+            SqliteDataMigrationService.VerifyRoundTrip(edit, await store.LoadAsync(root));
+        }
+        finally { DeleteTempRoot(temp); }
+    }
+
+    [Fact]
+    public async Task Repair_schedule_copies_are_independent_and_a_new_commit_does_not_advance_a_stale_copy()
+    {
+        var temp = CreateTempRoot("vehimap-stale-repair");
+        try
+        {
+            var root = CreateDataRoot(temp);
+            var store = new SqliteVehimapDataStore();
+            var first = BuildSampleDataSet();
+            first.Repairs.Add(new VehicleRepair("repair", "veh_1", "Repair", "", "2026-03-01", "2026-04-04",
+                7, VehicleRepair.Waiting, "", "", [new("2026-03-02", "2026-04-03", "2026-04-04", "Original")]));
+            await store.SaveAsync(root, first);
+            var other = first.Copy();
+            var changes = first.Repairs[0].ScheduleChanges;
+            changes[0] = changes[0] with { Reason = "Updated" };
+            Assert.Equal("Original", other.Repairs[0].ScheduleChanges[0].Reason);
+            await store.SaveAsync(root, first);
+            await Assert.ThrowsAsync<DataStoreConflictException>(() => store.SaveAsync(root, other));
+            SqliteDataMigrationService.VerifyRoundTrip(first, await store.LoadAsync(root));
+        }
+        finally { DeleteTempRoot(temp); }
+    }
+
+    [Fact]
+    public async Task Stale_session_cannot_replace_committed_WAL_changes_even_after_export_or_rollback()
+    {
+        var temp = CreateTempRoot("vehimap-stale-wal");
+        try
+        {
+            var root = CreateDataRoot(temp);
+            var store = new SqliteVehimapDataStore();
+            await store.SaveAsync(root, BuildSampleDataSet());
+            var first = await store.LoadAsync(root);
+            var rollback = first.Copy();
+            using var other = OpenDatabase(root);
+            using var command = other.CreateCommand();
+            command.CommandText = "PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0; UPDATE vehicles SET name='Newer';";
+            command.ExecuteNonQuery();
+            Assert.True(new FileInfo(SqliteVehimapDataStore.GetDatabasePath(root) + "-wal").Length > 0);
+
+            first.Settings.SetValue("app", "language", "en-US");
+            await new SqliteBackupService().ExportAsync(Path.Combine(temp, "local.vehimapbak"), root, first);
+            await Assert.ThrowsAsync<DataStoreConflictException>(() => store.SaveAsync(root, first));
+            await Assert.ThrowsAsync<DataStoreConflictException>(() => store.SaveAsync(root, rollback));
+            await Assert.ThrowsAsync<DataStoreConflictException>(() => store.SaveAsync(root, new VehimapDataSet()));
+
+            var fresh = await store.LoadAsync(root);
+            Assert.Equal("Newer", Assert.Single(fresh.Vehicles).Name);
+            Assert.Empty(fresh.Settings.GetValue("app", "language"));
+            fresh.Settings.SetValue("app", "language", "cs-CZ");
+            await store.SaveAsync(root, fresh);
+            await store.SaveAsync(root, fresh);
+            SqliteDataMigrationService.VerifyRoundTrip(fresh, await store.LoadAsync(root));
+        }
+        finally { DeleteTempRoot(temp); }
+    }
+
+    [Fact]
+    public async Task Missing_database_during_an_edit_is_not_recreated_from_memory()
+    {
+        var temp = CreateTempRoot("vehimap-missing-db");
+        try
+        {
+            var root = CreateDataRoot(temp);
+            var store = new SqliteVehimapDataStore();
+            var data = await store.LoadAsync(root);
+            var path = SqliteVehimapDataStore.GetDatabasePath(root);
+            File.Move(path, path + ".saved");
+            await Assert.ThrowsAsync<DataStoreConflictException>(() => store.SaveAsync(root, data));
+            Assert.False(File.Exists(path));
+        }
+        finally { DeleteTempRoot(temp); }
+    }
+
+    [Fact]
+    public async Task Successful_restore_rebases_the_restored_copy_but_not_an_older_editor()
+    {
+        var temp = CreateTempRoot("vehimap-restore-baseline");
+        try
+        {
+            var root = CreateDataRoot(temp);
+            var store = new SqliteVehimapDataStore();
+            var previous = BuildSampleDataSet("Previous");
+            await store.SaveAsync(root, previous);
+            var service = new SqliteBackupService();
+            var path = Path.Combine(temp, "restore.vehimapbak");
+            await service.ExportAsync(path, root, BuildSampleDataSet("Incoming"));
+            var bundle = await service.ImportAsync(path);
+            bundle.Data.Settings.SetValue("notifications", "last_desktop_alert_day", "");
+            await service.RestoreAsync(root, bundle);
+            await Assert.ThrowsAsync<DataStoreConflictException>(() => store.SaveAsync(root, previous));
+            var restored = bundle.Data.Copy();
+            restored.Settings.SetValue("app", "language", "cs-CZ");
+            await store.SaveAsync(root, restored);
+            SqliteDataMigrationService.VerifyRoundTrip(restored, await store.LoadAsync(root));
+        }
+        finally { DeleteTempRoot(temp); }
+    }
+
+    [Fact]
+    public async Task Package_merge_refuses_a_competing_write_after_copy_and_can_retry_after_reload()
+    {
+        var temp = CreateTempRoot("vehimap-stale-import");
+        try
+        {
+            var root = CreateDataRoot(temp);
+            var source = CreateDataRoot(Path.Combine(temp, "source"));
+            var store = new SqliteVehimapDataStore();
+            var data = BuildSampleDataSet("Original");
+            await store.SaveAsync(root, data);
+            var file = Path.Combine(source.DataPath, "attachments", "veh_1", "faktura.pdf");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            await File.WriteAllTextAsync(file, "Attachment");
+            var package = Path.Combine(temp, "import.vehimapvehicle");
+            var service = new VehiclePackageService(null, phase =>
+            {
+                if (phase != "before-commit") return;
+                using var other = OpenDatabase(root);
+                using var command = other.CreateCommand();
+                command.CommandText = "UPDATE settings SET setting_value='77';";
+                Assert.Equal(1, command.ExecuteNonQuery());
+            });
+            await service.ExportVehicleAsync(package, source, BuildSampleDataSet("Incoming"), "veh_1");
+            await Assert.ThrowsAsync<DataStoreConflictException>(() => service.ImportVehicleAsync(package, root, data));
+            Assert.False(PackageImportJournal.Exists(root));
+            Assert.Empty(Directory.GetFiles(Path.Combine(root.DataPath, "attachments"), "*", SearchOption.AllDirectories));
+            var fresh = await store.LoadAsync(root);
+            Assert.Single(fresh.Vehicles);
+            Assert.Equal("77", fresh.Settings.GetValue("reminders", "technical_reminder_days"));
+            var retry = await new VehiclePackageService().ImportVehicleAsync(package, root, fresh);
+            await store.SaveAsync(root, retry.DataSet);
+            Assert.Equal(2, (await store.LoadAsync(root)).Vehicles.Count);
+        }
+        finally { DeleteTempRoot(temp); }
+    }
+}

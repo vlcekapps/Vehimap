@@ -155,7 +155,8 @@ public sealed class VehiclePackageService : IVehiclePackageService
             {
                 // A failed commit or journal removal is ambiguous. Never delete files
                 // that a committed SQLite transaction may already reference.
-                if (result is not null && await pending.IsCommittedAsync(dataRoot, CancellationToken.None).ConfigureAwait(false))
+                if (failure is not DataStoreConflictException && result is not null
+                    && await pending.IsCommittedAsync(dataRoot, CancellationToken.None).ConfigureAwait(false))
                     return result with { RecoveryPending = true };
                 foreach (var path in createdFiles) File.Delete(path);
                 PackageImportJournal.Finish(dataRoot);
@@ -296,6 +297,7 @@ public sealed class VehiclePackageService : IVehiclePackageService
     private static VehimapDataSet MergeDataSets(VehimapDataSet currentDataSet, VehiclePackageData packageData) =>
         new()
         {
+            PersistedSnapshot = currentDataSet.PersistedSnapshot,
             Settings = CloneSettings(currentDataSet.Settings),
             Vehicles = [.. currentDataSet.Vehicles, .. packageData.Vehicles],
             VehicleMetaEntries = [.. currentDataSet.VehicleMetaEntries, .. packageData.VehicleMetaEntries],

@@ -2,12 +2,44 @@
 using Vehimap.Application.Abstractions;
 using Vehimap.Domain.Enums;
 using Vehimap.Domain.Models;
+using Vehimap.Storage.Sqlite;
 using Xunit;
 
 namespace Vehimap.Tests.Unit;
 
 public sealed partial class MainWindowViewModelEditingTests
 {
+    [Theory]
+    [InlineData("cs-CZ", "Databáze se od načtení změnila")]
+    [InlineData("en-US", "The database has changed")]
+    public async Task Stale_vehicle_editor_keeps_input_and_does_not_overwrite_newer_settings(string language, string message)
+    {
+        var root = new VehimapDataRoot(_tempRoot, Path.Combine(_tempRoot, "data"), true);
+        var store = new SqliteVehimapDataStore();
+        var data = BuildBaseDataSet();
+        data.Settings.SetValue("app", "language", language);
+        await store.SaveAsync(root, data);
+        var vm = CreateViewModel(root, store);
+        vm.EditSelectedVehicleCommand.Execute(null);
+        vm.VehicleDetailWorkspace.VehicleEditorName = "Unsaved";
+        var other = await new SqliteVehimapDataStore().LoadAsync(root);
+        other.Settings.SetValue("app", "distance_unit", "mi");
+        other.Settings.SetValue("app", "custom", "Changed");
+        await store.SaveAsync(root, other);
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            await vm.SaveVehicleCommand.ExecuteAsync(null);
+            Assert.True(vm.VehicleDetailWorkspace.IsEditingVehicle);
+            Assert.Equal("Unsaved", vm.VehicleDetailWorkspace.VehicleEditorName);
+            Assert.Contains(message, vm.VehicleDetailWorkspace.VehicleEditorStatus);
+            Assert.Contains(message, vm.ShellStatus);
+            var persisted = await store.LoadAsync(root);
+            Assert.Equal("Milena", Assert.Single(persisted.Vehicles).Name);
+            Assert.Equal("Changed", persisted.Settings.GetValue("app", "custom"));
+        }
+    }
+
     [Fact]
     public async Task Deleting_a_vehicle_only_removes_its_unshared_managed_files()
     {

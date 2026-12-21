@@ -1,2 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vehimap.Storage.Sqlite" />
+  </ItemGroup>
+</Project>

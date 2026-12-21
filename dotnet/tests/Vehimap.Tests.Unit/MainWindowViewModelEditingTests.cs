@@ -1407,7 +1407,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         TestCultureInitializer.ResetToCzech();
     }
 
-    private MainWindowViewModel CreateViewModel(VehimapDataRoot dataRoot, MutableStubLegacyDataStore dataStore,
+    private MainWindowViewModel CreateViewModel(VehimapDataRoot dataRoot, IVehimapDataStore dataStore,
         IVehiclePackageService? vehiclePackageService = null)
     {
         var bootstrapper = new LegacyVehimapBootstrapper(new StubDataRootLocator(dataRoot), dataStore);

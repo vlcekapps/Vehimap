@@ -134,11 +134,16 @@ main window only minimizes to the tray), run from the repository root:
 pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Startup
 pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Core
 pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Editors
+pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile VehicleWrite
 ```
 
 `Startup` requires one real startup/focus test; `Core` requires six named startup,
 menu, save, cancel, TextBox and ComboBox scenarios. `Editors` requires twelve
 workspace/dialog save, cancellation and first/subsequent-field tab-order cases.
+`VehicleWrite` requires two vehicle editor scenarios: validation and a successful
+save, then a competing SQLite write during editing. The conflict test requires
+an isolated launch, modifies only the disposable fixture, and verifies the
+status exposed through UIA, the draft, persisted rows and return focus.
 Do not run a solution build at the same time: the live testhost locks its DLL.
 `All` is the broader suite,
 not a claim that it has already passed. The gate requires a ready server, disables

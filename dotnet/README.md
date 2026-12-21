@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Konflikt při ukládání
+
+Pokud se obsah databáze změnil od načtení, Vehimap změny nesloučí ani nepřepíše. Uživatel si může z otevřeného editoru opsat nebo zkopírovat rozpracované údaje. Před zavřením editoru ověřte, že je ve správné datové složce původní `vehimap.db`. Potom použijte **Soubor → Načíst data znovu** (`F5`) a úpravu zopakujte nad aktuálními daty. Chybějící databázi nejdřív dohledávejte, nezkoušejte zakládat novou.
+
+Pro změny existujících dat vycházejte z výsledku `LoadAsync` nebo jeho `Copy()`. Kopie pro návrat po chybě zachovává výchozí stav. Nově sestavená sada bez něj nemá přepsat neprázdnou databázi. Výslovně potvrzená obnova zálohy je samostatná operace. Podrobnosti a omezení uvádí [předbeta audit](docs/PRE-BETA-AUDIT.md).
+
 ## Spolehlivost editorů před betou
 
 Sedm dialogových editorů má regresní test s pozastaveným zápisem. Při chybě nebo přerušení zápisu připomínky test kontroluje také opakování, návrat fokusu a úspěšný druhý pokus. Testy používají Avalonia Headless bez Appia, nikoli uživatelskou databázi. Viz [postup spuštění](docs/DEVELOPMENT.md#headless-editor-tests) a [předbeta audit](docs/PRE-BETA-AUDIT.md).

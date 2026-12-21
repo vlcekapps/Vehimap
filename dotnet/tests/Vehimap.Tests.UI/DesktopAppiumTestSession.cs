@@ -42,7 +42,7 @@ internal sealed class DesktopAppiumTestSession : IDisposable
             ? null
             : Path.Combine(_temporaryAppRoot, "data");
 
-    public static bool TryStart(out DesktopAppiumTestSession? session, out string reason)
+    public static bool TryStart(out DesktopAppiumTestSession? session, out string reason, bool requireIsolation = false)
     {
         session = null;
         if (!DesktopUiTestConfiguration.TryCreate(out var configuration, out reason))
@@ -57,6 +57,7 @@ internal sealed class DesktopAppiumTestSession : IDisposable
 
         try
         {
+            if (requireIsolation) configuration = configuration with { IsolatedLaunchOnly = true };
             var isolatedLaunch = CreateIsolatedLaunchCopy(configuration.AppPath);
             var driver = CreateDriver(configuration, isolatedLaunch);
             driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(1);

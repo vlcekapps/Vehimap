@@ -533,35 +533,7 @@ internal sealed class DesktopSessionController
         }
     }
 
-    private static VehimapDataSet CloneDataSet(VehimapDataSet source)
-    {
-        return new VehimapDataSet
-        {
-            Settings = CloneSettings(source.Settings),
-            Vehicles = [.. source.Vehicles],
-            HistoryEntries = [.. source.HistoryEntries],
-            FuelEntries = [.. source.FuelEntries],
-            Records = [.. source.Records],
-            VehicleMetaEntries = [.. source.VehicleMetaEntries],
-            Reminders = [.. source.Reminders],
-            MaintenancePlans = [.. source.MaintenancePlans],
-            Repairs = [.. source.Repairs]
-        };
-    }
-
-    private static VehimapSettings CloneSettings(VehimapSettings source)
-    {
-        var clone = new VehimapSettings();
-        foreach (var (section, values) in source.Sections)
-        {
-            foreach (var (key, value) in values)
-            {
-                clone.SetValue(section, key, value);
-            }
-        }
-
-        return clone;
-    }
+    private static VehimapDataSet CloneDataSet(VehimapDataSet source) => source.Copy();
 
     private static void ResetNotificationHistory(VehimapSettings settings)
     {
