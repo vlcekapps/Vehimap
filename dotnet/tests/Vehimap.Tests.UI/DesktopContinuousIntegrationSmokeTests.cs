@@ -1274,6 +1274,31 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     }
 
     [AppiumFact]
+    public void Vehicle_delete_confirmation_returns_to_the_detail_without_removing_data()
+    {
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
+            throw new InvalidOperationException(reason);
+
+        using var session = startedSession!;
+        session.ClickByAccessibilityId("DetailTabButton");
+        session.ClickByAccessibilityId("OpenVehicleDetailWindowButton");
+        session.WithinWindow("VehicleDetailWindow");
+        var original = ReadPersistedData(session).Vehicles;
+        Assert.NotEmpty(original);
+        session.ClickByAccessibilityId("DeleteVehicleButton");
+        session.WithinWindow("ConfirmationWindow");
+        Assert.Equal("ConfirmationCancelButton", session.WaitForFocusedAutomationId(12, "ConfirmationCancelButton"));
+        session.SendKeysToActiveElement(Keys.Tab);
+        Assert.Equal("ConfirmationMessageBox", session.WaitForFocusedAutomationId(12, "ConfirmationMessageBox"));
+        Assert.False(string.IsNullOrWhiteSpace(session.GetNameByAccessibilityId("ConfirmationMessageBox")));
+        session.SendKeysToActiveElement(Keys.Escape);
+        session.WaitForElementToDisappearByAccessibilityId("ConfirmationConfirmButton");
+        session.WithinWindow("VehicleDetailWindow");
+        Assert.Equal("DeleteVehicleButton", session.WaitForFocusedAutomationId(12, "DeleteVehicleButton"));
+        Assert.Equal(original, ReadPersistedData(session).Vehicles);
+    }
+
+    [AppiumFact]
     public void Vehicle_editor_conflict_keeps_focus_and_draft_without_replacing_newer_data()
     {
         if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))

@@ -84,7 +84,8 @@ public sealed class DesktopAppShellControllerTests
             var dialogs = new StubAppShellDialogService { ConfirmBackupResult = false };
             var controller = new DesktopAppShellController(dialogs, new StubUpdateInstallLauncher());
             await controller.RecoverDatabaseAsync(null!, vm);
-            Assert.Equal(root.DataPath, dialogs.ConfirmedRecoveryFolder);
+            Assert.Equal(root.DataPath, dialogs.ConfirmedDestinationFolder);
+            Assert.True(dialogs.Emergency);
             Assert.Equal("broken", await File.ReadAllTextAsync(database));
             var originals = Path.Combine(root.DataPath, "import-backups");
             Assert.False(Directory.Exists(originals));
@@ -346,6 +347,21 @@ public sealed class DesktopAppShellControllerTests
         await controller.ExportBackupAsync(null!, viewModel);
 
         Assert.Equal("Export zálohy byl zrušen.", viewModel.ShellStatus);
+    }
+
+    [Fact]
+    public async Task Ordinary_restore_confirms_the_active_destination_before_reading_the_backup()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var root = new VehimapDataRoot(directory, Path.Combine(directory, "data"), true);
+        var dialogs = new StubAppShellDialogService { ConfirmBackupResult = false };
+        var controller = new DesktopAppShellController(dialogs, new StubUpdateInstallLauncher());
+        var vm = CreateViewModel(root, new StubLegacyDataStore(CreateDataSet()),
+            fileDialogService: new StubFileDialogService(Path.Combine(directory, "test.vehimapbak")));
+        await controller.ImportBackupAsync(null!, vm);
+        Assert.True(dialogs.ConfirmBackupImportCalled);
+        Assert.Equal(root.DataPath, dialogs.ConfirmedDestinationFolder);
+        Assert.False(dialogs.Emergency);
     }
 
     [Fact]
@@ -821,7 +837,8 @@ public sealed class DesktopAppShellControllerTests
         public bool ShowSettingsCalled { get; private set; }
         public bool ConfirmBackupImportCalled { get; private set; }
         public bool ConfirmBackupResult { get; set; } = true;
-        public string? ConfirmedRecoveryFolder { get; private set; }
+        public string? ConfirmedDestinationFolder { get; private set; }
+        public bool Emergency { get; private set; }
         public bool ConfirmDiscardPendingChangesCalled { get; private set; }
         public bool ShowUpdateInstallProgressCalled { get; private set; }
         public bool ShowDataStoreHealthCalled { get; private set; }
@@ -834,10 +851,11 @@ public sealed class DesktopAppShellControllerTests
             return Task.FromResult(SettingsResult);
         }
 
-        public Task<bool> ConfirmBackupImportAsync(Window owner, string backupPath, string? recoveryFolder = null)
+        public Task<bool> ConfirmBackupImportAsync(Window owner, string backupPath, string destinationFolder, bool emergency)
         {
             ConfirmBackupImportCalled = true;
-            ConfirmedRecoveryFolder = recoveryFolder;
+            ConfirmedDestinationFolder = destinationFolder;
+            Emergency = emergency;
             return Task.FromResult(ConfirmBackupResult);
         }
 

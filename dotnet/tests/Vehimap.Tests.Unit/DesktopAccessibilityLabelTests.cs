@@ -737,7 +737,7 @@ public sealed class DesktopAccessibilityLabelTests
         Assert.Contains("Key.Space", bundleCodeBehind);
         Assert.Contains("KeyboardAccessibilityHelper.ShouldSkipGlobalShortcut(e)", bundleCodeBehind);
         Assert.Contains("CanResize=\"True\"", confirmationXaml);
-        Assert.Contains("AutomationProperties.AutomationId=\"ConfirmationMessageScrollViewer\"", confirmationXaml);
+        Assert.Contains("AutomationProperties.AutomationId=\"ConfirmationMessageBox\"", confirmationXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"ConfirmationConfirmButton\"", confirmationXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"ConfirmationCancelButton\"", confirmationXaml);
         Assert.Contains("AutomationProperties.HelpText=\"{i18n:Loc Confirmation.HelpText}\"", confirmationXaml);

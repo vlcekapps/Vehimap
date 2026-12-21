@@ -13,23 +13,28 @@ public partial class RepairEditorWindow : Window
     public RepairEditorWindow(RepairEditorViewModel? model)
     {
         AvaloniaXamlLoader.Load(this);
-        _lifecycle = EditorDialogFocusHelpers.CreateLifecycle<RepairEditorViewModel>(this, model?.FirstControlName ?? "RepairTitleBox", "CancelRepairButton",
+        _lifecycle = EditorDialogFocusHelpers.CreateLifecycle<RepairEditorViewModel>(this,
+            FieldName(model?.FirstField ?? DesktopFocusTarget.RepairTitle)!, "CancelRepairButton",
             vm => vm.SaveCommand, vm => vm.CancelCommand, vm => vm.IsEditing,
             (vm, handler) => vm.FocusRequested += handler, (vm, handler) => vm.FocusRequested -= handler,
-            target => target switch
-            {
-                DesktopFocusTarget.RepairTitle => "RepairTitleBox",
-                DesktopFocusTarget.RepairReportedDate => "RepairReportedDateBox",
-                DesktopFocusTarget.RepairPlannedDate => "RepairPlannedDateBox",
-                DesktopFocusTarget.RepairReminderDays => "RepairReminderDaysBox",
-                DesktopFocusTarget.RepairCompletedDate => "RepairCompletedDateBox",
-                DesktopFocusTarget.RepairOdometer => "RepairOdometerBox",
-                DesktopFocusTarget.RepairCost => "RepairCostBox",
-                DesktopFocusTarget.RepairReason => "RepairReasonBox",
-                _ => null
-            });
+            FieldName);
         DataContext = model;
     }
+
+    private static string? FieldName(DesktopFocusTarget target) => target switch
+    {
+        DesktopFocusTarget.RepairTitle => "RepairTitleBox",
+        DesktopFocusTarget.RepairReportedDate => "RepairReportedDateBox",
+        DesktopFocusTarget.RepairPlannedDate => "RepairPlannedDateBox",
+        DesktopFocusTarget.RepairReminderDays => "RepairReminderDaysBox",
+        DesktopFocusTarget.RepairHistory => "RepairHistoryBox",
+        DesktopFocusTarget.RepairCompletedDate => "RepairCompletedDateBox",
+        DesktopFocusTarget.RepairOdometer => "RepairOdometerBox",
+        DesktopFocusTarget.RepairCost => "RepairCostBox",
+        DesktopFocusTarget.RepairReason => "RepairReasonBox",
+        _ => null
+    };
+
     private async void OnSaveClick(object? sender, RoutedEventArgs e) => await _lifecycle.SaveAndCloseIfValidAsync();
     private void OnCancelClick(object? sender, RoutedEventArgs e) => _lifecycle.CancelAndClose();
 }

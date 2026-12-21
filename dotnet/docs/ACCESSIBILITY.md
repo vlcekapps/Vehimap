@@ -353,6 +353,12 @@ This limitation prevents an Android `Supports` claim for affected name/role/valu
 requirements. It does not change the Windows evidence status, and it is not addressed
 by adding the control type to user-visible text.
 
+## Destructive confirmations and editor errors
+
+- The shared confirmation window starts on the non-destructive action (Cancel or Keep editing). Do not assign a default destructive button. Tab cycles through the read-only message, explicit confirmation and cancellation; Escape cancels. Present both paths in the restore message. Own the dialog from the active workspace, not a disabled parent.
+- A failed editor write must keep the draft, clear the busy state, expose the localized error through the status control and return focus to a visible input. Validation still targets the specific invalid field. For repairs the fallback depends on the action: title, planned date, history selection or reason.
+- Automated keyboard and UI Automation checks are not proof of speech. Follow the [manual protocol](accessibility/manual-test-protocol.md#destructive-actions-and-failed-writes) with each reader.
+
 ## Temporary TextBox fallback retirement
 
 The `KeyboardAccessibilityHelper.cs` live-region fallback for text editing exists only

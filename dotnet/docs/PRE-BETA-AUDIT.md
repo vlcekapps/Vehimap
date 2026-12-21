@@ -199,6 +199,18 @@ Release verification: 910 unit, 130 compatibility and 37 UI configuration tests 
 
 The separate Appium Windows `Recovery` profile passed **2/2** on that local nightly. Normal startup reached the vehicle list. With a synthetic damaged database, UI Automation exposed the failed path and recovery advice, the matching localized emergency action was enabled and ordinary import was disabled. The original database and managed test file remained in place, no safety directory was created, and no Vehimap process remained. This checks discovery, not the picker, confirmation or spoken output.
 
+## Confirmation and write-failure accessibility, 21 December 2026
+
+The shared confirmation window previously described the affirmative action as focused even on emergency restore, where Cancel actually had focus. Ordinary restore, deletion and discard started on the destructive action. All now start on Cancel or Keep editing, with keyboard access to the read-only text. Ordinary restore now includes both paths like emergency restore. Headless Avalonia tests exercise Enter without navigation, Tab to the text, Escape, reverse navigation and deliberate confirmation for both restore modes and discard.
+
+The new delayed disk-full tests initially failed in the repair editor: focus returned to the previous button rather than an input. Failure now requests the first field for the current repair action, without overriding field-specific validation. All seven editor cases check the accessible status, preserved draft, focus and a single successful retry after the failed write.
+
+Appium Windows found a separate return-focus problem in the isolated detail window. On `2.0.0-nightly.local.20261221105706` the Recovery profile passed 2/3: Escape closed the dialog but the delete button did not regain focus (local evidence `dotnet/artifacts/windows-ui/9c13158019b44c32a5d8fbd80bf072df/windows-ui.trx`). The active workspace now handles focus after the asynchronous command releases the button. The same profile passed 3/3 on `2.0.0-nightly.local.20261221110044`, including unchanged SQLite vehicles after cancellation (`dotnet/artifacts/windows-ui/42ca8d3927eb43c6914c091bb1acf04e/windows-ui.trx`). Neither run chose a file in the native picker or measured speech.
+
+On the same final nightly, live `VehicleWrite` passed 2/2 (local evidence `dotnet/artifacts/windows-ui/5de0f8c4356d41f28d8d2a2d389e8ef2/windows-ui.trx`). A concurrent change survived a rejected save, the UIA error and draft were present, and focus returned to the name field and then the initiating edit button after cancel. The second test verified invalid-date focus, corrected dates persisted in SQLite and keyboard navigation after saving. No test process remained.
+
+Release verification: 921 unit, 130 compatibility and 37 UI configuration tests passed; the default run skipped 74 opt-in UI scenarios, of which the two live profiles exercised five separately. The storage gate passed 118 compatibility and 49 unit cases. Nightly packaging, installer checksum, metadata and published license checks passed. No installer was run. See the [manual follow-up](accessibility/manual-test-protocol.md#destructive-actions-and-failed-writes).
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

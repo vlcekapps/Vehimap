@@ -51,6 +51,29 @@ customer-facing Accessibility Conformance Report.
 12. Export calendar, service book HTML, cost TSV/HTML and printable vehicle
     report; verify labels, units and user-entered data preservation.
 
+## Destructive Actions And Failed Writes
+
+Use only a disposable copy with synthetic records and attachments. Never damage a
+real database or fill the system drive. Repeat in English and Czech with each
+screen reader. Note the actual speech and focus separately.
+
+1. Select a backup using the native picker for ordinary and emergency restore.
+   Verify Cancel has focus. Press Enter and check that nothing changed. Reopen,
+   press Tab and read both paths, including the end of long paths. Select and
+   copy the message. Escape must cancel; a deliberate confirmation must still
+   be reachable by keyboard.
+2. With the unreadable fixture, reject an incomplete backup and check the
+   announcement. Then restore a complete backup. Verify the selected vehicle,
+   its attachment and the reported location of preserved originals.
+3. From a separate vehicle detail window, choose Delete. Verify the vehicle and
+   consequences in the message, cancel and check focus on the initiating button.
+   Confirm that the vehicle is still present. When discarding edits verify that
+   the initial action instead keeps the draft.
+4. On an isolated write conflict or temporarily blocked save, record whether
+   the error is heard, whether busy status clears and which field receives
+   focus. Verify the draft is intact. Retry only after resolving the cause;
+   never overwrite a newer revision to test a retry.
+
 ## Evidence To Record
 
 For each run, save a note in `dotnet/docs/accessibility-evidence/` with:

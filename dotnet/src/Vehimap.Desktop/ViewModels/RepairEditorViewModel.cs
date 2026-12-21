@@ -38,7 +38,13 @@ public sealed partial class RepairEditorViewModel : ObservableObject
         RepairAction.Complete => "Repairs.Action.Complete",
         _ => "Repairs.Action.CannotRepair"
     });
-    public string FirstControlName => IsDefinition ? "RepairTitleBox" : IsReschedule ? "RepairPlannedDateBox" : IsCompletion ? "RepairHistoryBox" : "RepairReasonBox";
+    public DesktopFocusTarget FirstField => _action switch
+    {
+        RepairAction.Create or RepairAction.Edit => DesktopFocusTarget.RepairTitle,
+        RepairAction.Reschedule => DesktopFocusTarget.RepairPlannedDate,
+        RepairAction.Complete => DesktopFocusTarget.RepairHistory,
+        _ => DesktopFocusTarget.RepairReason
+    };
     public string DateExample => _dates.FormatDate(new DateOnly(2026, 9, 30), _culture);
     public string OdometerLabel => DesktopLocalization.LiveLocalizer.Format("Repairs.Odometer", new AppUnitFormatService().GetDistanceUnitLabel(_units));
     public IReadOnlyList<LocalizedOptionViewModel> HistoryOptions { get; }
@@ -121,7 +127,12 @@ public sealed partial class RepairEditorViewModel : ObservableObject
             }
             var error = await _save(new RepairChange(_action, _vehicleId, _repair?.Id, RepairTitle, Description,
                 reported, planned, days, Reason, completed, km, amount, SelectedHistory?.Value ?? ""));
-            if (error is not null) { Status = error; return; }
+            if (error is not null)
+            {
+                Status = error;
+                FocusRequested?.Invoke(FirstField);
+                return;
+            }
             IsEditing = false;
         }
         catch (RepairInputException ex)
@@ -131,6 +142,7 @@ public sealed partial class RepairEditorViewModel : ObservableObject
         catch (Exception)
         {
             Status = L("Repairs.Error.Save");
+            FocusRequested?.Invoke(FirstField);
         }
     }
 

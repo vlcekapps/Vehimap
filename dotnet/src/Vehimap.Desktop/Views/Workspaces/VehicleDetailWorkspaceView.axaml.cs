@@ -24,12 +24,13 @@ public partial class VehicleDetailWorkspaceView : WorkspaceViewBase<VehicleDetai
     }
 
     protected override bool SupportsFocusTarget(DesktopFocusTarget target) =>
-        target is DesktopFocusTarget.VehicleDetailPrimaryAction;
+        target is DesktopFocusTarget.VehicleDetailPrimaryAction or DesktopFocusTarget.VehicleDetailDeleteAction;
 
     protected override Control? ResolveFocusTarget(DesktopFocusTarget target) =>
         target switch
         {
             DesktopFocusTarget.VehicleDetailPrimaryAction => ResolvePrimaryAction(),
+            DesktopFocusTarget.VehicleDetailDeleteAction => this.FindControl<Button>("DeleteVehicleButton"),
             _ => null
         };
 

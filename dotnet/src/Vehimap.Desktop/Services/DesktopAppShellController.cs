@@ -131,7 +131,7 @@ internal sealed class DesktopAppShellController
                 return;
             }
 
-            var confirmed = await _dialogService.ConfirmBackupImportAsync(owner, backupPath).ConfigureAwait(true);
+            var confirmed = await _dialogService.ConfirmBackupImportAsync(owner, backupPath, shell.DataPath, emergency: false).ConfigureAwait(true);
             if (!confirmed)
             {
                 shell.ShellStatus = L("AppShell.Controller.ImportBackupNotConfirmed");
@@ -153,7 +153,7 @@ internal sealed class DesktopAppShellController
         {
             var path = await shell.PickBackupImportPathAsync(cancellationToken).ConfigureAwait(true);
             if (string.IsNullOrWhiteSpace(path) ||
-                !await _dialogService.ConfirmBackupImportAsync(owner, path, target.Root.DataPath).ConfigureAwait(true))
+                !await _dialogService.ConfirmBackupImportAsync(owner, path, target.Root.DataPath, emergency: true).ConfigureAwait(true))
             {
                 shell.ShellStatus = L("AppShell.Controller.ImportBackupCancelled");
                 return;

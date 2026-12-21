@@ -1130,7 +1130,13 @@ public partial class MainWindow : Window
                 DesktopLocalization.Localizer.GetString("Dialog.Cancel"))
         };
 
-        return await confirmation.ShowDialog<bool>(this);
+        var owner = _activeWorkspaceWindow ?? this;
+        var confirmed = await confirmation.ShowDialog<bool>(owner);
+        // The asynchronous delete command disables its own button until it returns.
+        // Defer focus through the workspace; the menu has its own vehicle-list return.
+        if (!confirmed && owner is VehicleDetailWindow && owner == _activeWorkspaceWindow)
+            RequestFocus(DesktopFocusTarget.VehicleDetailDeleteAction);
+        return confirmed;
     }
 
     private Control? ResolveFocusTarget(DesktopFocusTarget target)

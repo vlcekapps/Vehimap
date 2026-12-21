@@ -29,7 +29,9 @@ After an installation failure the desktop probes again. Only the same verified t
 
 ## Windows UI check
 
-With Appium Windows running locally on port 4725, close Vehimap and run `pwsh -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Recovery` from the repository root. This checks the published Windows nightly using two isolated copies: normal startup focus and a deliberately unreadable database. The second case verifies the accessible error and matching localized File menu action, blocks ordinary import and leaves the fixture intact. It does not choose a backup or confirm replacement. Still check spoken feedback, initial Cancel focus, rejection of incomplete backups and successful replacement manually with disposable data and NVDA/Narrator.
+With Appium Windows running locally on port 4725, close Vehimap and run `pwsh -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Recovery` from the repository root. It uses isolated copies to check normal startup focus, a deliberately unreadable database and canceling a vehicle deletion from a modal detail. The damaged fixture verifies the accessible error and matching localized File menu action, blocks ordinary import and leaves the fixture intact. The deletion check exercises the shared confirmation dialog on Windows, not the native backup picker.
+
+Both restore confirmations show the backup file and destination. The initial focused action cancels. Tab reaches the read-only review text and the next Tab reaches the restore action. Headless checks exercise these dialogs directly. Still check spoken feedback, the file picker, refusal of incomplete backups and successful replacement manually with disposable data and NVDA/Narrator.
 
 ## Restart And Recovery
 

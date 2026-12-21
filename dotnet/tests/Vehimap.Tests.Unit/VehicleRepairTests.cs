@@ -114,8 +114,11 @@ public sealed class VehicleRepairTests
             var fail = true;
             var model = new RepairEditorViewModel(RepairAction.Complete, "v", repair, [], culture, new AppUnitPreferences(unit, "l"),
                 c => { saved = c; return Task.FromResult<string?>(fail ? "Test failure" : null); });
+            var requests = new List<DesktopFocusTarget>();
+            model.FocusRequested += requests.Add;
             model.CompletedDate = date; model.Odometer = "100"; model.Cost = cost; model.Reason = "Moje oprava";
             await model.SaveCommand.ExecuteAsync(null);
+            Assert.Equal(DesktopFocusTarget.RepairHistory, Assert.Single(requests));
             Assert.True(model.IsEditing); Assert.Equal("Test failure", model.Status); Assert.Equal(km, saved!.Odometer);
             Assert.Equal("2500.5", saved.Cost); Assert.Equal("Moje oprava", saved.Reason);
             fail = false; await model.SaveCommand.ExecuteAsync(null);

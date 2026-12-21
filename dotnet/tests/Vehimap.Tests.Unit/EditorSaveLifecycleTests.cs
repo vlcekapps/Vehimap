@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Services;
+using Vehimap.Desktop.Localization;
 using Vehimap.Desktop.ViewModels;
 using Vehimap.Desktop.Views;
 using Vehimap.Domain.Models;
@@ -17,6 +20,74 @@ public sealed partial class MainWindowViewModelEditingTests
 {
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<Desktop.App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+
+    [Theory]
+    [InlineData("vehicle", "VehicleEditorNameBox", "Vehicle")]
+    [InlineData("history", "HistoryEditorDateBox", "History")]
+    [InlineData("fuel", "FuelEditorDateBox", "Fuel")]
+    [InlineData("reminder", "ReminderEditorTitleBox", "Reminder")]
+    [InlineData("maintenance", "MaintenanceEditorTitleBox", "Maintenance")]
+    [InlineData("record", "RecordEditorTitleBox", "Record")]
+    [InlineData("repair", "RepairTitleBox", "Repair")]
+    public async Task Editor_capacity_failure_announces_error_returns_to_field_and_allows_retry(
+        string kind, string target, string prefix)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(MainWindowViewModelEditingTests));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await session.Dispatch(async () =>
+        {
+            var root = new VehimapDataRoot(_tempRoot, Directory.CreateDirectory(Path.Combine(_tempRoot, "data")).FullName, true);
+            var store = new MutableStubLegacyDataStore(BuildBaseDataSet(), cloneOnLoad: true);
+            var vm = CreateViewModel(root, store);
+            var (editor, saved) = PrepareDialog(kind, vm);
+            var owner = new Window();
+            owner.Show();
+            var result = editor.ShowDialog<bool>(owner);
+            try
+            {
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                var field = editor.FindControl<TextBox>(target)!;
+                var draft = field.Text;
+                Assert.False(string.IsNullOrWhiteSpace(draft));
+                Assert.True(editor.FindControl<Button>($"Cancel{prefix}Button")!.Focus());
+                store.WriteBarrier = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                SendChord(editor, PhysicalKey.S, RawInputModifiers.Control);
+                var write = kind switch
+                {
+                    "vehicle" => vm.SaveVehicleCommand.ExecutionTask,
+                    "history" => vm.SaveHistoryCommand.ExecutionTask,
+                    "fuel" => vm.SaveFuelCommand.ExecutionTask,
+                    "reminder" => vm.SaveReminderCommand.ExecutionTask,
+                    "maintenance" => vm.SaveMaintenanceCommand.ExecutionTask,
+                    "record" => vm.SaveRecordCommand.ExecutionTask,
+                    _ => ((RepairEditorViewModel)editor.DataContext!).SaveCommand.ExecutionTask
+                };
+                Assert.Equal(1, store.SaveCalls);
+                store.WriteBarrier.SetException(new DataStoreFullException(new IOException("test")));
+                await write!.WaitAsync(timeout.Token);
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                Assert.False(result.IsCompleted);
+                Assert.False(saved(store.CurrentDataSet));
+                var status = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
+                    control => AutomationProperties.GetAutomationId(control) == $"{prefix}EditorStatusText");
+                Assert.Contains(DesktopLocalization.Localizer.GetString("Error.Detail.DiskFull"), status.Text);
+                Assert.Equal(status.Text, AutomationProperties.GetName(status));
+                Assert.True(field.IsFocused);
+                Assert.Equal(draft, field.Text);
+                store.WriteBarrier = null;
+                SendChord(editor, PhysicalKey.S, RawInputModifiers.Control);
+                Assert.True(await result.WaitAsync(timeout.Token));
+                Assert.True(saved(store.CurrentDataSet));
+                Assert.Equal(2, store.SaveCalls);
+            }
+            finally
+            {
+                store.WriteBarrier?.TrySetResult();
+                owner.Close();
+            }
+            return true;
+        }, timeout.Token);
+    }
 
     [Theory]
     [InlineData(true)]

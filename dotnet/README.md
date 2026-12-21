@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Bezpečné potvrzování a návrat do editoru
+
+V potvrzení obnovy, odstranění vozidla a zahození změn je první volbou **Zrušit** nebo **Pokračovat v úpravách**. Tab přejde na text jen pro čtení, další Tab na potvrzení. Escape dialog zruší. Zdroj i cíl obnovy jsou součástí textu, nikoli jen nápovědy. Při chybě zápisu se editor nemá zavřít ani ztratit rozpracované hodnoty.
+
+Testy `ConfirmationDialogTests.cs` a `EditorSaveLifecycleTests.cs` ověřují dialogy přes Avalonia Headless. Pro živé ověření Windows spusťte s Appiem a zavřeným Vehimapem `pwsh -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Recovery` a poté profil `VehicleWrite`. Používejte pouze testovací kopie; profil zápisu používá schránku. Ruční poslech je popsán v [protokolu přístupnosti](docs/accessibility/manual-test-protocol.md#destructive-actions-and-failed-writes).
+
 ## Nedostatek místa při obnově
 
 Pokud se obnova nedokončí, ukončete Vehimap, uvolněte místo **na stejném disku mimo datovou složku Vehimapu** a aplikaci znovu spusťte. Ponechte celou datovou složku včetně příloh, souborů SQLite, `.restore-journal.json`, `import-backups` a pracovních složek. Při návratu k původnímu stavu potřebuje aplikace místo i na další kopii původních příloh. Před opakováním obnovy zkontrolujte vozidla a otevřete některou známou přílohu. Pokud se data stále nenačtou, nemažte záznam obnovy ani databázi.

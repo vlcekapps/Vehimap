@@ -7,6 +7,7 @@ public enum DesktopFocusTarget
     VehicleSearch,
     SelectedVehicleTabHeader,
     VehicleDetailPrimaryAction,
+    VehicleDetailDeleteAction,
     VehicleEditorName,
     VehicleEditorCategory,
     VehicleEditorMakeModel,
@@ -70,5 +71,5 @@ public enum DesktopFocusTarget
     SmartAdvisorList,
     RecordUnplannedRepairAction,
     RepairTitle, RepairReportedDate, RepairPlannedDate, RepairReminderDays,
-    RepairCompletedDate, RepairReason, RepairOdometer, RepairCost
+    RepairCompletedDate, RepairReason, RepairOdometer, RepairCost, RepairHistory
 }

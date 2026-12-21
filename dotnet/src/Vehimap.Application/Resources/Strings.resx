@@ -60,7 +60,7 @@
   <data name="Common.Search" xml:space="preserve"><value>Search</value></data>
   <data name="Common.Sort" xml:space="preserve"><value>Sort</value></data>
   <data name="Common.SortDescending" xml:space="preserve"><value>Descending</value></data>
-  <data name="Confirmation.HelpText" xml:space="preserve"><value>Confirmation dialog. Focus is on the confirmation button; Escape cancels the action.</value></data>
+  <data name="Confirmation.HelpText" xml:space="preserve"><value>Press Tab to review the confirmation text. Escape cancels the action.</value></data>
   <data name="Confirmation.MessageName" xml:space="preserve"><value>Confirmation text</value></data>
   <data name="DataStoreHealth.CloseName" xml:space="preserve"><value>Close data set 2.0 check</value></data>
   <data name="DataStoreHealth.CopyDiagnostics" xml:space="preserve"><value>Copy diagnostics</value></data>
@@ -2014,7 +2014,7 @@ Status: {5}</value></data>
   <data name="Recovery.MissingAttachment" xml:space="preserve"><value>A managed attachment is missing from this backup. Select a complete backup.</value></data>
   <data name="Error.Detail.DiskFull" xml:space="preserve"><value>There is not enough free disk space. Free up space outside the Vehimap data folder.</value></data>
   <data name="AppShell.ImportBackup.ConfirmTitle" xml:space="preserve"><value>Restore data from backup</value></data>
-  <data name="AppShell.ImportBackup.ConfirmMessage" xml:space="preserve"><value>Do you really want to replace the currently loaded data with the backup content?{0}{0}{1}{0}{0}This step replaces the current Vehimap data set.</value></data>
+  <data name="AppShell.ImportBackup.ConfirmMessage" xml:space="preserve"><value>Replace the current data and all managed attachments with the contents of the backup?{0}{0}Backup file: {1}{0}Destination folder: {2}{0}{0}Before replacing the data, Vehimap will create a safety copy in the import-backups subfolder.</value></data>
   <data name="AppShell.ImportBackup.ConfirmAction" xml:space="preserve"><value>Restore data</value></data>
   <data name="AppShell.ImportBackup.NotLoaded" xml:space="preserve"><value>Backup restore could not be prepared because no data is loaded.</value></data>
   <data name="AppShell.ImportBackup.Success" xml:space="preserve"><value>Data was restored from backup {0}.</value></data>

@@ -578,8 +578,11 @@ public sealed class I18nFoundationTests
         Assert.Equal("Uložení dat", czech.GetString("Shell.DataModeLabel"));
         Assert.Equal("Vehimap is ready.", english.GetString("Shell.Status.Ready"));
         Assert.Equal("Vehimap je připraven.", czech.GetString("Shell.Status.Ready"));
-        Assert.EndsWith("This step replaces the current Vehimap data set.", english.Format("AppShell.ImportBackup.ConfirmMessage", Environment.NewLine, "backup.vehimapbak"), StringComparison.Ordinal);
-        Assert.EndsWith("Tento krok nahradí aktuální datovou sadu Vehimapu.", czech.Format("AppShell.ImportBackup.ConfirmMessage", Environment.NewLine, "zaloha.vehimapbak"), StringComparison.Ordinal);
+        foreach (var key in new[] { "AppShell.ImportBackup.ConfirmMessage", "Recovery.ConfirmMessage" })
+        {
+            Assert.Contains("Backup file: backup.vehimapbak\nDestination folder: data", english.Format(key, "\n", "backup.vehimapbak", "data"));
+            Assert.Contains("Soubor zálohy: zaloha.vehimapbak\nCílová složka: data", czech.Format(key, "\n", "zaloha.vehimapbak", "data"));
+        }
         Assert.Equal("The manifest does not contain release/version.", english.GetString("UpdateManifest.Error.MissingVersion"));
         Assert.Equal("Manifest neobsahuje položku release/version.", czech.GetString("UpdateManifest.Error.MissingVersion"));
         Assert.Equal("The vehicles row 2 must contain 12 fields.", english.Format("LegacySection.Error.InvalidFieldCount", english.GetString("LegacyData.Section.Vehicles"), 2, english.Format("LegacySection.FieldCount.Count", 12)));

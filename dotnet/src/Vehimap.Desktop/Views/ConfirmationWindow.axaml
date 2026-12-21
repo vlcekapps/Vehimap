@@ -5,9 +5,9 @@
         xmlns:vm="using:Vehimap.Desktop.ViewModels"
         x:Class="Vehimap.Desktop.Views.ConfirmationWindow"
         x:DataType="vm:ConfirmationDialogViewModel"
-        Width="560"
-        Height="280"
-        MinWidth="520"
+        Width="620"
+        Height="380"
+        MinWidth="420"
         MinHeight="240"
         CanResize="True"
         ShowInTaskbar="False"
@@ -16,22 +16,23 @@
         AutomationProperties.Name="{Binding Title}"
         AutomationProperties.AutomationId="ConfirmationWindow"
         AutomationProperties.HelpText="{i18n:Loc Confirmation.HelpText}">
-  <Grid Margin="20" RowDefinitions="Auto,*,Auto">
+  <Grid Margin="20" RowDefinitions="Auto,*,Auto" KeyboardNavigation.TabNavigation="Cycle">
     <TextBlock FontSize="22"
                FontWeight="SemiBold"
+               TextWrapping="Wrap"
                Text="{Binding Title}"
                AutomationProperties.Name="{Binding Title}"
                AutomationProperties.AutomationId="ConfirmationHeadingText"
                AutomationProperties.HeadingLevel="1" />
-    <ScrollViewer Grid.Row="1"
-                  Margin="0,16,0,0"
-                  VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled"
-                  AutomationProperties.Name="{i18n:Loc Confirmation.MessageName}"
-                  AutomationProperties.AutomationId="ConfirmationMessageScrollViewer">
-      <TextBlock Text="{Binding Message}"
-                 TextWrapping="Wrap" />
-    </ScrollViewer>
+    <TextBox x:Name="MessageBox" Grid.Row="1"
+             Margin="0,16,0,0"
+             Text="{Binding Message, Mode=OneWay}"
+             IsReadOnly="True"
+             AcceptsReturn="True"
+             TextWrapping="Wrap"
+             ScrollViewer.VerticalScrollBarVisibility="Auto"
+             AutomationProperties.Name="{i18n:Loc Confirmation.MessageName}"
+             AutomationProperties.AutomationId="ConfirmationMessageBox" />
     <StackPanel Grid.Row="2"
                 Margin="0,18,0,0"
                 Orientation="Horizontal"
@@ -46,6 +47,7 @@
       <Button x:Name="CancelButton" MinWidth="120"
               Click="OnCancelClick"
               Content="{Binding CancelLabel}"
+              AutomationProperties.AcceleratorKey="Esc"
               AutomationProperties.Name="{Binding CancelLabel}"
               AutomationProperties.AutomationId="ConfirmationCancelButton" />
     </StackPanel>

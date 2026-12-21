@@ -22,6 +22,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 - Desktopová nightly nabízí v menu Vozidlo a v Historii akci pro zaznamenání již provedené neplánované opravy. Samostatný dialog uloží datum, popis, tachometr, cenu a poznámku do historie; náklad i servisní knížka používají tento jediný záznam. Servisní plány se nezakládají ani neoznačují za dokončené. Rozhraní je česky i anglicky a zrušení nic nezapisuje.
 
 ### Opraveno
+- Po zrušení odstranění vozidla v samostatném detailu se fokus vrátí na tlačítko „Odstranit vozidlo“.
+- Při obnově dat, odstranění vozidla a zahazování změn je po otevření potvrzovacího okna vybraná bezpečná volba. Enter tak nepotvrdí nevratnou akci. Klávesou Tab lze přejít na text, přečíst si ho a zkopírovat. Běžná i nouzová obnova ukazují soubor zálohy i cílovou složku.
+- Po neúspěšném zápisu závady se fokus vrací do příslušného pole editoru. Rozepsané hodnoty zůstávají k dispozici pro další pokus.
 - Při nouzové obnově Vehimap znovu zkontroluje poškozenou databázi ještě před rozbalením zálohy. Pokud se databáze změnila nebo předchozí obnova čeká na dokončení, další pokus nevytvoří novou pracovní kopii. Po zamčení přílohy nezůstává prázdná bezpečnostní záloha. Hlášení v češtině i angličtině rozlišuje, kdy lze obnovu zopakovat a kdy je nutný restart.
 - Když při obnově zálohy dojde místo, Vehimap po neúspěšném pokusu uklidí vlastní nedokončenou pracovní kopii, pokud to disk dovolí. Při dalším spuštění tak zbytečně neubývá volné místo. Bezpečnostní kopie pro návrat k původním datům zůstává zachovaná. Nedostatek místa při kopírování databáze nyní oznámí česky nebo anglicky.
 - Cena tankování nebo historické události už nevyvolá falešné oznámení o termínu ani nezakryje skutečné upozornění. Na dashboardu se mezi nejbližšími termíny nezobrazují běžné záznamy historie a tankování. V časové ose vozidla zůstávají.
