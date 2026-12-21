@@ -181,6 +181,14 @@ For 500 vehicles, cumulative shell allocations fell from 1,084 to 103 MB and gua
 
 Release verification: 908 unit, 123 compatibility and 37 UI configuration tests passed; the standard run skipped 72 opt-in scenarios. The storage gate independently reran 111 compatibility and 47 unit tests. Local Windows nightly `2.0.0-nightly.local.20261221094556` passed packaging, checksum, metadata and license checks without installing. Appium Windows `Startup` passed 1/1 against the local publish (vehicle-list focus, status and detail controls, clean exit). Local evidence: `dotnet/artifacts/windows-ui/705bcc33d6cb46a0aebcf4ae685ccfa7/windows-ui.trx`. This was not a large-fleet UI or speech test.
 
+## Restore on a space-constrained NTFS volume, 21 December 2026
+
+The original implementation left incomplete safety copies after pre-journal failures and leaked an additional attachment scratch directory after each interrupted rollback. Three local regression cases reproduced this before the fix. On a handled exception the writer now attempts to discard only the current unpublished copy or uninstalled scratch tree, never published evidence or another attempt's directory. SQLite online backup now maps SQLITE_FULL to the existing localized capacity message. Page-limit tests verify destination preservation, both languages and retry.
+
+[Hosted Windows run 50776819530](https://github.com/vlcekapps/Vehimap/actions/runs/50776819530) passed all four ordinary restore scenarios at `d9003647` on a disposable 128 MiB NTFS VHDX. Staging and safety-copy failures left the live data intact. Replacement and cancellation during low space left recoverable evidence through two more failed loads. Each scenario verified original rows and attachment bytes after space was released, followed by successful replacement and verification of the incoming data. See [the repeatable protocol](RESTORE-RECOVERY.md#volume-capacity).
+
+Local Release tests: 908 unit, 127 compatibility and 37 UI configuration tests passed; 72 live Appium scenarios were skipped. The storage gate reran 115 compatibility and 47 unit tests. Local Windows `2.0.0-nightly.local.20261221100725` passed packaging, metadata, checksum and published license checks. No installer was run.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in
@@ -190,10 +198,10 @@ backend disconnect is preserved separately, along with the safe-teardown correct
 The September nightly was `2.0.0-nightly.local.20260909215058`. These results narrow the
 following list; they do not close it wholesale.
 
-- Follow-up: the process-termination part of restore safety now has a journal, repeatable rollback and real child-process kill regressions, described in [RESTORE-RECOVERY.md](RESTORE-RECOVERY.md). Physical power loss, filesystem durability and disk-full failure remain distinct validation work; do not advertise power-loss-atomic restore. The actual safety directory is `data/import-backups/<id>/`; preserve it with the journal on failure.
+- Follow-up: the process-termination part of restore safety now has a journal, repeatable rollback and real child-process kill regressions, described in [RESTORE-RECOVERY.md](RESTORE-RECOVERY.md). Physical power loss and filesystem durability remain distinct validation work; do not advertise power-loss-atomic restore. The actual safety directory is `data/import-backups/<id>/`; preserve it with the journal on failure.
 - Exercise the new emergency restore from File with NVDA and Narrator using disposable data only. Check the startup error, source and destination, initial Cancel focus, refusal of an incomplete backup and the location of preserved files after successful recovery.
 - ZIP expansion/entry-count limits and bounded legacy imports have focused regressions; see [IMPORT-SAFETY.md](IMPORT-SAFETY.md). Numeric boundary tests are not exhaustive fuzzing. The fleet runs above do not cover extreme attachment volume, very long text, highly skewed fleets or a memory-constrained host. Archive bounds are not a total memory guarantee.
-- Test restore and rollback on a genuinely full disposable volume. The SQLite capacity test and injected filesystem exceptions do not cover every phase of recovery or a second failure during rollback.
+- The NTFS capacity run covers normal restore and repeated failure during rollback. Emergency replacement of an unreadable database still has injected failures only for disk exhaustion. Zero free clusters, metadata-only failures, failure to remove scratch files and other filesystems are not covered by this run.
 - The complete extended UI suite, native Windows focus and speech after a failed save with NVDA/Narrator, high contrast/scaling, real installer update/relaunch and macOS/Linux/Android execution remain independent acceptance work. Current TextBox/UIA and native-tray limitations remain in `ACCESSIBILITY.md`; no new ACR conformance claim is made.
 - Some shell cards intentionally hide editing actions while their workspace windows expose them. The tests now use the implemented entry points; making all cards consistent is a separate UX decision, not grounds for silently changing an assertion or bringing inline editors back.
 
