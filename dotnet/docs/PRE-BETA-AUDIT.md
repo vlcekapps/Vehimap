@@ -189,6 +189,16 @@ The original implementation left incomplete safety copies after pre-journal fail
 
 Local Release tests: 908 unit, 127 compatibility and 37 UI configuration tests passed; 72 live Appium scenarios were skipped. The storage gate reran 115 compatibility and 47 unit tests. Local Windows `2.0.0-nightly.local.20261221100725` passed packaging, metadata, checksum and published license checks. No installer was run.
 
+## Emergency restore under disk pressure, 21 December 2026
+
+Two regressions failed before the fix: repeated emergency replacement with an outstanding journal retained a full new staging copy, and a locked original attachment left a misleading empty safety directory. The desktop now checks the confirmed target before archive extraction, and storage checks for pending operations before staging. Failed installation keeps the recovery action only for the same verified target. A changed target or failed probe removes the outdated startup instruction and requests a restart.
+
+[Hosted Windows run 50781394692](https://github.com/vlcekapps/Vehimap/actions/runs/50781394692) passed all seven capacity cases at `bcc2d9c7` on a disposable NTFS VHDX. In addition to ordinary restore it covered emergency attachment and SQLite staging and a failed auxiliary allocation after both replacements, before commit. All three verified the bytes of the unreadable database, WAL, SHM, rollback journal and managed attachment before freeing space and in the safety copy after retry. The incoming dataset and managed file were verified separately.
+
+Release verification: 910 unit, 130 compatibility and 37 UI configuration tests passed. The UI project was rerun after adding the recovery scenario (73 opt-in live tests skipped without Appium). The storage gate passed 118 compatibility and 49 unit cases. Local Windows `2.0.0-nightly.local.20261221103352` passed installer packaging, checksum, metadata and published license checks. The installer was not executed.
+
+The separate Appium Windows `Recovery` profile passed **2/2** on that local nightly. Normal startup reached the vehicle list. With a synthetic damaged database, UI Automation exposed the failed path and recovery advice, the matching localized emergency action was enabled and ordinary import was disabled. The original database and managed test file remained in place, no safety directory was created, and no Vehimap process remained. This checks discovery, not the picker, confirmation or spoken output.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in
@@ -201,7 +211,7 @@ following list; they do not close it wholesale.
 - Follow-up: the process-termination part of restore safety now has a journal, repeatable rollback and real child-process kill regressions, described in [RESTORE-RECOVERY.md](RESTORE-RECOVERY.md). Physical power loss and filesystem durability remain distinct validation work; do not advertise power-loss-atomic restore. The actual safety directory is `data/import-backups/<id>/`; preserve it with the journal on failure.
 - Exercise the new emergency restore from File with NVDA and Narrator using disposable data only. Check the startup error, source and destination, initial Cancel focus, refusal of an incomplete backup and the location of preserved files after successful recovery.
 - ZIP expansion/entry-count limits and bounded legacy imports have focused regressions; see [IMPORT-SAFETY.md](IMPORT-SAFETY.md). Numeric boundary tests are not exhaustive fuzzing. The fleet runs above do not cover extreme attachment volume, very long text, highly skewed fleets or a memory-constrained host. Archive bounds are not a total memory guarantee.
-- The NTFS capacity run covers normal restore and repeated failure during rollback. Emergency replacement of an unreadable database still has injected failures only for disk exhaustion. Zero free clusters, metadata-only failures, failure to remove scratch files and other filesystems are not covered by this run.
+- The NTFS capacity runs cover normal and emergency restore. The late emergency allocation is not a failed commit-marker write. Zero free clusters, metadata-only failures, failure to remove scratch files and other filesystems are not covered by these runs.
 - The complete extended UI suite, native Windows focus and speech after a failed save with NVDA/Narrator, high contrast/scaling, real installer update/relaunch and macOS/Linux/Android execution remain independent acceptance work. Current TextBox/UIA and native-tray limitations remain in `ACCESSIBILITY.md`; no new ACR conformance claim is made.
 - Some shell cards intentionally hide editing actions while their workspace windows expose them. The tests now use the implemented entry points; making all cards consistent is a separate UX decision, not grounds for silently changing an assertion or bringing inline editors back.
 

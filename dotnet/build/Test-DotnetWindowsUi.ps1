@@ -3,7 +3,7 @@ param(
     [uri]$ServerUrl = 'http://127.0.0.1:4725/',
     [ValidateSet('Windows', 'NovaWindows')]
     [string]$AutomationName = 'Windows',
-    [ValidateSet('Startup', 'Core', 'Editors', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'All')]
+    [ValidateSet('Startup', 'Recovery', 'Core', 'Editors', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'All')]
     [string]$Profile = 'Core',
     [string]$AppPath,
     [string]$Configuration = 'Release',
@@ -34,6 +34,7 @@ $core = @(
 )
 $filter = switch ($Profile) {
     'Startup' { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$startup" }
+    'Recovery' { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$startup|FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.Emergency_restore_exposes_the_failed_root_and_blocks_normal_import_when_appium_is_available" }
     'VehicleWrite' { 'FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Vehicle_editor_conflict|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Vehicle_detail_save_returns_focus' }
     'Core' { ($core | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$_" }) -join '|' }
     'Editors' { 'FullyQualifiedName~DesktopContinuousIntegrationSmokeTests&FullyQualifiedName~editor_runs_in_standalone_window|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Editor_dialog_shift_tab|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Cancelling_modal_editor' }
@@ -81,7 +82,7 @@ try {
 
     [xml]$results = Get-Content -LiteralPath (Join-Path $runRoot 'windows-ui.trx') -Raw
     $counters = $results.TestRun.ResultSummary.Counters
-    $expected = switch ($Profile) { 'Startup' { 1 } 'Core' { $core.Count } 'Editors' { 12 } 'VehicleWrite' { 2 } 'Repairs' { 3 } 'PendingRepairs' { 2 } 'All' { [int]$counters.total } }
+    $expected = switch ($Profile) { 'Startup' { 1 } 'Recovery' { 2 } 'Core' { $core.Count } 'Editors' { 12 } 'VehicleWrite' { 2 } 'Repairs' { 3 } 'PendingRepairs' { 2 } 'All' { [int]$counters.total } }
     if ($expected -lt 1 -or [int]$counters.total -ne $expected -or [int]$counters.passed -ne $expected -or [int]$counters.executed -ne $expected) {
         throw 'The live UI gate did not execute and pass every expected scenario.'
     }

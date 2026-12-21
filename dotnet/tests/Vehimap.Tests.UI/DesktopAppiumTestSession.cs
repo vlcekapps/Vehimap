@@ -42,7 +42,8 @@ internal sealed class DesktopAppiumTestSession : IDisposable
             ? null
             : Path.Combine(_temporaryAppRoot, "data");
 
-    public static bool TryStart(out DesktopAppiumTestSession? session, out string reason, bool requireIsolation = false)
+    public static bool TryStart(out DesktopAppiumTestSession? session, out string reason, bool requireIsolation = false,
+        bool damagedDatabase = false)
     {
         session = null;
         if (!DesktopUiTestConfiguration.TryCreate(out var configuration, out reason))
@@ -57,8 +58,8 @@ internal sealed class DesktopAppiumTestSession : IDisposable
 
         try
         {
-            if (requireIsolation) configuration = configuration with { IsolatedLaunchOnly = true };
-            var isolatedLaunch = CreateIsolatedLaunchCopy(configuration.AppPath);
+            if (requireIsolation || damagedDatabase) configuration = configuration with { IsolatedLaunchOnly = true };
+            var isolatedLaunch = CreateIsolatedLaunchCopy(configuration.AppPath, damagedDatabase);
             var driver = CreateDriver(configuration, isolatedLaunch);
             driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(1);
             session = new DesktopAppiumTestSession(driver, isolatedLaunch.RootPath, configuration);
@@ -529,14 +530,14 @@ internal sealed class DesktopAppiumTestSession : IDisposable
             && string.Equals((string?)element.Attribute("IsModal"), "true", StringComparison.OrdinalIgnoreCase)
             && !string.Equals((string?)element.Attribute("IsOffscreen"), "true", StringComparison.OrdinalIgnoreCase));
 
-    private static (string AppPath, string RootPath) CreateIsolatedLaunchCopy(string sourceAppPath)
+    private static (string AppPath, string RootPath) CreateIsolatedLaunchCopy(string sourceAppPath, bool damagedDatabase)
     {
         var sourceRoot = Path.GetDirectoryName(sourceAppPath)
             ?? throw new InvalidOperationException("Nelze určit zdrojovou složku publish buildu.");
         var targetRoot = Path.Combine(Path.GetTempPath(), "vehimap-appium", Guid.NewGuid().ToString("N"));
 
         CopyDirectory(sourceRoot, targetRoot);
-        SeedPortableData(Path.Combine(targetRoot, "data"));
+        SeedPortableData(Path.Combine(targetRoot, "data"), damagedDatabase);
         SeedLocalUpdateManifests(Path.Combine(targetRoot, "update"));
 
         return (Path.Combine(targetRoot, Path.GetFileName(sourceAppPath)), targetRoot);
@@ -761,7 +762,7 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         }
     }
 
-    private static void SeedPortableData(string dataPath)
+    private static void SeedPortableData(string dataPath, bool damagedDatabase)
     {
         if (Directory.Exists(dataPath))
         {
@@ -773,6 +774,11 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         File.WriteAllText(
             Path.Combine(dataPath, "attachments", "veh_1", "appium-copy.txt"),
             "Record attachment for Appium resolved path clipboard smoke.");
+        if (damagedDatabase)
+        {
+            File.WriteAllText(Path.Combine(dataPath, "vehimap.db"), "damaged database");
+            return;
+        }
 
         var now = DateTime.Now;
         var currentYear = now.Year;

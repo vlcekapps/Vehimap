@@ -27,6 +27,10 @@ The desktop shell offers **File -> Emergency restore from backup** only after a 
 
 After an installation failure the desktop probes again. Only the same verified target permits a retry. If the probe fails or the fingerprint differs, the startup hint and recovery action are withdrawn. Restart with the data folder intact. An invalid archive or missing managed attachment does not itself revoke the original selection. Hash the original attachment tree before making the safety directory; if publishing the journal fails, only the new, still-empty directory may be discarded.
 
+## Windows UI check
+
+With Appium Windows running locally on port 4725, close Vehimap and run `pwsh -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Recovery` from the repository root. This checks the published Windows nightly using two isolated copies: normal startup focus and a deliberately unreadable database. The second case verifies the accessible error and matching localized File menu action, blocks ordinary import and leaves the fixture intact. It does not choose a backup or confirm replacement. Still check spoken feedback, initial Cancel focus, rejection of incomplete backups and successful replacement manually with disposable data and NVDA/Narrator.
+
 ## Restart And Recovery
 
 - For normal restores, an uncommitted journal restores the safety database and a **copy** of the safety attachments. The copies are never consumed. Interrupted incoming attachments are retained in the safety directory rather than deleted.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using OpenQA.Selenium;
 using Vehimap.Application.Abstractions;
+using Vehimap.Application.Services;
 using Vehimap.Domain.Models;
 using Vehimap.Storage.Sqlite;
 using Xunit;
@@ -40,6 +41,32 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             Assert.NotNull(session.WaitForElementByAccessibilityId("DetailTabButton"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("OpenVehicleDetailWindowButton"));
         }
+    }
+
+    [AppiumFact]
+    public void Emergency_restore_exposes_the_failed_root_and_blocks_normal_import_when_appium_is_available()
+    {
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, damagedDatabase: true))
+            throw new InvalidOperationException(reason);
+
+        using var session = startedSession!;
+        var root = Assert.IsType<string>(session.TemporaryDataPath);
+        var database = Path.Combine(root, "vehimap.db");
+        var error = session.GetNameByAccessibilityId("LoadErrorText");
+        Assert.Contains(database, error, StringComparison.OrdinalIgnoreCase);
+        var supportedLanguages = new[] { "cs-CZ", "en-US" }
+            .Select(culture => new ResourceAppLocalizer(System.Globalization.CultureInfo.GetCultureInfo(culture)));
+        var localizer = Assert.Single(supportedLanguages,
+            strings => error.Contains(strings.GetString("Recovery.StartupHint"), StringComparison.Ordinal));
+        Assert.Contains(localizer.GetString("Recovery.Unreadable"), error);
+        session.ClickByAccessibilityId("FileMenuRoot");
+        Assert.Equal(localizer.GetString("Recovery.Title"), session.GetNameByAccessibilityId("RecoverDatabaseButton"));
+        Assert.True(session.IsEnabledByAccessibilityId("RecoverDatabaseButton"));
+        Assert.False(session.IsEnabledByAccessibilityId("BackupImportButton"));
+        session.SendKeysToActiveElement(Keys.Escape);
+        Assert.Equal("damaged database", File.ReadAllText(database));
+        Assert.True(File.Exists(Path.Combine(root, "attachments", "veh_1", "appium-copy.txt")));
+        Assert.False(Directory.Exists(Path.Combine(root, "import-backups")));
     }
 
     [AppiumFact]
