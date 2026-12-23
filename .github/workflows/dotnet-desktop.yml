@@ -34,6 +34,11 @@ on:
 permissions:
   contents: write
 
+# Serialize the rolling release and its manifest update, not unrelated CI runs.
+concurrency:
+  group: desktop-${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.release_channel == 'nightly')) && 'nightly' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   metadata:
     runs-on: ubuntu-latest
@@ -61,6 +66,10 @@ jobs:
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             channel="${RELEASE_CHANNEL:-stable}"
             if [[ "${channel}" == "nightly" ]]; then
+              if [[ "$GITHUB_REF_TYPE" != "branch" || "$GITHUB_REF_NAME" != "main" ]]; then
+                echo "Public nightly builds must run from main." >&2
+                exit 1
+              fi
               should_release="true"
             fi
           elif [[ "${GITHUB_EVENT_NAME}" == "schedule" ]]; then
@@ -341,6 +350,10 @@ jobs:
       - publish
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
+        if: needs.metadata.outputs.channel == 'nightly'
+        with:
+          ref: ${{ github.sha }}
       - name: Download packaged artifacts
         uses: actions/download-artifact@v8
         with:
@@ -355,8 +368,14 @@ jobs:
           tag="${{ needs.metadata.outputs.release_tag }}"
           name="${{ needs.metadata.outputs.release_name }}"
 
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
+          if [[ "$tag" == "dotnet-nightly" ]]; then
+            # Deleting a release leaves its tag (and GitHub's source archives) untouched.
+            ref=refs/tags/dotnet-nightly
+            previous="$(git ls-remote --refs origin "$ref" | cut -f1)"
+            git push --force-with-lease="$ref:$previous" origin "$GITHUB_SHA:$ref"
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
+            fi
           fi
 
           notes_file="$(mktemp)"
@@ -368,6 +387,7 @@ jobs:
           - Linux: tar.gz portable slozky
           - macOS: ZIP s `.app` bundle
           EOF
+          printf '\nSource: [%s](%s/%s/tree/%s)\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" >> "$notes_file"
 
           prerelease_args=()
           if [[ "${{ needs.metadata.outputs.prerelease }}" == "true" ]]; then
@@ -376,6 +396,7 @@ jobs:
 
           gh release create "$tag" release-artifacts/* \
             --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
             --title "$name" \
             --generate-notes \
             --notes-file "$notes_file" \

@@ -494,7 +494,13 @@ CI workflow `.github/workflows/dotnet-desktop.yml` umi:
 and updates its manifests. The version is `<version>-nightly.<run>.<attempt>`.
 For an additional manual build and release, use **Run workflow** on `main` with
 `release_channel=nightly` (or `gh workflow run dotnet-desktop.yml --ref main -f release_channel=nightly`).
-The rolling tag is an output, not a release trigger.
+The rolling tag is an output, not a release trigger. Publication uses the tested
+commit SHA rather than the current branch tip, checks the previous remote tag
+before moving it, and serializes scheduled and manual nightly runs. Only
+`dotnet-nightly` can be replaced. Beta and stable releases require their
+existing version tags and are never deleted by the publication job. Release
+checks fetch main without tags and query the remote tag refs directly.
+See [RELEASE.md](../RELEASE.md) for the operator checklist.
 
 `New-DotnetDesktopReleaseTag.ps1` is for beta/stable promotion only and rejects
 `-Channel nightly`. Normal CI checks and local readiness builds do not publish

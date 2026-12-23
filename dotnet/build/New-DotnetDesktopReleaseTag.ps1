@@ -84,7 +84,8 @@ if (-not [string]::IsNullOrWhiteSpace($status)) {
 }
 
 if (-not $SkipFetch) {
-    Invoke-Git fetch origin main --tags | Out-Null
+    # Remote tags are checked with ls-remote; do not overwrite a local rolling nightly tag.
+    Invoke-Git fetch --no-tags origin main | Out-Null
 }
 
 $head = (Invoke-Git rev-parse HEAD | Select-Object -First 1).Trim()

@@ -8,6 +8,7 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 ## [Unreleased]
 
 ### Změněno
+- Při vydávání nightly se odkaz na zdrojový kód naváže na konkrétní sestavený commit. Kontroly před betou ověřují vzdálené tagy bez přepisování místních.
 - Audit a Chytrý poradce upozorní i na blížící se, dosažený nebo překročený servisní interval bez data. Takový plán nedostane v kalendáři smyšlený termín. U kombinovaného plánu může být limit nájezdu překročen ještě před datem servisu.
 - Filtry a souhrny vozidel zohledňují také platnost dokladů. Propadlý termín má v rámci stejného druhu přednost před budoucím. Anglické čtení stavu vozidla už nepřebírá české označení. Výchozí upozornění na STK a pojištění odpovídá 30 dnům v nastavení.
 - Po otevření oznámení z auditu už místo oznámené položky nenaskočí čekající oprava. Změna jazyka nemění identifikaci termínu podle data.

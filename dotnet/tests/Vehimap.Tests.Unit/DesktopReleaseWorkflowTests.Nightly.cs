@@ -33,6 +33,42 @@ public sealed partial class DesktopReleaseWorkflowTests
     }
 
     [Fact]
+    public void Only_the_rolling_release_moves_its_tag_and_pins_source_to_the_tested_commit()
+    {
+        var workflow = NormalizeLineEndings(ReadWorkflow());
+        var begin = workflow.IndexOf("\n  release:\n", StringComparison.Ordinal);
+        var end = workflow.IndexOf("\n  update-manifests:\n", StringComparison.Ordinal);
+        Assert.True(begin > 0 && end > begin);
+        var release = workflow[begin..end];
+        var guard = release.IndexOf("if [[ \"$tag\" == \"dotnet-nightly\" ]]; then", StringComparison.Ordinal);
+        var guardEnd = release.IndexOf("\n          fi\n", guard, StringComparison.Ordinal);
+        var nightly = release[guard..guardEnd];
+
+        Assert.Contains("ref: ${{ github.sha }}", release);
+        Assert.Contains("ref=refs/tags/dotnet-nightly", nightly);
+        Assert.Contains("git ls-remote --refs origin \"$ref\"", nightly);
+        Assert.Contains("git push --force-with-lease=\"$ref:$previous\" origin \"$GITHUB_SHA:$ref\"", nightly);
+        Assert.Contains("gh release delete", nightly);
+        Assert.DoesNotContain("gh release delete", release.Remove(guard, guardEnd - guard));
+        Assert.DoesNotContain("git push", release.Remove(guard, guardEnd - guard));
+        Assert.Contains("--verify-tag", release);
+        Assert.Contains("/tree/%s", release);
+        Assert.Contains("cancel-in-progress: false", workflow);
+    }
+
+    [Theory]
+    [InlineData("Get-DotnetReleaseTrainStatus.ps1")]
+    [InlineData("Test-DotnetReleasePromotion.ps1")]
+    [InlineData("New-DotnetDesktopReleaseTag.ps1")]
+    public void Promotion_checks_query_remote_tags_without_clobbering_a_local_nightly_tag(string filename)
+    {
+        var script = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "dotnet", "build", filename));
+        Assert.Contains("Invoke-Git fetch --no-tags origin main", script);
+        Assert.Contains("Invoke-Git ls-remote --tags origin", script);
+        Assert.DoesNotContain("fetch origin main --tags", script);
+    }
+
+    [Fact]
     public void Desktop_publication_pairs_each_mac_package_with_its_native_runner()
     {
         var workflow = NormalizeLineEndings(ReadWorkflow());
@@ -62,6 +98,8 @@ public sealed partial class DesktopReleaseWorkflowTests
     [InlineData("workflow_dispatch", "branch", "main", "beta", false, "beta", 0)]
     [InlineData("workflow_dispatch", "branch", "main", "", false, "stable", 0)]
     [InlineData("workflow_dispatch", "branch", "main", "nightly", true, "nightly", 0)]
+    [InlineData("workflow_dispatch", "branch", "feature", "nightly", false, "", 1)]
+    [InlineData("workflow_dispatch", "tag", "dotnet-nightly", "nightly", false, "", 1)]
     [InlineData("workflow_dispatch", "tag", "dotnet-nightly", "stable", false, "stable", 0)]
     [InlineData("push", "tag", "dotnet-v{version}", "", true, "stable", 0)]
     [InlineData("push", "tag", "dotnet-beta-v{version}", "", true, "beta", 0)]

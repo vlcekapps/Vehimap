@@ -1,85 +1,42 @@
-# Release
+# Vydávání Vehimapu pro počítače
 
-Tento soubor je jen pro release a vyvoj. Uzivatelske informace zustavaji v `README.md`.
+Pro uživatele jsou určeny [český návod](README.md) a [anglický návod](README.en-US.md). Tento postup je určen správcům vydání. Původní `build/release.ps1` není postup pro .NET aplikaci.
 
-## Licence releasu
+## Před vydáním
 
-Vehimap je licencovan pod `GPL-3.0-or-later`, copyright (C) 2026 Pavel Vlček.
-
-Kazdy binarni release musi obsahovat `LICENSE`, `COPYING`, `COPYRIGHT-NOTICE.txt`, `THIRD-PARTY-NOTICES.md` a slozku `LICENSES/`. Pred publikaci spustte `dotnet\build\Test-DotnetLicenseCompliance.ps1` a po publishi stejnou kontrolu s parametrem `-PublishDirectory`.
-
-## Co release skript dela
-
-Skript `build/release.ps1`:
-
-- nacte aktualni verzi ze souboru `src/VERSION`
-- zvysi verzi nebo pouzije verzi predanou parametrem
-- vygeneruje `src/GeneratedBuildInfo.ahk` s embedded verzi pro runtime i EXE metadata
-- prepise `update/latest.ini` pro rucni kontrolu aktualizaci v aplikaci vcetne `asset_url`, `asset_sha256` a `asset_size`
-- aktualizuje `CHANGELOG.md` ze sekce `## [Unreleased]`
-- vygeneruje `src/readme.html` z root `README.md`
-- vygeneruje `src/changelog.html` z `CHANGELOG.md`
-- zkompiluje `src/Vehimap.ahk` do `dist/vehimap.exe`
-- vytvori asset `dist/vehimap-VERZE.zip`
-- do zipu prida jen `readme.html`, `changelog.html` a `vehimap.exe`
-- nevklada do assetu zadny `.ahk`
-- vytvori release commit a tag
-- pokud neni pouzite `-SkipPush`, pushne `main`, pushne tag a vytvori nebo upravi GitHub release
-
-## Pozadavky
-
-- cisty git working tree
-- dostupny `git`
-- dostupny `Ahk2Exe.exe`
-- `src/GeneratedBuildInfo.ahk` se pri release prepise automaticky podle `src/VERSION`
-- pro publikaci release bez `-SkipPush` i dostupny `gh`
-
-Aktualni kompilator je nastaven na:
-
-- `C:\Users\vlcek\AppData\Local\Programs\AutoHotkey\Compiler\Ahk2Exe.exe`
-
-## Bezny postup
-
-Patch release bez publikace:
+Verze vychází ze `src/VERSION`. Z kořene repozitáře v PowerShellu 7 na Windows:
 
 ```powershell
-.\build\release.ps1 -SkipPush
+dotnet test dotnet/Vehimap.sln -c Release
+./dotnet/build/Test-DotnetStorageNightlyGate.ps1 -RuntimeIdentifier win-x64
+./dotnet/build/Test-DotnetNightlyReadiness.ps1 -RuntimeIdentifier win-x64
+./dotnet/build/Test-DotnetLicenseCompliance.ps1 -PublishDirectory dotnet/artifacts/nightly/win-x64/app
 ```
 
-Vlastni verze bez publikace:
+Lokální sestavení nic nevydává. Spustitelný soubor je `dotnet/artifacts/nightly/win-x64/app/Vehimap.exe`. Zkontrolujte také [otevřené body před betou](dotnet/docs/PRE-BETA-AUDIT.md).
+
+## Veřejná nightly
+
+Workflow [Vehimap .NET Desktop](.github/workflows/dotnet-desktop.yml) běží denně ve 02:17 UTC. Mimořádné vydání spouštějte pouze po ověření, že požadovaný commit je na `main`:
 
 ```powershell
-.\build\release.ps1 -Version 1.0.1 -SkipPush
+gh workflow run dotnet-desktop.yml --ref main -f release_channel=nightly
 ```
 
-Minor release rovnou s publikaci:
+Zkontrolujte testy, UI smoke, balíčky Windows x64, Linux x64 a macOS x64/arm64, vydání a zápis manifestů. Tag `dotnet-nightly` musí ukazovat na sestavovaný commit, ne na pozdější commit s manifesty. Zdrojový kód konkrétního vydání lze dohledat také přes SHA běhu.
+
+Po dokončení načtěte změny do čisté větve `main` a ověřte veřejný instalátor:
 
 ```powershell
-.\build\release.ps1 -Bump minor
+git pull --ff-only --no-tags origin main
+./dotnet/build/Test-DotnetPublishedNightly.ps1 -RuntimeIdentifier win-x64
+git ls-remote --tags origin refs/tags/dotnet-nightly
 ```
 
-Prerelease:
+## Beta a stabilní vydání
 
-```powershell
-.\build\release.ps1 -Bump minor -PrereleaseLabel beta
-```
+Nejsou součástí vydání nightly. Před povýšením použijte `Get-DotnetReleaseTrainStatus.ps1` a `Test-DotnetReleasePromotion.ps1` s odpovídajícím cílovým kanálem. Postup a ověření najdete ve [vývojářském návodu](dotnet/README.md). Již vydané verze bety a stabilní verze nepřepisujte.
 
-## Vystupy
+## Licence
 
-Po uspesnem buildu vzniknou v `dist`:
-
-- `vehimap.exe`
-- `vehimap-VERZE.zip`
-
-Zip obsahuje jen:
-
-- `readme.html`
-- `changelog.html`
-- `vehimap.exe`
-
-## Poznamky
-
-- Root `README.md` ma zustat uzivatelsky a nema obsahovat release nebo vyvojarske pokyny.
-- `CHANGELOG.md` ma drzet sekci `## [Unreleased]`, ze ktere se pri release vytvori nova verze s datem.
-- Build skript pri release sekci `## [Unreleased]` pouze prejmenuje na vydavanou verzi; novou sekci `## [Unreleased]` pak zakladame rucne az pri dalsim zapisovani zmen.
-- `src/VERSION` je kanonicka semver verze aplikace pro release a update checker, zatimco EXE metadata pouzivaji odvozenou Windows file version, napr. `1.0.0` -> `1.0.0.0`.
+Vehimap: `GPL-3.0-or-later`, copyright (C) 2026 Pavel Vlček. Každý binární balíček musí obsahovat `LICENSE`, `COPYING`, `COPYRIGHT-NOTICE.txt`, [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) a složku `LICENSES/`. Viz [kontrolní seznam balení](docs/licensing/RELEASE-PACKAGING-CHECKLIST.md).

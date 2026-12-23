@@ -419,6 +419,24 @@ without a leftover Vehimap process. Local evidence under `dotnet/artifacts/windo
 - **Calendar:** verify translated titles without changing identity, different imported IDs, Gregorian leap day under a Thai system calendar, selected units, and a single escaped copy of multiline notes. This covers the generated file, not synchronization or de-duplication by third-party calendar clients.
 - **Regression evidence:** Release solution passed 1,032 unit, 130 legacy compatibility and 37 UI configuration tests. The default run skipped 74 opt-in UI tests. The separate SQLite gate passed 118 compatibility and 49 unit cases. Tests include `LegacyAuditServiceTests`, `LegacyTimelineServiceTests`, `LegacyCalendarExportServiceTests`, `DesktopProjectionAndNavigationServiceTests` and `MainWindowViewModelVehicleListAndQuickActionsTests`. No schema change. Speech and native notification activation still need manual verification with assistive technology.
 
+The Windows nightly `2.0.0-nightly.local.20261223160114` passed installer checksum,
+metadata and published-license checks. Isolated Appium Windows runs passed
+without a leftover Vehimap process. Local evidence under `dotnet/artifacts/windows-ui/`:
+
+- Shell 5/5: `a2def272c1444973a298df88da91a44a/windows-ui.trx`. Startup, F10, ordinary tab order, workspace headers and accessible tray actions.
+- Maintenance 1/1: `2025c2fecc364651a7c864d6365951c1/windows-ui.trx`. Completion dialog fields, history toggle, keyboard traversal and focus return. Neither run measures spoken feedback.
+
+## Nightly source traceability (23 December 2026)
+
+The rolling release replaced its assets but retained an annotated tag pointing
+to the 1.0.2 source. The release job now moves only the rolling nightly ref,
+with a lease on its previous value, to the tested workflow SHA. Nightly runs
+are serialized through the manifest update. Versioned promotion releases may
+not be deleted and recreated by that job. Compare the remote nightly tag with
+the build SHA rather than the later manifest commit; see [RELEASE.md](../../RELEASE.md).
+The first scheduled or manual run containing this workflow change still needs
+end-to-end observation. The December 23 manual build started before this fix.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

@@ -203,8 +203,9 @@ foreach ($channel in @("nightly", "beta", "stable")) {
 
 if (-not $SkipFetch) {
     try {
-        Invoke-Git fetch origin main --tags | Out-Null
-        Add-Pass "Origin main a tagy byly nacteny."
+        # Remote tags are checked with ls-remote; do not overwrite a local rolling nightly tag.
+        Invoke-Git fetch --no-tags origin main | Out-Null
+        Add-Pass "Origin/main byl nacten bez zmen mistnich tagu."
 
         foreach ($channel in @("nightly", "beta", "stable")) {
             $state = $channelStates[$channel]
