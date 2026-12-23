@@ -40,7 +40,8 @@ public static class LegacyUpdateManifestParser
 
             var key = line[..separatorIndex].Trim();
             var value = line[(separatorIndex + 1)..].Trim();
-            values[key] = value;
+            if (!values.TryAdd(key, value))
+                throw new InvalidOperationException(localizer.GetString("UpdateManifest.Error.InvalidMetadata"));
         }
 
         if (!values.TryGetValue("version", out var version) || string.IsNullOrWhiteSpace(version))
@@ -60,6 +61,13 @@ public static class LegacyUpdateManifestParser
         values.TryGetValue("asset_size", out var assetSizeRaw);
         values.TryGetValue("asset_kind", out var assetKindRaw);
         values.TryGetValue("channel", out var channelRaw);
+
+        // Only a missing channel denotes the original stable manifest. Never downgrade a typo to stable.
+        var channel = channelRaw?.ToLowerInvariant() ?? ReleaseChannelService.Stable;
+        if (channel is not (ReleaseChannelService.Stable or ReleaseChannelService.Beta or ReleaseChannelService.Nightly)
+            || (notesUrl is { Length: > 0 } && !IsWebLink(notesUrl))
+            || (assetUrl is { Length: > 0 } && !IsWebLink(assetUrl)))
+            throw new InvalidOperationException(localizer.GetString("UpdateManifest.Error.InvalidMetadata"));
 
         long? assetSize = null;
         if (!string.IsNullOrWhiteSpace(assetSizeRaw))
@@ -82,8 +90,14 @@ public static class LegacyUpdateManifestParser
             string.IsNullOrWhiteSpace(sha256) ? null : sha256.Trim().ToLowerInvariant(),
             assetSize,
             assetKind,
-            ReleaseChannelService.Normalize(channelRaw));
+            channel);
     }
+
+    public static bool IsWebLink(string? value) =>
+        !string.IsNullOrEmpty(value) && !value.Contains('\\') && !value.Any(char.IsControl)
+        && Uri.TryCreate(value, UriKind.Absolute, out var uri)
+        && uri.Scheme == Uri.UriSchemeHttps && uri.Host.Length > 0 && uri.UserInfo.Length == 0
+        && uri.IsWellFormedOriginalString();
 
     private static string Normalize(string content) =>
         content.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');

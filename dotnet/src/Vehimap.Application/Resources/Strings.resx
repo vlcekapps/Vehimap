@@ -1107,19 +1107,20 @@ Vehicle: {2}
   <data name="FuelAnalysis.Warning.PriceLow.Title" xml:space="preserve"><value>Unusually low price per fuel unit</value></data>
   <data name="FuelAnalysis.Warning.SegmentUnavailable.Description" xml:space="preserve"><value>Refuel entry from {0} has the same or lower odometer value than the previous full tank.</value></data>
   <data name="FuelAnalysis.Warning.SegmentUnavailable.Title" xml:space="preserve"><value>Consumption segment cannot be calculated</value></data>
-  <data name="UpdateCheck.AssetAction" xml:space="preserve"><value>Download asset</value></data>
+  <data name="UpdateCheck.AssetAction" xml:space="preserve"><value>Download package</value></data>
   <data name="UpdateCheck.AssetActionHelp" xml:space="preserve"><value>Opens the direct update package download in your browser for manual installation.</value></data>
-  <data name="UpdateCheck.AssetActionName" xml:space="preserve"><value>Download update asset</value></data>
+  <data name="UpdateCheck.AssetActionName" xml:space="preserve"><value>Download update package</value></data>
   <data name="UpdateCheck.CloseName" xml:space="preserve"><value>Close update check</value></data>
   <data name="UpdateCheck.ClipboardTitle" xml:space="preserve"><value>Vehimap - update check</value></data>
   <data name="UpdateCheck.CopyDetails" xml:space="preserve"><value>Copy details</value></data>
   <data name="UpdateCheck.CopyDetailsName" xml:space="preserve"><value>Copy update check details to the clipboard</value></data>
-  <data name="UpdateCheck.Details.AssetSize" xml:space="preserve"><value>Asset size: {0}</value></data>
-  <data name="UpdateCheck.Details.AssetUrl" xml:space="preserve"><value>Download asset: {0}</value></data>
+  <data name="UpdateCheck.Details.AssetSize" xml:space="preserve"><value>File size: {0}</value></data>
+  <data name="UpdateCheck.Details.AssetUrl" xml:space="preserve"><value>Download link: {0}</value></data>
   <data name="UpdateCheck.Details.AutomaticInstallAvailable" xml:space="preserve"><value>Automatic installation: available.</value></data>
   <data name="UpdateCheck.Details.AutomaticInstallUnavailable" xml:space="preserve"><value>Automatic installation: unavailable. {0}</value></data>
   <data name="UpdateCheck.Details.CurrentVersion" xml:space="preserve"><value>Current version: {0}</value></data>
   <data name="UpdateCheck.Details.LatestVersion" xml:space="preserve"><value>Latest version: {0}</value></data>
+  <data name="UpdateCheck.Details.UnknownVersion" xml:space="preserve"><value>unknown</value></data>
   <data name="UpdateCheck.Details.PublishedAt" xml:space="preserve"><value>Published: {0}</value></data>
   <data name="UpdateCheck.Details.ReleaseNotes" xml:space="preserve"><value>Release notes: {0}</value></data>
   <data name="UpdateCheck.Details.Sha256" xml:space="preserve"><value>SHA-256: {0}</value></data>
@@ -1128,8 +1129,8 @@ Vehicle: {2}
   <data name="UpdateCheck.Heading.Failed" xml:space="preserve"><value>Update check failed</value></data>
   <data name="UpdateCheck.Heading.UpdateAvailable" xml:space="preserve"><value>A newer version is available</value></data>
   <data name="UpdateCheck.HelpText" xml:space="preserve"><value>Update check result. Focus is on the primary available action; Ctrl+Shift+C copies details and Escape closes the dialog.</value></data>
-  <data name="UpdateCheck.ManualInstallFallback" xml:space="preserve"><value>Use the release page or download the asset manually.</value></data>
-  <data name="UpdateCheck.Primary.DownloadAsset" xml:space="preserve"><value>Download asset</value></data>
+  <data name="UpdateCheck.ManualInstallFallback" xml:space="preserve"><value>Download and install the update manually.</value></data>
+  <data name="UpdateCheck.Primary.DownloadAsset" xml:space="preserve"><value>Download package</value></data>
   <data name="UpdateCheck.Primary.DownloadAssetHelp" xml:space="preserve"><value>Opens the update package download in your browser for manual installation.</value></data>
   <data name="UpdateCheck.Primary.Install" xml:space="preserve"><value>Download and install</value></data>
   <data name="UpdateCheck.Primary.InstallHelp" xml:space="preserve"><value>Downloads and verifies the update, then starts the installer. Vehimap will close so the running app can be replaced.</value></data>
@@ -1147,7 +1148,8 @@ Vehicle: {2}
   <data name="UpdateInstall.HelpText" xml:space="preserve"><value>The update is being downloaded and verified. Use Cancel to stop the download.</value></data>
   <data name="UpdateInstall.InitialStatus" xml:space="preserve"><value>Preparing update download.</value></data>
   <data name="UpdateInstall.NotStartedResult" xml:space="preserve"><value>Update download was not started.</value></data>
-  <data name="UpdateInstall.PrepareFailed" xml:space="preserve"><value>Update could not be prepared: {0}</value></data>
+  <data name="UpdateCheck.Status.Checking" xml:space="preserve"><value>Checking for updates…</value></data>
+  <data name="UpdateInstall.FailedHeading" xml:space="preserve"><value>Could not prepare the update</value></data>
   <data name="UpdateInstall.ProgressHelpText" xml:space="preserve"><value>Download and verification progress in percent.</value></data>
   <data name="UpdateInstall.ProgressWithBytes" xml:space="preserve"><value>{0} % ({1} of {2})</value></data>
   <data name="UpdateInstall.ProgressPercent" xml:space="preserve"><value>{0} %</value></data>
@@ -1155,30 +1157,32 @@ Vehicle: {2}
   <data name="UpdateService.Check.Current" xml:space="preserve"><value>You are using the current Vehimap version ({0}).</value></data>
   <data name="UpdateService.Check.DotnetManifestUnavailable" xml:space="preserve"><value>The update channel for this Vehimap edition has not been published yet.</value></data>
   <data name="UpdateService.Check.Failed" xml:space="preserve"><value>Update check could not be completed.</value></data>
-  <data name="UpdateService.Check.FailureReason" xml:space="preserve"><value>Update check failed safely. Technical category: {0}.</value></data>
+  <data name="UpdateService.Check.FailureReason" xml:space="preserve"><value>The update information could not be verified. No update was installed. Try again later.</value></data>
+  <data name="UpdateService.NetworkError" xml:space="preserve"><value>The connection to the update server failed or timed out. Check your connection and try again.</value></data>
+  <data name="UpdateManifest.Error.InvalidMetadata" xml:space="preserve"><value>Invalid or ambiguous update information.</value></data>
   <data name="UpdateService.Check.LocalNewer" xml:space="preserve"><value>You are using a newer local version ({0}) than the manifest version ({1}).</value></data>
   <data name="UpdateService.Check.ServerHttp" xml:space="preserve"><value>The server returned HTTP {0}.</value></data>
   <data name="UpdateService.Check.UpdateAvailable" xml:space="preserve"><value>A newer Vehimap version ({0}) is available.{1}</value></data>
   <data name="UpdateService.Check.UpdateAvailableSizeSuffix" xml:space="preserve"><value> Package size: {0}.</value></data>
-  <data name="UpdateService.Download.HashMismatch" xml:space="preserve"><value>The downloaded archive does not match the expected SHA-256 hash.</value></data>
-  <data name="UpdateService.Download.HttpFailed" xml:space="preserve"><value>Asset download failed (HTTP {0}).</value></data>
-  <data name="UpdateService.Download.SizeMismatch" xml:space="preserve"><value>The downloaded archive has a different size than the manifest expects.</value></data>
+  <data name="UpdateService.Download.HashMismatch" xml:space="preserve"><value>The downloaded file failed the SHA-256 check. The update was not installed.</value></data>
+  <data name="UpdateService.Download.HttpFailed" xml:space="preserve"><value>The update could not be downloaded (HTTP {0}).</value></data>
+  <data name="UpdateService.Download.SizeMismatch" xml:space="preserve"><value>The downloaded file has the wrong size. The update was not installed.</value></data>
   <data name="UpdateService.Install.ArchiveReadyProgress" xml:space="preserve"><value>The extracted update is ready to install.</value></data>
   <data name="UpdateService.Install.ArchiveReadyResult" xml:space="preserve"><value>The update is ready to install.</value></data>
   <data name="UpdateService.Install.DownloadProgress" xml:space="preserve"><value>Downloading update package.</value></data>
   <data name="UpdateService.Install.InstallerReadyProgress" xml:space="preserve"><value>The update installer has been verified and is ready to run.</value></data>
   <data name="UpdateService.Install.InstallerReadyResult" xml:space="preserve"><value>The update installer is ready to run.</value></data>
-  <data name="UpdateService.Install.InvalidAssetSize" xml:space="preserve"><value>The manifest does not contain a valid asset size.</value></data>
-  <data name="UpdateService.Install.InvalidSha256" xml:space="preserve"><value>The manifest does not contain a valid asset SHA-256 hash.</value></data>
-  <data name="UpdateService.Install.ManualOnly" xml:space="preserve"><value>The update can currently only be opened manually through the release page or asset.</value></data>
-  <data name="UpdateService.Install.MissingAssetUrl" xml:space="preserve"><value>The manifest does not contain a release asset URL.</value></data>
+  <data name="UpdateService.Install.InvalidAssetSize" xml:space="preserve"><value>The file size is missing or outside the allowed range.</value></data>
+  <data name="UpdateService.Install.InvalidSha256" xml:space="preserve"><value>A valid SHA-256 checksum is missing.</value></data>
+  <data name="UpdateService.Install.ManualOnly" xml:space="preserve"><value>This update requires manual installation.</value></data>
+  <data name="UpdateService.Install.MissingAssetUrl" xml:space="preserve"><value>The update download link is missing.</value></data>
   <data name="UpdateService.Install.NoUpdate" xml:space="preserve"><value>No newer version is ready for installation.</value></data>
-  <data name="UpdateService.Install.PrepareFailed" xml:space="preserve"><value>Update could not be prepared. {0}</value></data>
+  <data name="UpdateService.Install.PrepareFailed" xml:space="preserve"><value>The update could not be prepared. Check available disk space and try again.</value></data>
   <data name="UpdateService.Install.PublishedBuildOnly" xml:space="preserve"><value>Automatic installation is available only in an installed release of Vehimap.</value></data>
   <data name="UpdateService.Install.UpdaterMissing" xml:space="preserve"><value>Vehimap.Updater is missing next to the application, so automatic installation cannot be prepared.</value></data>
   <data name="UpdateService.Install.VerifyProgress" xml:space="preserve"><value>Verifying the downloaded package size and SHA-256.</value></data>
   <data name="UpdateService.Install.WindowsOnly" xml:space="preserve"><value>Automatic installation is available only on Windows in this phase.</value></data>
-  <data name="UpdateService.Install.WindowsOnlyDetailed" xml:space="preserve"><value>Automatic installation is available only on Windows in this phase; on this platform use the release page or asset.</value></data>
+  <data name="UpdateService.Install.WindowsOnlyDetailed" xml:space="preserve"><value>Automatic installation is only available on Windows. Install the update manually on this device.</value></data>
   <data name="UpdateManifest.Error.InvalidAssetSize" xml:space="preserve"><value>The manifest does not contain a valid asset size.</value></data>
   <data name="UpdateManifest.Error.InvalidVersion" xml:space="preserve"><value>The manifest contains an invalid version: {0}</value></data>
   <data name="UpdateManifest.Error.MissingVersion" xml:space="preserve"><value>The manifest does not contain release/version.</value></data>

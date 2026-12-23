@@ -13,6 +13,7 @@ internal sealed class DesktopAppShellController
 {
     private readonly IAppShellDialogService _dialogService;
     private readonly IUpdateInstallLauncher _updateInstallLauncher;
+    private bool _updateInProgress;
 
     public DesktopAppShellController(
         IAppShellDialogService dialogService,
@@ -226,32 +227,51 @@ internal sealed class DesktopAppShellController
 
     public async Task<bool> CheckForUpdatesAsync(Window owner, MainWindowViewModel shell, CancellationToken cancellationToken = default)
     {
+        if (_updateInProgress || shell.BlockActionDuringWrite()) return false;
+        _updateInProgress = true;
         try
         {
+            shell.ShellStatus = L("UpdateCheck.Status.Checking");
             var result = await shell.CheckForUpdatesAsync(cancellationToken).ConfigureAwait(true);
+            if (shell.BlockActionDuringWrite()) return false;
             var action = await _dialogService
                 .ShowUpdateAsync(owner, new UpdateDialogViewModel(result, DesktopLocalization.Localizer, shell.CurrentCulturePreferences))
                 .ConfigureAwait(true);
 
             switch (action)
             {
-                case UpdateDialogAction.PrimaryAction:
-                    if (result.IsUpdateAvailable && result.CanInstallAutomatically)
+                case UpdateDialogAction.PrimaryAction when result.IsUpdateAvailable:
+                    if (result.CanInstallAutomatically)
                     {
-                        if (!await ConfirmDiscardPendingChangesAsync(owner, shell, L("AppShell.Controller.InstallUpdateAction")).ConfigureAwait(true))
-                        {
-                            shell.RequestWorkspaceFocus(shell.GetPendingEditFocusTarget());
-                            return false;
-                        }
-
+                        var installAction = L("AppShell.Controller.InstallUpdateAction");
+                        if (shell.BlockDataActionIfEditing(installAction)) return false;
                         var installResult = await _dialogService.ShowUpdateInstallProgressAsync(
                                 owner,
                                 new UpdateInstallProgressDialogViewModel(DesktopLocalization.Localizer, shell.CurrentCulturePreferences),
                                 (progress, progressCancellationToken) => shell.PrepareUpdateInstallAsync(result, progress, progressCancellationToken))
                             .ConfigureAwait(true);
+                        if (installResult.WasCancelled || cancellationToken.IsCancellationRequested)
+                        {
+                            installResult.InstallPlan?.DiscardStagedFiles?.Invoke();
+                            shell.ShellStatus = L("UpdateInstall.CancelledResult");
+                            return false;
+                        }
                         if (installResult.IsReady && installResult.InstallPlan is not null)
                         {
-                            _updateInstallLauncher.Launch(installResult.InstallPlan);
+                            if (shell.BlockDataActionIfEditing(installAction))
+                            {
+                                installResult.InstallPlan.DiscardStagedFiles?.Invoke();
+                                return false;
+                            }
+                            try
+                            {
+                                _updateInstallLauncher.Launch(installResult.InstallPlan);
+                            }
+                            catch
+                            {
+                                installResult.InstallPlan.DiscardStagedFiles?.Invoke();
+                                throw;
+                            }
                             shell.ShellStatus = L("AppShell.Controller.UpdateInstallerLaunched");
                             return true;
                         }
@@ -273,25 +293,25 @@ internal sealed class DesktopAppShellController
                                     installResult.Message,
                                     installResult.Message),
                                     DesktopLocalization.Localizer,
-                                    shell.CurrentCulturePreferences))
+                                    shell.CurrentCulturePreferences, preparationFailed: true))
                             .ConfigureAwait(true);
                         return false;
                     }
 
-                    if (!string.IsNullOrWhiteSpace(result.NotesUrl))
+                    if (LegacyUpdateManifestParser.IsWebLink(result.NotesUrl))
                     {
-                        await shell.OpenExternalAsync(result.NotesUrl, cancellationToken).ConfigureAwait(true);
+                        await shell.OpenExternalAsync(result.NotesUrl!, cancellationToken).ConfigureAwait(true);
                     }
-                    else if (!string.IsNullOrWhiteSpace(result.AssetUrl))
+                    else if (LegacyUpdateManifestParser.IsWebLink(result.AssetUrl))
                     {
-                        await shell.OpenExternalAsync(result.AssetUrl, cancellationToken).ConfigureAwait(true);
+                        await shell.OpenExternalAsync(result.AssetUrl!, cancellationToken).ConfigureAwait(true);
                     }
 
                     return false;
-                case UpdateDialogAction.OpenAsset:
-                    if (!string.IsNullOrWhiteSpace(result.AssetUrl))
+                case UpdateDialogAction.OpenAsset when result.IsUpdateAvailable:
+                    if (LegacyUpdateManifestParser.IsWebLink(result.AssetUrl))
                     {
-                        await shell.OpenExternalAsync(result.AssetUrl, cancellationToken).ConfigureAwait(true);
+                        await shell.OpenExternalAsync(result.AssetUrl!, cancellationToken).ConfigureAwait(true);
                     }
 
                     return false;
@@ -303,6 +323,10 @@ internal sealed class DesktopAppShellController
         {
             shell.ShellStatus = LF("AppShell.Controller.UpdateCheckFailed", UserFacingError(ex));
             return false;
+        }
+        finally
+        {
+            _updateInProgress = false;
         }
     }
 

@@ -7,8 +7,8 @@
         x:DataType="vm:UpdateDialogViewModel"
         Width="620"
         Height="420"
-        MinWidth="560"
-        MinHeight="360"
+        MinWidth="320"
+        MinHeight="250"
         CanResize="True"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
@@ -16,53 +16,36 @@
         AutomationProperties.Name="{i18n:Loc UpdateCheck.Title}"
         AutomationProperties.AutomationId="UpdateCheckWindow"
         AutomationProperties.HelpText="{i18n:Loc UpdateCheck.HelpText}">
-  <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto,Auto">
-    <TextBlock FontSize="22"
-               FontWeight="SemiBold"
-               Text="{Binding Heading}"
-               AutomationProperties.Name="{Binding Heading}"
-               AutomationProperties.AutomationId="UpdateHeadingText"
-               AutomationProperties.HeadingLevel="1" />
-    <TextBlock Grid.Row="1"
-               Margin="0,10,0,0"
-               Text="{Binding Summary}"
-               TextWrapping="Wrap"
-               AutomationProperties.Name="{Binding Summary}"
-               AutomationProperties.AutomationId="UpdateSummaryText" />
-    <Border Grid.Row="2"
-            Margin="0,18,0,0"
-            Padding="12"
-            Background="{DynamicResource PanelTint}"
-            CornerRadius="8">
-      <ScrollViewer VerticalScrollBarVisibility="Auto"
-                    HorizontalScrollBarVisibility="Disabled"
-                    AutomationProperties.Name="{i18n:Loc UpdateCheck.DetailsName}"
-                    AutomationProperties.AutomationId="UpdateDetailsScrollViewer">
-        <TextBlock Text="{Binding Details}"
-                   TextWrapping="Wrap"
-                   AutomationProperties.Name="{Binding Details}"
-                   AutomationProperties.AutomationId="UpdateDetailsText" />
-      </ScrollViewer>
-    </Border>
-    <Border Grid.Row="3"
-            Margin="0,18,0,0"
-            Padding="12"
-            Background="{DynamicResource PanelTint}"
-            CornerRadius="8">
-      <TextBlock Text="{Binding StatusMessage}"
-                 TextWrapping="Wrap"
-                 AutomationProperties.Name="{Binding StatusMessage}"
-                 AutomationProperties.AutomationId="UpdateStatusText"
-                 AutomationProperties.LiveSetting="Polite" />
-    </Border>
+  <Grid Margin="14" RowDefinitions="*,Auto">
+    <ScrollViewer x:Name="UpdateDetailsScrollViewer"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                  Focusable="False" IsTabStop="False"
+                  AutomationProperties.Name="{i18n:Loc UpdateCheck.DetailsName}"
+                  AutomationProperties.AutomationId="UpdateDetailsScrollViewer">
+      <StackPanel Spacing="10" Margin="4,0,16,0">
+        <TextBlock FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                   Text="{Binding Heading}"
+                   AutomationProperties.Name="{Binding Heading}"
+                   AutomationProperties.AutomationId="UpdateHeadingText"
+                   AutomationProperties.HeadingLevel="1" />
+        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"
+                   AutomationProperties.Name="{Binding Summary}"
+                   AutomationProperties.AutomationId="UpdateSummaryText" />
+        <Border Padding="12" Background="{DynamicResource PanelTint}" CornerRadius="8">
+          <TextBlock Text="{Binding Details}" TextWrapping="Wrap"
+                     AutomationProperties.Name="{Binding Details}"
+                     AutomationProperties.AutomationId="UpdateDetailsText" />
+        </Border>
+        <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap"
+                   AutomationProperties.Name="{Binding StatusMessage}"
+                   AutomationProperties.AutomationId="UpdateStatusText"
+                   AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+    </ScrollViewer>
 
-    <StackPanel Grid.Row="4"
-                Margin="0,18,0,0"
-                Orientation="Horizontal"
-                HorizontalAlignment="Right"
-                Spacing="10">
+    <WrapPanel Grid.Row="1" Margin="0,8,0,0" HorizontalAlignment="Right">
       <Button x:Name="PrimaryActionButton"
-              MinWidth="170"
+              Margin="4"
               IsVisible="{Binding ShowPrimaryAction}"
               Click="OnPrimaryActionClick"
               Content="{Binding PrimaryActionLabel}"
@@ -70,7 +53,7 @@
               AutomationProperties.HelpText="{Binding PrimaryActionHelpText}"
               AutomationProperties.AutomationId="PrimaryActionButton" />
       <Button x:Name="AssetActionButton"
-              MinWidth="170"
+              Margin="4"
               IsVisible="{Binding ShowSecondaryAssetAction}"
               Click="OnAssetActionClick"
               Content="{i18n:Loc UpdateCheck.AssetAction}"
@@ -78,17 +61,17 @@
               AutomationProperties.HelpText="{Binding AssetActionHelpText}"
               AutomationProperties.AutomationId="AssetActionButton" />
       <Button x:Name="CopyDetailsButton"
-              MinWidth="150"
+              Margin="4"
               Click="OnCopyDetailsClick"
               Content="{i18n:Loc UpdateCheck.CopyDetails}"
               AutomationProperties.Name="{i18n:Loc UpdateCheck.CopyDetailsName}"
               AutomationProperties.AutomationId="CopyUpdateDetailsButton" />
       <Button x:Name="CloseButton"
-              MinWidth="110"
+              Margin="4"
               Click="OnCloseClick"
               Content="{i18n:Loc Common.Close}"
               AutomationProperties.Name="{i18n:Loc UpdateCheck.CloseName}"
               AutomationProperties.AutomationId="UpdateCloseButton" />
-    </StackPanel>
+    </WrapPanel>
   </Grid>
 </Window>

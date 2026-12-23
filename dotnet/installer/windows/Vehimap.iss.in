@@ -64,16 +64,26 @@ Name: "{userdesktop}\{{APP_NAME}}"; Filename: "{app}\Vehimap.exe"; IconFilename:
 Filename: "{app}\Vehimap.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+var
+  ExistingInstallation: Boolean;
+
 function IsUpgrade(): Boolean;
+begin
+  Result := ExistingInstallation;
+end;
+
+function InitializeSetup(): Boolean;
 var
   Value: String;
   UninstallKey: String;
 begin
+  { Snapshot before Setup writes this installation's own uninstall entry. }
   UninstallKey := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{APP_ID_UNINSTALL_KEY}}_is1';
-  Result :=
+  ExistingInstallation :=
     (RegQueryStringValue(HKCU, UninstallKey, 'UninstallString', Value) or
      RegQueryStringValue(HKLM, UninstallKey, 'UninstallString', Value)) and
     (Value <> '');
+  Result := True;
 end;
 
 function IsFreshInstall(): Boolean;
@@ -111,7 +121,7 @@ var
   SeedDirectory: String;
   SeedPath: String;
 begin
-  if CurStep = ssPostInstall then
+  if (CurStep = ssPostInstall) and IsFreshInstall() then
   begin
     SeedDirectory := ExpandConstant('{userappdata}\{{DATA_FOLDER}}');
     if ForceDirectories(SeedDirectory) then

@@ -23,6 +23,8 @@ public partial class UpdateCheckWindow : Window
     {
         AvaloniaXamlLoader.Load(this);
         KeyboardAccessibilityHelper.RegisterWindow(this);
+        DialogLayout.EnableKeyboardScrolling(this.FindControl<ScrollViewer>("UpdateDetailsScrollViewer")!);
+        Opened += (_, _) => DialogLayout.FitWorkingArea(this);
         AddHandler(InputElement.KeyDownEvent, OnUpdateCheckKeyDown, RoutingStrategies.Tunnel);
         Opened += (_, _) => Dispatcher.UIThread.Post(() =>
         {
@@ -33,7 +35,7 @@ public partial class UpdateCheckWindow : Window
                 return;
             }
 
-            this.FindControl<Button>("CloseButton")?.Focus();
+            this.FindControl<Button>("CopyDetailsButton")?.Focus();
         });
     }
 

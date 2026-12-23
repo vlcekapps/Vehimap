@@ -9,4 +9,8 @@ public sealed record UpdateInstallPlan(
     int ProcessId,
     string ExpectedVersion,
     string InstallKind = "archive",
-    string? InstallerPath = null);
+    string? InstallerPath = null)
+{
+    // Only the creator knows which temporary files it owns. Never infer them from a target path.
+    public Action? DiscardStagedFiles { get; init; }
+}

@@ -3,7 +3,7 @@ param(
     [uri]$ServerUrl = 'http://127.0.0.1:4725/',
     [ValidateSet('Windows', 'NovaWindows')]
     [string]$AutomationName = 'Windows',
-    [ValidateSet('Startup', 'Shell', 'Settings', 'Recovery', 'Core', 'Editors', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'All')]
+    [ValidateSet('Startup', 'Shell', 'Dialogs', 'Settings', 'Recovery', 'Core', 'Editors', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'All')]
     [string]$Profile = 'Core',
     [string]$AppPath,
     [string]$Configuration = 'Release',
@@ -47,6 +47,7 @@ $core = @(
 )
 $filter = switch ($Profile) {
     'Startup' { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$startup" }
+    'Dialogs' { 'FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.App_shell_dialogs_open_and_close_from_menu_when_appium_is_available' }
     'Shell' { ($shell | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$_" }) -join '|' }
     'Settings' { 'FullyQualifiedName~Settings_dialog_keeps_focusable_error_state|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Settings_dialog_persists_background_options|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Settings_dialog_saves_dashboard_launch_preference' }
     'Recovery' { ($recovery | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$_" }) -join '|' }
@@ -96,7 +97,7 @@ if ($testExitCode -ne 0) { throw "Live UI tests failed. No Vehimap process remai
 
 [xml]$results = Get-Content -LiteralPath (Join-Path $runRoot 'windows-ui.trx') -Raw
 $counters = $results.TestRun.ResultSummary.Counters
-$expected = switch ($Profile) { 'Startup' { 1 } 'Shell' { $shell.Count } 'Settings' { 4 } 'Recovery' { $recovery.Count } 'Core' { $core.Count } 'Editors' { 12 } 'VehicleWrite' { 2 } 'Repairs' { 3 } 'PendingRepairs' { 2 } 'All' { [int]$counters.total } }
+$expected = switch ($Profile) { 'Startup' { 1 } 'Dialogs' { 1 } 'Shell' { $shell.Count } 'Settings' { 4 } 'Recovery' { $recovery.Count } 'Core' { $core.Count } 'Editors' { 12 } 'VehicleWrite' { 2 } 'Repairs' { 3 } 'PendingRepairs' { 2 } 'All' { [int]$counters.total } }
 if ($expected -lt 1 -or [int]$counters.total -ne $expected -or [int]$counters.passed -ne $expected -or [int]$counters.executed -ne $expected) {
     throw 'The live UI gate did not execute and pass every expected scenario.'
 }

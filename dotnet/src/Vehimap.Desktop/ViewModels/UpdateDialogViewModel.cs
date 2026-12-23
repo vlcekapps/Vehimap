@@ -20,7 +20,8 @@ public sealed partial class UpdateDialogViewModel : ObservableObject
         IAppLocalizer? localizer = null,
         AppCulturePreferences? culturePreferences = null,
         IAppDateFormatService? dateFormatService = null,
-        IAppFileSizeFormatService? fileSizeFormatService = null)
+        IAppFileSizeFormatService? fileSizeFormatService = null,
+        bool preparationFailed = false)
     {
         _localizer = localizer ?? new ResourceAppLocalizer();
         _dateFormatService = dateFormatService ?? new AppDateFormatService();
@@ -28,7 +29,7 @@ public sealed partial class UpdateDialogViewModel : ObservableObject
         _culturePreferences = culturePreferences ?? new AppCulturePreferences(CultureInfo.CurrentCulture.Name);
         Result = result;
         Heading = result.FailureReason is not null
-            ? _localizer.GetString("UpdateCheck.Heading.Failed")
+            ? _localizer.GetString(preparationFailed ? "UpdateInstall.FailedHeading" : "UpdateCheck.Heading.Failed")
             : result.IsUpdateAvailable
                 ? _localizer.GetString("UpdateCheck.Heading.UpdateAvailable")
                 : _localizer.GetString("UpdateCheck.Heading.Default");
@@ -81,7 +82,8 @@ public sealed partial class UpdateDialogViewModel : ObservableObject
         var lines = new List<string>
         {
             _localizer.Format("UpdateCheck.Details.CurrentVersion", result.CurrentVersion),
-            _localizer.Format("UpdateCheck.Details.LatestVersion", result.LatestVersion)
+            _localizer.Format("UpdateCheck.Details.LatestVersion", string.IsNullOrWhiteSpace(result.LatestVersion)
+                ? _localizer.GetString("UpdateCheck.Details.UnknownVersion") : result.LatestVersion)
         };
 
         if (!string.IsNullOrWhiteSpace(result.PublishedAt))

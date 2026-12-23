@@ -12,7 +12,7 @@ namespace Vehimap.Desktop.Views;
 
 public partial class UpdateInstallProgressWindow : Window
 {
-    private CancellationTokenSource? _cancellation;
+    private readonly CancellationTokenSource _cancellation = new();
     private bool _started;
     private bool _operationFinished;
 
@@ -20,8 +20,15 @@ public partial class UpdateInstallProgressWindow : Window
     {
         AvaloniaXamlLoader.Load(this);
         KeyboardAccessibilityHelper.RegisterWindow(this);
+        DialogLayout.EnableKeyboardScrolling(this.FindControl<ScrollViewer>("ProgressScrollViewer")!);
         AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         Opened += OnOpened;
+        Closing += (_, e) =>
+        {
+            if (_operationFinished) return;
+            e.Cancel = true;
+            RequestCancellation();
+        };
     }
 
     public Func<IProgress<UpdateInstallProgress>, CancellationToken, Task<UpdateInstallResult>>? PrepareInstallAsync { get; set; }
@@ -31,6 +38,7 @@ public partial class UpdateInstallProgressWindow : Window
 
     private void OnOpened(object? sender, EventArgs e)
     {
+        DialogLayout.FitWorkingArea(this);
         this.FindControl<Button>("CancelButton")?.Focus();
         if (_started)
         {
@@ -43,59 +51,46 @@ public partial class UpdateInstallProgressWindow : Window
 
     private async Task RunPrepareInstallAsync()
     {
-        if (DataContext is not UpdateInstallProgressDialogViewModel model || PrepareInstallAsync is null)
-        {
-            Close(Result);
-            return;
-        }
-
-        _cancellation = new CancellationTokenSource();
-        var progress = new Progress<UpdateInstallProgress>(model.ApplyProgress);
+        var model = DataContext as UpdateInstallProgressDialogViewModel;
         try
         {
-            Result = await PrepareInstallAsync(progress, _cancellation.Token).ConfigureAwait(true);
-            _operationFinished = true;
-            model.MarkCompleted(Result.Message);
-            await Task.Delay(350).ConfigureAwait(true);
-            Close(Result);
+            _cancellation.Token.ThrowIfCancellationRequested();
+            if (model is not null && PrepareInstallAsync is not null)
+            {
+                var progress = new Progress<UpdateInstallProgress>(model.ApplyProgress);
+                Result = await PrepareInstallAsync(progress, _cancellation.Token).ConfigureAwait(true);
+            }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (_cancellation.IsCancellationRequested)
+        {
+            // Handle both cooperative cancellation and a late success in the same place below.
+        }
+        catch (Exception)
         {
             Result = new UpdateInstallResult(
-                false,
-                DesktopLocalization.Localizer.GetString("UpdateInstall.CancelledResult"),
-                null);
-            _operationFinished = true;
-            model.MarkCancelled();
-            await Task.Delay(250).ConfigureAwait(true);
-            Close(Result);
+                false, DesktopLocalization.Localizer.GetString("UpdateService.Install.PrepareFailed"), null);
         }
-        catch (Exception ex)
+
+        _operationFinished = true;
+        if (_cancellation.IsCancellationRequested)
         {
-            Result = new UpdateInstallResult(
-                false,
-                DesktopLocalization.Localizer.Format("UpdateInstall.PrepareFailed", ex.GetType().Name),
-                null);
-            _operationFinished = true;
-            model.MarkCompleted(Result.Message);
+            Result.InstallPlan?.DiscardStagedFiles?.Invoke();
+            Result = new UpdateInstallResult(false, DesktopLocalization.Localizer.GetString("UpdateInstall.CancelledResult"),
+                null, WasCancelled: true);
         }
+        _cancellation.Dispose();
+        if (Result.IsReady) model?.MarkCompleted(Result.Message);
+        else model?.MarkStopped(Result.Message);
+        Close(Result);
     }
 
-    private void OnCancelClick(object? sender, RoutedEventArgs e)
+    private void OnCancelClick(object? sender, RoutedEventArgs e) => RequestCancellation();
+
+    private void RequestCancellation()
     {
-        if (!_operationFinished && _cancellation is { IsCancellationRequested: false })
-        {
-            _cancellation.Cancel();
-            if (DataContext is UpdateInstallProgressDialogViewModel model)
-            {
-                model.StatusMessage = DesktopLocalization.Localizer.GetString("UpdateInstall.Cancelling");
-                model.CanCancel = false;
-            }
-
-            return;
-        }
-
-        Close(Result);
+        if (_operationFinished || _cancellation.IsCancellationRequested) return;
+        (DataContext as UpdateInstallProgressDialogViewModel)?.MarkCancelling();
+        _cancellation.Cancel();
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

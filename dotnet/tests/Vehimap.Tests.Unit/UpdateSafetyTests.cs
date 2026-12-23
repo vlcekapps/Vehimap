@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using Vehimap.Application;
 using Vehimap.Application.Models;
@@ -24,6 +25,9 @@ public sealed partial class AppShellServicesTests
     [InlineData("hash")]
     [InlineData("kind")]
     [InlineData("unpublished")]
+    [InlineData("downgrade")]
+    [InlineData("foreign-origin")]
+    [InlineData("too-large")]
     public async Task Update_install_rejects_unsafe_metadata_without_a_network_request(string invalid)
     {
         var update = InstallerUpdate();
@@ -35,6 +39,9 @@ public sealed partial class AppShellServicesTests
             case "hash": update = update with { Sha256 = new string('z', 64) }; break;
             case "kind": update = update with { AssetKind = "unknown" }; break;
             case "unpublished": info = info with { IsPublishedBuild = false }; break;
+            case "downgrade": update = update with { LatestVersion = "1.9.9" }; break;
+            case "foreign-origin": update = update with { AssetUrl = "https://other.example.com/setup.exe" }; break;
+            case "too-large": update = update with { AssetSize = long.MaxValue }; break;
         }
         var handler = new CountingUpdateHandler([1, 2, 3]);
         using var http = new HttpClient(handler);
@@ -46,6 +53,8 @@ public sealed partial class AppShellServicesTests
 
     [Theory]
     [InlineData("nightly", false)]
+    [InlineData("nigthly", false)]
+    [InlineData("", false)]
     [InlineData("stable", true)]
     public async Task Update_check_accepts_only_the_matching_release_channel(string channel, bool available)
     {
@@ -97,6 +106,103 @@ public sealed partial class AppShellServicesTests
         Assert.False(result.IsReady);
         Assert.Null(result.InstallPlan);
         Assert.All(progress.Values, item => Assert.InRange(item.BytesReceived, 0, 16));
+    }
+
+    [Theory]
+    [InlineData("notes_url=file:///C:/test.txt")]
+    [InlineData("notes_url=https://user@example.com/release")]
+    [InlineData("notes_url=custom:open")]
+    [InlineData("asset_url=http://example.com/setup.exe")]
+    [InlineData("asset_url=https://example.com.other.test/setup.exe")]
+    [InlineData("asset_url=../setup.exe")]
+    [InlineData("channel=nightly\nCHANNEL=stable")]
+    public async Task Unsafe_or_ambiguous_release_metadata_cannot_reach_manual_actions(string metadata)
+    {
+        using var http = new HttpClient(new CountingUpdateHandler(Encoding.UTF8.GetBytes($"[release]\nversion=2.1.0\n{metadata}")));
+        var result = await new LegacyUpdateService(new StubBuildInfoProvider(SafetyBuildInfo()), http, EnglishLocalizer)
+            .CheckForUpdatesAsync("2.0.0");
+        Assert.NotNull(result.FailureReason);
+        Assert.False(result.IsUpdateAvailable);
+        Assert.False(result.CanInstallAutomatically);
+        Assert.Null(result.AssetUrl);
+        Assert.Equal(SafetyBuildInfo().ReleaseNotesUrl, result.NotesUrl);
+    }
+
+    [Theory]
+    [InlineData("stable")]
+    [InlineData("nightly")]
+    [InlineData("beta")]
+    public async Task Shipped_manifests_match_their_channel_tag_and_platform_only(string channel)
+    {
+        foreach (var rid in new[] { "win-x64", "linux-x64", "osx-x64", "osx-arm64" })
+        {
+            var name = ReleaseChannelService.GetUpdateManifestFileName(channel, rid);
+            var content = await File.ReadAllBytesAsync(Path.Combine(FindRepositoryRoot(), "update", name));
+            var info = SafetyBuildInfo(name) with
+            {
+                ReleaseNotesUrl = AssemblyAppBuildInfoProvider.DefaultReleaseNotesUrl,
+                ReleaseChannel = channel, ApplicationName = ReleaseChannelService.GetApplicationName(channel)
+            };
+            using var http = new HttpClient(new CountingUpdateHandler(content));
+            var result = await new LegacyUpdateService(new StubBuildInfoProvider(info), http, EnglishLocalizer)
+                .CheckForUpdatesAsync("0.0.1");
+            Assert.True(result.IsUpdateAvailable, name);
+            Assert.NotNull(result.AssetUrl);
+            Assert.NotNull(result.NotesUrl);
+            Assert.False(LegacyUpdateService.MatchesRelease(info, result.LatestVersion, result.AssetKind,
+                result.NotesUrl, result.AssetUrl.Replace("/vlcekapps/", "/someone-else/")));
+            Assert.False(LegacyUpdateService.MatchesRelease(info, result.LatestVersion, result.AssetKind,
+                result.NotesUrl, result.AssetUrl.Replace(rid, "wrong-platform")));
+            Assert.False(LegacyUpdateService.MatchesRelease(info, result.LatestVersion, result.AssetKind,
+                result.NotesUrl + "/other", result.AssetUrl));
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Oversized_manifests_are_rejected_even_without_length(bool chunked)
+    {
+        var content = Encoding.UTF8.GetBytes("[release]\nversion=2.0.1\n#" + new string('a', 65536));
+        using var http = new HttpClient(new CountingUpdateHandler(content, chunked));
+        var result = await new LegacyUpdateService(new StubBuildInfoProvider(SafetyBuildInfo()), http, EnglishLocalizer)
+            .CheckForUpdatesAsync("2.0.0");
+        Assert.False(result.IsUpdateAvailable);
+        Assert.NotNull(result.FailureReason);
+    }
+
+    [Fact]
+    public async Task Cancellation_during_verification_does_not_prepare_an_installer()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var cancellation = new CancellationTokenSource();
+        var data = new byte[16];
+        using var http = new HttpClient(new CountingUpdateHandler(data));
+        var service = new LegacyUpdateService(new StubBuildInfoProvider(SafetyBuildInfo()), http, EnglishLocalizer);
+        var update = InstallerUpdate() with { Sha256 = Convert.ToHexString(SHA256.HashData(data)) };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            service.PrepareInstallAsync(update, new CancelDuringVerification(cancellation), cancellation.Token));
+        Assert.True(cancellation.IsCancellationRequested);
+    }
+
+    [Fact]
+    public async Task Incorrect_hash_reports_a_localized_reason_and_no_plan()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var http = new HttpClient(new CountingUpdateHandler(new byte[16]));
+        var service = new LegacyUpdateService(new StubBuildInfoProvider(SafetyBuildInfo()), http, CzechLocalizer);
+        var result = await service.PrepareInstallAsync(InstallerUpdate());
+        Assert.False(result.IsReady);
+        Assert.Null(result.InstallPlan);
+        Assert.Contains("neprošel kontrolou SHA-256", result.Message);
+    }
+
+    private sealed class CancelDuringVerification(CancellationTokenSource cancellation) : IProgress<UpdateInstallProgress>
+    {
+        public void Report(UpdateInstallProgress value)
+        {
+            if (value.IsIndeterminate) cancellation.Cancel();
+        }
     }
 
     private sealed class ImmediateUpdateProgress : IProgress<UpdateInstallProgress>

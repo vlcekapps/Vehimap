@@ -2234,8 +2234,7 @@ public sealed class DesktopAccessibilityLabelTests
     {
         var nonResizableWindows = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "NotificationWindow.axaml",
-            "UpdateInstallProgressWindow.axaml"
+            "NotificationWindow.axaml"
         };
         var failures = new List<string>();
 

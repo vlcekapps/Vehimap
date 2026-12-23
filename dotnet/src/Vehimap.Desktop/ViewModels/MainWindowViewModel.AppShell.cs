@@ -700,7 +700,7 @@ public sealed partial class MainWindowViewModel
         var appInfo = _session.GetAppInfo();
         try
         {
-            var result = await _session.CheckForUpdatesAsync(cancellationToken).ConfigureAwait(false);
+            var result = await _session.CheckForUpdatesAsync(cancellationToken).ConfigureAwait(true);
             ShellStatus = result.Message;
             return result;
         }
@@ -709,7 +709,7 @@ public sealed partial class MainWindowViewModel
             ShellStatus = LFO("AppShell.Update.CheckFailed", UserFacingError(ex));
             return new UpdateCheckResult(
                 appInfo.AppVersion,
-                appInfo.AppVersion,
+                string.Empty,
                 false,
                 null,
                 appInfo.ReleaseNotesUrl,
@@ -729,7 +729,7 @@ public sealed partial class MainWindowViewModel
     {
         try
         {
-            var installResult = await _session.PrepareInstallAsync(result, progress, cancellationToken).ConfigureAwait(false);
+            var installResult = await _session.PrepareInstallAsync(result, progress, cancellationToken).ConfigureAwait(true);
             ShellStatus = installResult.Message;
             return installResult;
         }

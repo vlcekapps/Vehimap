@@ -411,7 +411,7 @@ public sealed class DesktopAppShellControllerTests
         {
             UpdateResult = UpdateDialogAction.PrimaryAction,
             ConfirmDiscardResult = true,
-            ProgressResult = new UpdateInstallResult(false, "Stahování aktualizace bylo zrušeno.", null)
+            ProgressResult = new UpdateInstallResult(false, "Stahování aktualizace bylo zrušeno.", null, WasCancelled: true)
         };
         var launcher = new StubUpdateInstallLauncher();
         var controller = new DesktopAppShellController(dialogService, launcher);
@@ -425,6 +425,7 @@ public sealed class DesktopAppShellControllerTests
         Assert.False(shouldClose);
         Assert.True(dialogService.ShowUpdateInstallProgressCalled);
         Assert.Null(launcher.LastPlan);
+        Assert.Equal(1, dialogService.UpdateDialogCount);
         Assert.Contains("zrušeno", viewModel.ShellStatus, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -513,7 +514,7 @@ public sealed class DesktopAppShellControllerTests
     }
 
     [Fact]
-    public async Task Check_for_updates_async_does_not_install_when_pending_edits_are_not_discarded()
+    public async Task Update_keeps_pending_edits_and_never_starts_download_while_editing()
     {
         var dialogService = new StubAppShellDialogService
         {
@@ -532,8 +533,50 @@ public sealed class DesktopAppShellControllerTests
         var shouldClose = await controller.CheckForUpdatesAsync(null!, viewModel);
 
         Assert.False(shouldClose);
-        Assert.True(dialogService.ConfirmDiscardPendingChangesCalled);
+        Assert.False(dialogService.ConfirmDiscardPendingChangesCalled);
+        Assert.False(dialogService.ShowUpdateInstallProgressCalled);
+        Assert.True(viewModel.HasPendingEdits);
         Assert.Null(launcher.LastPlan);
+    }
+
+    [Fact]
+    public async Task Concurrent_update_checks_share_one_prompt_and_allow_a_later_retry()
+    {
+        var dialogs = new StubAppShellDialogService();
+        var service = new StubUpdateService { WaitForCheck = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var controller = new DesktopAppShellController(dialogs, new StubUpdateInstallLauncher());
+        var shell = CreateViewModel(new VehimapDataRoot(@"C:\vehimap-test", @"C:\vehimap-test\data", true),
+            new StubLegacyDataStore(CreateDataSet()), updateService: service);
+        var first = controller.CheckForUpdatesAsync(null!, shell);
+        Assert.False(first.IsCompleted);
+        Assert.False(await controller.CheckForUpdatesAsync(null!, shell).WaitAsync(TimeSpan.FromSeconds(2)));
+        Assert.Equal(1, service.CheckCount);
+        service.WaitForCheck.SetResult();
+        Assert.False(await first);
+        Assert.Equal(1, dialogs.UpdateDialogCount);
+        Assert.False(await controller.CheckForUpdatesAsync(null!, shell));
+        Assert.Equal(2, dialogs.UpdateDialogCount);
+    }
+
+    [Fact]
+    public async Task Edits_started_during_preparation_prevent_launch_and_preserve_the_editor()
+    {
+        var discarded = false;
+        var dialogs = new StubAppShellDialogService
+        {
+            UpdateResult = UpdateDialogAction.PrimaryAction,
+            ProgressResult = new UpdateInstallResult(true, "Ready", new UpdateInstallPlan(
+                "test", "test", "test", "test", 0, "1.0.9") { DiscardStagedFiles = () => discarded = true })
+        };
+        var launcher = new StubUpdateInstallLauncher();
+        var controller = new DesktopAppShellController(dialogs, launcher);
+        var shell = CreateViewModel(new VehimapDataRoot(@"C:\vehimap-test", @"C:\vehimap-test\data", true),
+            new StubLegacyDataStore(CreateDataSet()), updateService: new StubUpdateService());
+        dialogs.OnPrepare = () => shell.CreateReminderCommand.Execute(null);
+        Assert.False(await controller.CheckForUpdatesAsync(null!, shell));
+        Assert.True(shell.HasPendingEdits);
+        Assert.Null(launcher.LastPlan);
+        Assert.True(discarded);
     }
 
     private static MainWindowViewModel CreateViewModel(
@@ -758,8 +801,13 @@ public sealed class DesktopAppShellControllerTests
 
     private sealed class StubUpdateService : IUpdateService
     {
-        public Task<UpdateCheckResult> CheckForUpdatesAsync(string currentVersion, CancellationToken cancellationToken = default)
-            => Task.FromResult(new UpdateCheckResult(
+        public TaskCompletionSource? WaitForCheck { get; init; }
+        public int CheckCount { get; private set; }
+        public async Task<UpdateCheckResult> CheckForUpdatesAsync(string currentVersion, CancellationToken cancellationToken = default)
+        {
+            CheckCount++;
+            if (WaitForCheck is not null) await WaitForCheck.Task.WaitAsync(cancellationToken);
+            return new UpdateCheckResult(
                 currentVersion,
                 "1.0.9",
                 true,
@@ -769,7 +817,8 @@ public sealed class DesktopAppShellControllerTests
                 new string('a', 64),
                 2048,
                 true,
-                "Je dostupná novější verze."));
+                "Je dostupná novější verze.");
+        }
 
         public IProgress<UpdateInstallProgress>? LastProgress { get; private set; }
 
@@ -873,8 +922,12 @@ public sealed class DesktopAppShellControllerTests
             return Task.FromResult(DataStoreHealthDialogAction.None);
         }
 
+        public int UpdateDialogCount { get; private set; }
+        public Action? OnPrepare { get; set; }
+
         public Task<UpdateDialogAction> ShowUpdateAsync(Window owner, UpdateDialogViewModel model)
         {
+            UpdateDialogCount++;
             LastUpdateModel = model;
             return Task.FromResult(UpdateResult);
         }
@@ -885,6 +938,7 @@ public sealed class DesktopAppShellControllerTests
             Func<IProgress<UpdateInstallProgress>, CancellationToken, Task<UpdateInstallResult>> prepareInstallAsync)
         {
             ShowUpdateInstallProgressCalled = true;
+            OnPrepare?.Invoke();
             if (ProgressResult is not null)
             {
                 return ProgressResult;

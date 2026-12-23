@@ -175,9 +175,11 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             session.WaitForElementToDisappearByAccessibilityId("AboutWindow");
 
             session.ClickMenuItem("AppMenuRoot", "UpdateCheckButton");
-            Assert.NotNull(session.WaitForElementByAccessibilityId("UpdateCloseButton"));
-            session.ClickByAccessibilityId("UpdateCloseButton");
+            Assert.NotNull(session.WaitForElementByAccessibilityId("UpdateCloseButton", 35));
+            session.WaitForFocusedAutomationId(12, "CopyUpdateDetailsButton", "PrimaryActionButton");
+            session.SendKeysToActiveElement(Keys.Escape);
             session.WaitForElementToDisappearByAccessibilityId("UpdateCheckWindow");
+            session.WaitForFocusedAutomationId(12, "VehicleListBox");
         }
     }
 

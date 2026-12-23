@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System.Diagnostics;
 using System.Globalization;
-using System.IO.Compression;
 using System.Security.Cryptography;
 using Vehimap.Application;
 using Vehimap.Application.Abstractions;
@@ -13,6 +12,8 @@ namespace Vehimap.Platform;
 public sealed class LegacyUpdateService : IUpdateService
 {
     private static readonly HttpClient SharedHttpClient = new();
+    private const int ManifestByteLimit = 64 * 1024;
+    private const long PackageByteLimit = 512L * 1024 * 1024;
 
     private readonly IAppBuildInfoProvider _appBuildInfoProvider;
     private readonly HttpClient _httpClient;
@@ -54,6 +55,8 @@ public sealed class LegacyUpdateService : IUpdateService
             var manifest = await LoadManifestAsync(appInfo, cancellationToken).ConfigureAwait(false);
             if (!string.Equals(manifest.Channel, appInfo.ReleaseChannel, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException(LF("UpdateService.Check.ChannelMismatch", manifest.Channel, appInfo.ReleaseChannel));
+            if (!MatchesRelease(appInfo, manifest.Version, manifest.AssetKind, manifest.NotesUrl, manifest.AssetUrl))
+                throw new InvalidDataException(L("UpdateManifest.Error.InvalidMetadata"));
             var comparison = SemVersionService.Compare(currentVersion, manifest.Version);
             var automaticInstallUnavailableReason = comparison < 0
                 ? BuildAutomaticInstallUnavailableReason(appInfo, manifest)
@@ -125,7 +128,7 @@ public sealed class LegacyUpdateService : IUpdateService
         {
             return new UpdateCheckResult(
                 currentVersion,
-                currentVersion,
+                string.Empty,
                 false,
                 null,
                 appInfo.ReleaseNotesUrl,
@@ -139,7 +142,7 @@ public sealed class LegacyUpdateService : IUpdateService
         {
             return new UpdateCheckResult(
                 currentVersion,
-                currentVersion,
+                string.Empty,
                 false,
                 null,
                 appInfo.ReleaseNotesUrl,
@@ -148,7 +151,8 @@ public sealed class LegacyUpdateService : IUpdateService
                 null,
                 false,
                 L("UpdateService.Check.Failed"),
-                LF("UpdateService.Check.FailureReason", ex.GetType().Name));
+                L(ex is HttpRequestException or OperationCanceledException
+                    ? "UpdateService.NetworkError" : "UpdateService.Check.FailureReason"));
         }
     }
 
@@ -164,7 +168,8 @@ public sealed class LegacyUpdateService : IUpdateService
             return new UpdateInstallResult(false, L("UpdateService.Install.WindowsOnly"), null);
         }
 
-        if (!update.IsUpdateAvailable)
+        if (!update.IsUpdateAvailable || !SemVersionService.IsValid(update.LatestVersion)
+            || SemVersionService.Compare(appInfo.AppVersion, update.LatestVersion) >= 0)
         {
             return new UpdateInstallResult(false, L("UpdateService.Install.NoUpdate"), null);
         }
@@ -179,7 +184,10 @@ public sealed class LegacyUpdateService : IUpdateService
         if (!string.Equals(update.ReleaseChannel, appInfo.ReleaseChannel, StringComparison.OrdinalIgnoreCase))
             return new UpdateInstallResult(false, LF("UpdateService.Check.ChannelMismatch", update.ReleaseChannel, appInfo.ReleaseChannel), null);
 
-        if (!ValidateInstallMetadata(update, out var validationError))
+        if (!MatchesRelease(appInfo, update.LatestVersion, update.AssetKind, update.NotesUrl, update.AssetUrl))
+            return new UpdateInstallResult(false, L("UpdateManifest.Error.InvalidMetadata"), null);
+
+        if (!ValidateInstallMetadata(update.AssetUrl, update.AssetKind, update.Sha256, update.AssetSize, out var validationError))
         {
             return new UpdateInstallResult(false, validationError, null);
         }
@@ -190,10 +198,10 @@ public sealed class LegacyUpdateService : IUpdateService
         }
 
         var tempRoot = Path.Combine(Path.GetTempPath(), $"VehimapDesktopUpdate_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(tempRoot);
-
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            Directory.CreateDirectory(tempRoot);
             var downloadPath = IsInstallerAsset(update.AssetKind)
                 ? Path.Combine(tempRoot, "vehimap-update-setup.exe")
                 : Path.Combine(tempRoot, "vehimap-update.zip");
@@ -203,11 +211,12 @@ public sealed class LegacyUpdateService : IUpdateService
             progress?.Report(new UpdateInstallProgress(L("UpdateService.Install.DownloadProgress"), 0, totalBytes));
             await DownloadAsync(update.AssetUrl!, downloadPath, totalBytes, progress, cancellationToken).ConfigureAwait(false);
             progress?.Report(new UpdateInstallProgress(L("UpdateService.Install.VerifyProgress"), totalBytes, totalBytes, true));
-            ValidateDownloadedAsset(downloadPath, update.AssetSize!.Value, update.Sha256!);
+            await ValidateDownloadedAssetAsync(downloadPath, totalBytes, update.Sha256!, cancellationToken).ConfigureAwait(false);
 
             if (IsInstallerAsset(update.AssetKind))
             {
                 progress?.Report(new UpdateInstallProgress(L("UpdateService.Install.InstallerReadyProgress"), totalBytes, totalBytes));
+                cancellationToken.ThrowIfCancellationRequested();
                 var installerPlan = new UpdateInstallPlan(
                     downloadPath,
                     tempRoot,
@@ -216,19 +225,19 @@ public sealed class LegacyUpdateService : IUpdateService
                     Process.GetCurrentProcess().Id,
                     update.LatestVersion,
                     "installer",
-                    downloadPath);
+                    downloadPath) { DiscardStagedFiles = () => TryDeleteDirectory(tempRoot) };
 
                 return new UpdateInstallResult(true, L("UpdateService.Install.InstallerReadyResult"), installerPlan);
             }
 
-            ZipFile.ExtractToDirectory(downloadPath, extractRoot);
-            progress?.Report(new UpdateInstallProgress(L("UpdateService.Install.ArchiveReadyProgress"), totalBytes, totalBytes));
+            await SafeDataArchive.ExtractAsync(downloadPath, extractRoot, cancellationToken).ConfigureAwait(false);
             var sourceDirectory = ResolvePayloadRoot(extractRoot);
             // Run outside the installation: the update also replaces the helper and its runtime.
             var helperDirectory = Path.Combine(tempRoot, "updater-host");
             Directory.CreateDirectory(helperDirectory);
             foreach (var file in Directory.EnumerateFiles(Path.GetDirectoryName(appInfo.UpdaterPath)!))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
                     throw new IOException("The updater runtime contains a linked file.");
                 File.Copy(file, Path.Combine(helperDirectory, Path.GetFileName(file)));
@@ -240,8 +249,10 @@ public sealed class LegacyUpdateService : IUpdateService
                 appInfo.ApplicationPath,
                 Process.GetCurrentProcess().Id,
                 update.LatestVersion,
-                "archive");
+                "archive") { DiscardStagedFiles = () => TryDeleteDirectory(tempRoot) };
 
+            progress?.Report(new UpdateInstallProgress(L("UpdateService.Install.ArchiveReadyProgress"), totalBytes, totalBytes));
+            cancellationToken.ThrowIfCancellationRequested();
             return new UpdateInstallResult(true, L("UpdateService.Install.ArchiveReadyResult"), archivePlan);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -252,7 +263,13 @@ public sealed class LegacyUpdateService : IUpdateService
         catch (Exception ex)
         {
             TryDeleteDirectory(tempRoot);
-            return new UpdateInstallResult(false, LF("UpdateService.Install.PrepareFailed", ex.GetType().Name), null);
+            var message = ex switch
+            {
+                UpdateDownloadException => ex.Message,
+                HttpRequestException or OperationCanceledException => L("UpdateService.NetworkError"),
+                _ => L("UpdateService.Install.PrepareFailed")
+            };
+            return new UpdateInstallResult(false, message, null);
         }
     }
 
@@ -269,9 +286,12 @@ public sealed class LegacyUpdateService : IUpdateService
             }
         }
 
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(_httpClient.Timeout > TimeSpan.Zero && _httpClient.Timeout < TimeSpan.FromSeconds(25)
+            ? _httpClient.Timeout : TimeSpan.FromSeconds(25));
         using var request = new HttpRequestMessage(HttpMethod.Get, appInfo.UpdateManifestUrl);
         request.Headers.UserAgent.ParseAdd($"{appInfo.ApplicationName}/{appInfo.AppVersion}");
-        using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound && IsDotnetReleaseManifestFileName(manifestFileName))
@@ -282,17 +302,27 @@ public sealed class LegacyUpdateService : IUpdateService
             throw new InvalidOperationException(LF("UpdateService.Check.ServerHttp", (int)response.StatusCode));
         }
 
-        var content = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        return LegacyUpdateManifestParser.Parse(content, Localizer);
+        if (response.Content.Headers.ContentLength > ManifestByteLimit)
+            throw new DataArchiveLimitException();
+        await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
+        return await ReadManifestAsync(stream, timeout.Token).ConfigureAwait(false);
+    }
+
+    private async Task<LegacyUpdateManifest> ReadManifestAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        using var buffer = new MemoryStream();
+        await SafeDataArchive.CopyBoundedAsync(stream, buffer, ManifestByteLimit, cancellationToken).ConfigureAwait(false);
+        buffer.Position = 0;
+        using var reader = new StreamReader(buffer);
+        return LegacyUpdateManifestParser.Parse(await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false), Localizer);
     }
 
     private async Task<LegacyUpdateManifest?> TryLoadLocalManifestAsync(string localManifestPath, CancellationToken cancellationToken)
     {
         try
         {
-            return LegacyUpdateManifestParser.Parse(
-                await File.ReadAllTextAsync(localManifestPath, cancellationToken).ConfigureAwait(false),
-                Localizer);
+            await using var stream = File.OpenRead(localManifestPath);
+            return await ReadManifestAsync(stream, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -357,7 +387,7 @@ public sealed class LegacyUpdateService : IUpdateService
             return L("UpdateService.Install.UpdaterMissing");
         }
 
-        if (!ValidateInstallMetadata(manifest, out var validationError))
+        if (!ValidateInstallMetadata(manifest.AssetUrl, manifest.AssetKind, manifest.AssetSha256, manifest.AssetSize, out var validationError))
         {
             return validationError;
         }
@@ -365,27 +395,27 @@ public sealed class LegacyUpdateService : IUpdateService
         return null;
     }
 
-    private bool ValidateInstallMetadata(UpdateCheckResult update, out string error)
+    private bool ValidateInstallMetadata(string? url, string kind, string? sha256, long? size, out string error)
     {
-        if (!Uri.TryCreate(update.AssetUrl, UriKind.Absolute, out var assetUri) || assetUri.Scheme != Uri.UriSchemeHttps)
+        if (!LegacyUpdateManifestParser.IsWebLink(url))
         {
             error = L("UpdateService.Install.InvalidAssetUrl");
             return false;
         }
 
-        if (!IsArchiveAsset(update.AssetKind) && !IsInstallerAsset(update.AssetKind))
+        if (!IsArchiveAsset(kind) && !IsInstallerAsset(kind))
         {
             error = L("UpdateService.Install.InvalidAssetKind");
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(update.Sha256) || update.Sha256.Length != 64 || !update.Sha256.All(Uri.IsHexDigit))
+        if (string.IsNullOrWhiteSpace(sha256) || sha256.Length != 64 || !sha256.All(Uri.IsHexDigit))
         {
             error = L("UpdateService.Install.InvalidSha256");
             return false;
         }
 
-        if (update.AssetSize is null or <= 0)
+        if (size is null or <= 0 or > PackageByteLimit)
         {
             error = L("UpdateService.Install.InvalidAssetSize");
             return false;
@@ -402,21 +432,34 @@ public sealed class LegacyUpdateService : IUpdateService
         string.IsNullOrWhiteSpace(assetKind)
         || string.Equals(assetKind, "archive", StringComparison.OrdinalIgnoreCase);
 
-    private bool ValidateInstallMetadata(LegacyUpdateManifest manifest, out string error)
+    internal static bool MatchesRelease(AppBuildInfo app, string version, string kind, string? notesUrl, string? assetUrl)
     {
-        return ValidateInstallMetadata(
-            new UpdateCheckResult(
-                "0.0.0",
-                manifest.Version,
-                true,
-                manifest.PublishedAt,
-                manifest.NotesUrl,
-                manifest.AssetUrl,
-                manifest.AssetSha256,
-                manifest.AssetSize,
-                false,
-                string.Empty),
-            out error);
+        var root = app.ReleaseNotesUrl.TrimEnd('/');
+        var origin = new Uri(root).GetLeftPart(UriPartial.Authority);
+        bool IsReleaseLink(string? url) => url is null || (LegacyUpdateManifestParser.IsWebLink(url)
+            && new Uri(url).GetLeftPart(UriPartial.Authority).Equals(origin, StringComparison.OrdinalIgnoreCase));
+        if (!IsReleaseLink(notesUrl) || !IsReleaseLink(assetUrl)) return false;
+
+        // GitHub hosts many unrelated projects. Pin the repository, tag and file before following CDN redirects.
+        if (!origin.Equals("https://github.com", StringComparison.OrdinalIgnoreCase)) return true;
+        var tag = app.ReleaseChannel switch
+        {
+            ReleaseChannelService.Nightly => "dotnet-nightly",
+            ReleaseChannelService.Beta => $"dotnet-beta-v{version}",
+            _ => $"dotnet-v{version}"
+        };
+        if (notesUrl != null && notesUrl != root && notesUrl != $"{root}/tag/{tag}") return false;
+        if (assetUrl is null) return true;
+        var manifest = GetManifestFileName(app.UpdateManifestUrl);
+        var prefix = ReleaseChannelService.GetUpdateManifestFileName(app.ReleaseChannel, "")[..^4];
+        if (!manifest.StartsWith(prefix, StringComparison.Ordinal) || !manifest.EndsWith(".ini", StringComparison.Ordinal))
+            return false;
+        var runtime = manifest[prefix.Length..^4];
+        var extension = runtime.StartsWith("linux-", StringComparison.Ordinal) ? "tar.gz" : "zip";
+        var file = IsInstallerAsset(kind)
+            ? $"vehimap-desktop-{app.ReleaseChannel}-{version}-{runtime}-setup.exe"
+            : $"vehimap-desktop-{version}-{runtime}.{extension}";
+        return assetUrl == $"{root}/download/{tag}/{file}";
     }
 
     private async Task DownloadAsync(
@@ -429,48 +472,56 @@ public sealed class LegacyUpdateService : IUpdateService
         using var response = await _httpClient.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
-            throw new InvalidOperationException(LF("UpdateService.Download.HttpFailed", (int)response.StatusCode));
+            throw new UpdateDownloadException(LF("UpdateService.Download.HttpFailed", (int)response.StatusCode));
         }
 
         if (response.Content.Headers.ContentLength is { } declaredSize && declaredSize != expectedSize)
-            throw new InvalidDataException(L("UpdateService.Download.SizeMismatch"));
-        var totalBytes = expectedSize;
+            throw new UpdateDownloadException(L("UpdateService.Download.SizeMismatch"));
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        idle.CancelAfter(_httpClient.Timeout);
+        var reportTimer = Stopwatch.StartNew();
         var receivedBytes = 0L;
         var buffer = new byte[81920];
-        await using var sourceStream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        await using var destinationStream = File.Create(destinationPath);
+        await using var sourceStream = await response.Content.ReadAsStreamAsync(idle.Token).ConfigureAwait(false);
+        await using var destinationStream = new FileStream(destinationPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         while (true)
         {
-            var read = await sourceStream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false);
+            var read = await sourceStream.ReadAsync(buffer.AsMemory(), idle.Token).ConfigureAwait(false);
             if (read == 0)
             {
                 break;
             }
 
             if (read > expectedSize - receivedBytes)
-                throw new InvalidDataException(L("UpdateService.Download.SizeMismatch"));
+                throw new UpdateDownloadException(L("UpdateService.Download.SizeMismatch"));
+            idle.CancelAfter(_httpClient.Timeout);
             await destinationStream.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
             receivedBytes += read;
-            progress?.Report(new UpdateInstallProgress(L("UpdateService.Install.DownloadProgress"), receivedBytes, totalBytes));
+            if (reportTimer.ElapsedMilliseconds >= 500 || receivedBytes == expectedSize)
+            {
+                progress?.Report(new UpdateInstallProgress(L("UpdateService.Install.DownloadProgress"), receivedBytes, expectedSize));
+                reportTimer.Restart();
+            }
         }
     }
 
-    private void ValidateDownloadedAsset(string archivePath, long expectedSize, string expectedSha256)
+    private async Task ValidateDownloadedAssetAsync(string path, long expectedSize, string expectedSha256, CancellationToken token)
     {
-        var fileInfo = new FileInfo(archivePath);
-        if (fileInfo.Length != expectedSize)
+        token.ThrowIfCancellationRequested();
+        await using var stream = File.OpenRead(path);
+        if (stream.Length != expectedSize)
         {
-            throw new InvalidOperationException(L("UpdateService.Download.SizeMismatch"));
+            throw new UpdateDownloadException(L("UpdateService.Download.SizeMismatch"));
         }
 
-        using var stream = File.OpenRead(archivePath);
-        using var sha = SHA256.Create();
-        var actualSha256 = Convert.ToHexString(sha.ComputeHash(stream)).ToLowerInvariant();
+        var actualSha256 = Convert.ToHexString(await SHA256.HashDataAsync(stream, token).ConfigureAwait(false));
         if (!string.Equals(actualSha256, expectedSha256, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException(L("UpdateService.Download.HashMismatch"));
+            throw new UpdateDownloadException(L("UpdateService.Download.HashMismatch"));
         }
     }
+
+    private sealed class UpdateDownloadException(string message) : Exception(message);
 
     private static string ResolvePayloadRoot(string extractRoot)
     {

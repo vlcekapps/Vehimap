@@ -315,6 +315,48 @@ package `2.0.0-nightly.local.20261221132121` passed readiness and license checks
   (`d97f8ecbea474501b298205dfc9cb63d/windows-ui.trx`) at the default five-second
   launch wait. No Vehimap process remained after the three successful profiles.
 
+## Update checks and cancellation (2026-12-23)
+
+- Manual links previously went to the OS without the installer's URL checks.
+  Reject unsafe links, duplicate fields and unknown channels. Only an absent
+  channel selects the original stable default. GitHub links must match the
+  configured project, channel tag and platform package before opening or
+  downloading. Test all twelve channel/platform manifests. Size and SHA-256
+  from the same manifest are integrity checks, not independent code signing.
+- Bound manifest input (64 KiB, 25 seconds for network reads), package size
+  (512 MiB) and inactive download reads. The legacy ZIP path now uses
+  `SafeDataArchive`. Recheck eligibility before download and keep pending
+  edits intact. Do not start a second concurrent check.
+- Previously the title-bar close could leave work running, repeated Escape
+  could close early, and cancellation appeared as a failed check. The window
+  now waits for preparation to finish, ignores late progress and discards a
+  late ready plan. A failed transfer no longer forces the meter to 100%.
+  Failure to launch also requests best-effort cleanup of owned staging files.
+- `UpdateSafetyTests.cs`, `DesktopAppShellControllerTests.cs` and
+  `DesktopUpdateDialogTests.cs` cover the boundaries, editor interlock,
+  cancellation race, layout and keyboard access. The first solution run
+  identified a stale fixed-size exception for the progress window. Both
+  update windows must now explicitly support resizing.
+- In-place upgrades rewrote the language seed even when the wizard reused
+  its previous language without asking. Snapshot channel registration in
+  `InitializeSetup` and write the seed only on fresh installs. Check the
+  compiled installer in a disposable Windows account before beta: install in
+  Czech, change the app language to English or System, then upgrade. Verify
+  the preference, desktop shortcut and startup after relaunch. A template
+  test and successful compilation are not a live upgrade test.
+
+Release tests passed: 969 unit, 130 compatibility, 37 UI configuration;
+74 live scenarios skipped by default. Storage gate: 118 compatibility and
+49 unit cases. Windows `2.0.0-nightly.local.20261223130720` passed packaging,
+installer checksum, metadata and publish license checks. Live Appium Windows
+tests on isolated copies, under `dotnet/artifacts/windows-ui/`:
+
+- Startup 1/1: `faddb1e38ff74f9799eb7ae631f59d89/windows-ui.trx`.
+- Dialogs 1/1: `5dbcec1640d54b809dbe54fe76419368/windows-ui.trx`.
+  Settings, About, update result focus and Escape back to the vehicle list.
+  The test does not activate the install action or validate speech.
+  Cancellable transfers were tested with controlled inputs, not a live release.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

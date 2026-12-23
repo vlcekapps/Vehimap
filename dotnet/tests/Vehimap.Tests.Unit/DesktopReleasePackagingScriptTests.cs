@@ -288,6 +288,9 @@ public sealed class DesktopReleasePackagingScriptTests : IDisposable
         Assert.Contains("Name: \"english\"; MessagesFile: \"compiler:Default.isl\"", template, StringComparison.Ordinal);
         Assert.Contains("Name: \"czech\"; MessagesFile: \"compiler:Languages\\Czech.isl\"", template, StringComparison.Ordinal);
         Assert.Contains("function IsUpgrade(): Boolean", template, StringComparison.Ordinal);
+        Assert.Contains("function InitializeSetup(): Boolean;", template, StringComparison.Ordinal);
+        Assert.Contains("Result := ExistingInstallation;", template, StringComparison.Ordinal);
+        Assert.Contains("if (CurStep = ssPostInstall) and IsFreshInstall() then", template, StringComparison.Ordinal);
         Assert.Contains("function IsFreshInstall(): Boolean", template, StringComparison.Ordinal);
         Assert.Contains("function ShouldSkipPage(PageID: Integer): Boolean", template, StringComparison.Ordinal);
         Assert.Contains("PageID = wpSelectDir", template, StringComparison.Ordinal);

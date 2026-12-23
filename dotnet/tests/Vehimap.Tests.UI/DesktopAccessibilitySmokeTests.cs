@@ -209,7 +209,7 @@ public sealed class DesktopAccessibilitySmokeTests
                         return clipboardText.Contains("Vehimap - O programu", StringComparison.Ordinal)
                             && clipboardText.Contains("Verze aplikace:", StringComparison.Ordinal)
                             && clipboardText.Contains("Datová složka:", StringComparison.Ordinal)
-                            && clipboardText.Contains("Release poznámky:", StringComparison.Ordinal);
+                            && clipboardText.Contains("Poznámky k vydání:", StringComparison.Ordinal);
                     },
                     "Dialog O programu ma zkopirovat diagnostiku pro podporu do systemove schranky.");
 

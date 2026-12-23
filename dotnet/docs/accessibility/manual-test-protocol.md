@@ -47,6 +47,15 @@ long names. Keep the original display settings and restore them after the run.
    after the retention field. With long vehicle/plan names, try an invalid
    completion date. Check that a clipped message is reachable by Tab and
    Page Down, and that a short one introduces no extra stop.
+8. In both languages open Check for updates. At a narrow width, use Tab and
+   Shift+Tab through all available actions. Expect initial focus on the
+   primary action, or Copy details if no update is offered. Scroll long
+   details with Page Down, press Escape and check vehicle-list focus.
+9. In an isolated test installation with a known update, check speech for
+   download, verification and cancellation. Repeat separately with Cancel,
+   Escape and Alt+F4 during a slow download. Check for no repeated progress
+   after cancellation, no error prompt, no installer and no exit. Contrast
+   this with a failed transfer. Record the update/relaunch path separately.
 
 ## Core Scenarios
 

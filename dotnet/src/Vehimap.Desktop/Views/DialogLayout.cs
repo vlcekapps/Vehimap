@@ -13,13 +13,7 @@ internal static class DialogLayout
     {
         var message = window.GetLogicalDescendants().OfType<ScrollViewer>()
             .Single(viewer => viewer.Classes.Contains("form-message"));
-        message.ScrollChanged += (_, _) =>
-        {
-            // Only add a keyboard stop when there is more text to read.
-            var scrollable = message.Extent.Height > message.Viewport.Height + 1;
-            message.IsTabStop = scrollable;
-            message.Focusable = scrollable || message.IsFocused;
-        };
+        EnableKeyboardScrolling(message);
 
         var groups = window.GetLogicalDescendants().OfType<Grid>()
             .Where(grid => grid.Classes.Contains("form-columns"))
@@ -49,6 +43,17 @@ internal static class DialogLayout
                 if (window.FocusManager?.GetFocusedElement() is Control focused && window.IsVisualAncestorOf(focused))
                     focused.BringIntoView();
             }, DispatcherPriority.Loaded);
+        };
+    }
+
+    public static void EnableKeyboardScrolling(ScrollViewer viewer)
+    {
+        viewer.ScrollChanged += (_, _) =>
+        {
+            // Only add a keyboard stop when there is more text to read.
+            var scrollable = viewer.Extent.Height > viewer.Viewport.Height + 1;
+            viewer.IsTabStop = scrollable;
+            viewer.Focusable = scrollable || viewer.IsFocused;
         };
     }
 

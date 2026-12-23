@@ -55,6 +55,7 @@ public sealed partial class UpdateInstallProgressDialogViewModel : ObservableObj
 
     public void ApplyProgress(UpdateInstallProgress progress)
     {
+        if (!CanCancel) return;
         StatusMessage = string.IsNullOrWhiteSpace(progress.Message)
             ? _localizer.GetString("UpdateInstall.Downloading")
             : progress.Message;
@@ -90,12 +91,18 @@ public sealed partial class UpdateInstallProgressDialogViewModel : ObservableObj
         CancelButtonLabel = _localizer.GetString("Common.Close");
     }
 
-    public void MarkCancelled()
+    public void MarkCancelling()
     {
-        StatusMessage = _localizer.GetString("UpdateInstall.CancelledResult");
-        IsIndeterminate = false;
         CanCancel = false;
-        CancelButtonLabel = _localizer.GetString("Common.Close");
+        StatusMessage = _localizer.GetString("UpdateInstall.Cancelling");
+        IsIndeterminate = true;
+    }
+
+    public void MarkStopped(string message)
+    {
+        CanCancel = false;
+        StatusMessage = message;
+        IsIndeterminate = false;
     }
 
     private string FormatPercent(double value) =>

@@ -73,7 +73,7 @@ public sealed partial class AppShellServicesTests : IDisposable
         Assert.Contains("Verze aplikace: 1.2.3", model.ClipboardText, StringComparison.Ordinal);
         Assert.Contains(@"Datová složka: C:\vehimap\data", model.ClipboardText, StringComparison.Ordinal);
         Assert.Contains(@"Soubor aplikace: C:\vehimap\Vehimap.Desktop.exe", model.ClipboardText, StringComparison.Ordinal);
-        Assert.Contains("Release poznámky: https://example.com/release", model.ClipboardText, StringComparison.Ordinal);
+        Assert.Contains("Poznámky k vydání: https://example.com/release", model.ClipboardText, StringComparison.Ordinal);
         Assert.Contains($"Poděkování autorovi: {AboutDialogViewModel.AuthorSupportUrl}", model.ClipboardText, StringComparison.Ordinal);
     }
 
@@ -365,7 +365,7 @@ public sealed partial class AppShellServicesTests : IDisposable
         Assert.Equal("The manifest does not contain release/version.", englishMissing.Message);
         Assert.Equal("Manifest neobsahuje položku release/version.", czechMissing.Message);
         Assert.Equal("The manifest contains an invalid version: not-a-version", englishInvalidVersion.Message);
-        Assert.Equal("Manifest neobsahuje platnou velikost assetu.", czechInvalidAssetSize.Message);
+        Assert.Equal("Manifest neobsahuje platnou velikost souboru.", czechInvalidAssetSize.Message);
         Assert.Equal("The manifest contains an unsupported asset kind: package", englishUnsupportedAssetKind.Message);
     }
 
@@ -416,6 +416,9 @@ public sealed partial class AppShellServicesTests : IDisposable
         Assert.Equal(AppContext.BaseDirectory, result.InstallPlan.TargetDirectory);
         Assert.Equal("1.0.9", result.InstallPlan.ExpectedVersion);
         Assert.True(File.Exists(Path.Combine(result.InstallPlan.SourceDirectory, "vehimap.exe")));
+        result.InstallPlan.DiscardStagedFiles!();
+        Assert.False(File.Exists(result.InstallPlan.UpdaterPath));
+        Assert.True(File.Exists(updaterPath));
     }
 
     [Fact]
@@ -462,6 +465,8 @@ public sealed partial class AppShellServicesTests : IDisposable
         Assert.Equal(result.InstallPlan.UpdaterPath, result.InstallPlan.InstallerPath);
         Assert.True(File.Exists(result.InstallPlan.InstallerPath));
         Assert.Equal("1.0.9", result.InstallPlan.ExpectedVersion);
+        result.InstallPlan.DiscardStagedFiles!();
+        Assert.False(File.Exists(result.InstallPlan.InstallerPath));
     }
 
     [Fact]
@@ -489,6 +494,7 @@ public sealed partial class AppShellServicesTests : IDisposable
         Assert.False(result.IsUpdateAvailable);
         Assert.Null(result.FailureReason);
         Assert.Contains("has not been published", result.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Latest version: unknown", new UpdateDialogViewModel(result, EnglishLocalizer()).Details);
     }
 
     [Fact]
@@ -521,8 +527,9 @@ public sealed partial class AppShellServicesTests : IDisposable
         Assert.False(result.IsUpdateAvailable);
         Assert.Equal("Update check could not be completed.", result.Message);
         Assert.NotNull(result.FailureReason);
-        Assert.Contains("InvalidOperationException", result.FailureReason, StringComparison.Ordinal);
+        Assert.DoesNotContain("InvalidOperationException", result.FailureReason, StringComparison.Ordinal);
         Assert.DoesNotContain("not-a-version", result.FailureReason, StringComparison.Ordinal);
+        Assert.Contains("Nejnovější verze: nezjištěna", new UpdateDialogViewModel(result, CzechLocalizer()).ClipboardText);
     }
 
     [Fact]
@@ -555,7 +562,7 @@ public sealed partial class AppShellServicesTests : IDisposable
                     "Windows",
                     ".NET 10",
                     $"https://example.com/{manifestFileName}",
-                    "https://github.com/vlcekapps/Vehimap/releases",
+                    "https://example.com/releases",
                     Path.Combine(_tempRoot, "Vehimap.Updater.exe"),
                     false));
 
@@ -619,7 +626,7 @@ public sealed partial class AppShellServicesTests : IDisposable
                 "Windows",
                 ".NET 10",
                 $"https://example.com/{manifestFileName}",
-                "https://github.com/vlcekapps/Vehimap/releases",
+                "https://example.com/releases",
                 Path.Combine(_tempRoot, "missing", "Vehimap.Updater.exe"),
                 true));
 
@@ -664,17 +671,17 @@ public sealed partial class AppShellServicesTests : IDisposable
 
         Assert.Contains("Automatická instalace: nedostupná", model.Details, StringComparison.Ordinal);
         Assert.Contains("Vydáno: 02.04.2026", model.Details, StringComparison.Ordinal);
-        Assert.Contains("Velikost assetu: 2,0 KB", model.Details, StringComparison.Ordinal);
+        Assert.Contains("Velikost souboru: 2,0 KB", model.Details, StringComparison.Ordinal);
         Assert.Contains("Vehimap.Updater", model.Details, StringComparison.Ordinal);
-        Assert.Contains("Asset ke stažení: https://example.com/vehimap.zip", model.Details, StringComparison.Ordinal);
+        Assert.Contains("Soubor ke stažení: https://example.com/vehimap.zip", model.Details, StringComparison.Ordinal);
         Assert.Contains($"SHA-256: {sha256}", model.Details, StringComparison.Ordinal);
         Assert.Contains("Vehimap - kontrola aktualizací", model.ClipboardText, StringComparison.Ordinal);
         Assert.Contains("Aktuální verze: 1.0.2", model.ClipboardText, StringComparison.Ordinal);
-        Assert.Contains("Asset ke stažení: https://example.com/vehimap.zip", model.ClipboardText, StringComparison.Ordinal);
+        Assert.Contains("Soubor ke stažení: https://example.com/vehimap.zip", model.ClipboardText, StringComparison.Ordinal);
         Assert.Contains($"SHA-256: {sha256}", model.ClipboardText, StringComparison.Ordinal);
-        Assert.Equal("Otevřít release stránku", model.PrimaryActionLabel);
+        Assert.Equal("Otevřít stránku vydání", model.PrimaryActionLabel);
         Assert.Equal(
-            "Otevře release stránku v prohlížeči, kde můžete zkontrolovat poznámky a aktualizaci stáhnout ručně.",
+            "V prohlížeči otevře stránku s poznámkami k vydání a odkazem ke stažení aktualizace.",
             model.PrimaryActionHelpText);
         Assert.Equal(
             "Otevře přímé stažení aktualizačního balíčku v prohlížeči pro ruční instalaci.",

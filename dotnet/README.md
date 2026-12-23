@@ -1,5 +1,13 @@
 # Vehimap Developer README
 
+## Ověření aktualizací před betou
+
+Kontrola z hlavního okna a z lišty sdílí jeden běžící požadavek. Manifest má limit 64 KiB a kontrola čeká nejvýše 25 sekund i na tělo odpovědi. U vydání z GitHubu se před otevřením odkazu kontroluje úložiště, tag a u balíčku také název podle verze, kanálu a platformy. Při změně názvů v balení upravte společně generátor, kontrolu a testy nad soubory v `update/`. Dříve vydaní klienti musí mít dál dostupný podporovaný název.
+
+Automatická instalace ve Windows ověřuje velikost (nejvýše 512 MiB) a SHA-256. Po zrušení se instalátor nespustí ani v případě, že stahování mezitím skončilo. Starší archivní cesta používá omezené rozbalování podle [IMPORT-SAFETY.md](docs/IMPORT-SAFETY.md). Do rozpracovaných dat se kvůli aktualizaci nezasahuje.
+
+Živý profil `pwsh -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Dialogs` otevře Nastavení, O programu a kontrolu aktualizací na izolované kopii aplikace. Publikovaná aplikace přitom může kontaktovat server. Test ověří fokus a návrat přes Esc, nestahuje balíček ani nespouští instalaci. Postup pro skutečné čtečky je v [ručním protokolu](docs/accessibility/manual-test-protocol.md#desktop-contrast-and-scaling).
+
 ## Kontrast a malé pracovní plochy
 
 Hlavní okno při nedostatku místa umožní svislý posun. Na úzké ploše jsou vozidla nad kartami; široký obsah evidence lze posunout i vodorovně. Při změně rozložení se ovládací prvky nevytvářejí znovu. Klávesou F10 lze přejít z karty do menu a druhým stiskem se vrátit. V okně akcí na liště se posouvají zprávy i akce, nikoli tlačítko Zavřít.
@@ -534,7 +542,7 @@ powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\build\Test-DotnetN
 
 Podepisovani Windows instalatoru se nastavuje bez Inno GUI pres promennou prostredi `VEHIMAP_INNO_SIGNTOOL_COMMAND`. Hodnota musi byt Inno sign tool command s placeholderem `$f`, napr. volani `signtool.exe sign ... $f`; pokud neni nastavena, build zustane nepodepsany a dal projde bez certifikatu.
 
-Windows instalator pro C# vetev nabizi anglictinu a cestinu. Zvoleny jazyk se do aplikace predava jednorazovym souborem `installer-preferences.json` v datove slozce kanalu, nikoli pres legacy `settings.ini`. Pri startu Vehimap bere jazyk instalatoru jako vedomou volbu uzivatele a smi podle nej prepsat pouze `app/language`; oddelovace, jednotky a mena se doplni jen tehdy, kdyz jeste chybi. Cestina jako vychozi profil pouzije kilometry, litry, desetinou carku, zadny oddelovac tisicu a `CZK`; anglictina pouzije mile, US galony, desetinnou tecku, carku pro tisice a `USD`. Pokud uzivatel tyto formatovaci preference pozdeji zmeni, instalator je pri update neprepisuje. Zmena jazyka resetuje historii desktopovych notifikaci pro dany den, aby se po update mohlo zobrazit lokalizovane upozorneni znovu.
+Při první instalaci kanálu ve Windows se vybraný jazyk předává souborem `installer-preferences.json`, nikoli přes `settings.ini`. Při startu smí tato volba změnit pouze `app/language`; oddělovače, jednotky a měna se doplní, jen když chybí. Český profil používá kilometry, litry, desetinnou čárku, žádný oddělovač tisíců a CZK. Anglický profil používá míle, US galony, desetinnou tečku, čárku pro tisíce a USD. **Aktualizace existující instalace nový soubor nevytváří.** Dřívější jazyk průvodce proto nepřepíše jazyk zvolený v aplikaci ani znovu nevynuluje historii oznámení.
 
 ## Promotion tok nightly -> beta -> stable
 

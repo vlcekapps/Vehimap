@@ -7,7 +7,7 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="About.Action.Close" xml:space="preserve"><value>Zavřít</value></data>
   <data name="About.Action.CopyDiagnostics" xml:space="preserve"><value>Kopírovat diagnostiku</value></data>
-  <data name="About.Action.ReleaseNotes" xml:space="preserve"><value>Release poznámky</value></data>
+  <data name="About.Action.ReleaseNotes" xml:space="preserve"><value>Poznámky k vydání</value></data>
   <data name="About.Application" xml:space="preserve"><value>Aplikace</value></data>
   <data name="About.Author" xml:space="preserve"><value>Autor</value></data>
   <data name="About.AuthorCredit" xml:space="preserve"><value>od Vlcek apps</value></data>
@@ -27,7 +27,7 @@
   <data name="About.Diagnostics.Header" xml:space="preserve"><value>Vehimap - O programu</value></data>
   <data name="About.Diagnostics.Platform" xml:space="preserve"><value>Platforma: {0}</value></data>
   <data name="About.Diagnostics.ReleaseChannel" xml:space="preserve"><value>Kanál: {0}</value></data>
-  <data name="About.Diagnostics.ReleaseNotes" xml:space="preserve"><value>Release poznámky: {0}</value></data>
+  <data name="About.Diagnostics.ReleaseNotes" xml:space="preserve"><value>Poznámky k vydání: {0}</value></data>
   <data name="About.Diagnostics.RuntimeMode" xml:space="preserve"><value>Režim spuštění: {0}</value></data>
   <data name="About.Diagnostics.Title" xml:space="preserve"><value>Název: {0}</value></data>
   <data name="About.HelpText" xml:space="preserve"><value>Informace o aplikaci Vehimap. Ctrl+O otevře release poznámky, Ctrl+K otevře poděkování autorovi, Ctrl+Shift+C zkopíruje diagnostická data a Escape dialog zavře.</value></data>
@@ -1107,34 +1107,35 @@ Vozidlo: {2}
   <data name="FuelAnalysis.Warning.PriceLow.Title" xml:space="preserve"><value>Nezvykle nízká cena za jednotku paliva</value></data>
   <data name="FuelAnalysis.Warning.SegmentUnavailable.Description" xml:space="preserve"><value>Tankování z {0} má stejný nebo nižší tachometr než předchozí plná nádrž.</value></data>
   <data name="FuelAnalysis.Warning.SegmentUnavailable.Title" xml:space="preserve"><value>Úsek spotřeby nejde spočítat</value></data>
-  <data name="UpdateCheck.AssetAction" xml:space="preserve"><value>Stáhnout asset</value></data>
+  <data name="UpdateCheck.AssetAction" xml:space="preserve"><value>Stáhnout balíček</value></data>
   <data name="UpdateCheck.AssetActionHelp" xml:space="preserve"><value>Otevře přímé stažení aktualizačního balíčku v prohlížeči pro ruční instalaci.</value></data>
-  <data name="UpdateCheck.AssetActionName" xml:space="preserve"><value>Stáhnout aktualizační asset</value></data>
+  <data name="UpdateCheck.AssetActionName" xml:space="preserve"><value>Stáhnout balíček aktualizace</value></data>
   <data name="UpdateCheck.CloseName" xml:space="preserve"><value>Zavřít kontrolu aktualizací</value></data>
   <data name="UpdateCheck.ClipboardTitle" xml:space="preserve"><value>Vehimap - kontrola aktualizací</value></data>
   <data name="UpdateCheck.CopyDetails" xml:space="preserve"><value>Kopírovat detaily</value></data>
   <data name="UpdateCheck.CopyDetailsName" xml:space="preserve"><value>Kopírovat detaily kontroly aktualizací do schránky</value></data>
-  <data name="UpdateCheck.Details.AssetSize" xml:space="preserve"><value>Velikost assetu: {0}</value></data>
-  <data name="UpdateCheck.Details.AssetUrl" xml:space="preserve"><value>Asset ke stažení: {0}</value></data>
+  <data name="UpdateCheck.Details.AssetSize" xml:space="preserve"><value>Velikost souboru: {0}</value></data>
+  <data name="UpdateCheck.Details.AssetUrl" xml:space="preserve"><value>Soubor ke stažení: {0}</value></data>
   <data name="UpdateCheck.Details.AutomaticInstallAvailable" xml:space="preserve"><value>Automatická instalace: dostupná.</value></data>
   <data name="UpdateCheck.Details.AutomaticInstallUnavailable" xml:space="preserve"><value>Automatická instalace: nedostupná. {0}</value></data>
   <data name="UpdateCheck.Details.CurrentVersion" xml:space="preserve"><value>Aktuální verze: {0}</value></data>
   <data name="UpdateCheck.Details.LatestVersion" xml:space="preserve"><value>Nejnovější verze: {0}</value></data>
+  <data name="UpdateCheck.Details.UnknownVersion" xml:space="preserve"><value>nezjištěna</value></data>
   <data name="UpdateCheck.Details.PublishedAt" xml:space="preserve"><value>Vydáno: {0}</value></data>
-  <data name="UpdateCheck.Details.ReleaseNotes" xml:space="preserve"><value>Release poznámky: {0}</value></data>
+  <data name="UpdateCheck.Details.ReleaseNotes" xml:space="preserve"><value>Poznámky k vydání: {0}</value></data>
   <data name="UpdateCheck.Details.Sha256" xml:space="preserve"><value>SHA-256: {0}</value></data>
   <data name="UpdateCheck.DetailsName" xml:space="preserve"><value>Detaily kontroly aktualizací</value></data>
   <data name="UpdateCheck.Heading.Default" xml:space="preserve"><value>Kontrola aktualizací</value></data>
   <data name="UpdateCheck.Heading.Failed" xml:space="preserve"><value>Kontrola aktualizací se nepodařila</value></data>
   <data name="UpdateCheck.Heading.UpdateAvailable" xml:space="preserve"><value>Je dostupná novější verze</value></data>
   <data name="UpdateCheck.HelpText" xml:space="preserve"><value>Výsledek kontroly aktualizací. Fokus je na hlavní dostupné akci; Ctrl+Shift+C zkopíruje detaily a Escape dialog zavře.</value></data>
-  <data name="UpdateCheck.ManualInstallFallback" xml:space="preserve"><value>Použijte release stránku nebo stáhněte asset ručně.</value></data>
-  <data name="UpdateCheck.Primary.DownloadAsset" xml:space="preserve"><value>Stáhnout asset</value></data>
+  <data name="UpdateCheck.ManualInstallFallback" xml:space="preserve"><value>Aktualizaci je nutné stáhnout a nainstalovat ručně.</value></data>
+  <data name="UpdateCheck.Primary.DownloadAsset" xml:space="preserve"><value>Stáhnout balíček</value></data>
   <data name="UpdateCheck.Primary.DownloadAssetHelp" xml:space="preserve"><value>Otevře stažení aktualizačního balíčku v prohlížeči pro ruční instalaci.</value></data>
   <data name="UpdateCheck.Primary.Install" xml:space="preserve"><value>Stáhnout a nainstalovat</value></data>
   <data name="UpdateCheck.Primary.InstallHelp" xml:space="preserve"><value>Stáhne a ověří aktualizaci, potom spustí instalátor. Vehimap se zavře, aby bylo možné nahradit běžící aplikaci.</value></data>
-  <data name="UpdateCheck.Primary.OpenRelease" xml:space="preserve"><value>Otevřít release stránku</value></data>
-  <data name="UpdateCheck.Primary.OpenReleaseHelp" xml:space="preserve"><value>Otevře release stránku v prohlížeči, kde můžete zkontrolovat poznámky a aktualizaci stáhnout ručně.</value></data>
+  <data name="UpdateCheck.Primary.OpenRelease" xml:space="preserve"><value>Otevřít stránku vydání</value></data>
+  <data name="UpdateCheck.Primary.OpenReleaseHelp" xml:space="preserve"><value>V prohlížeči otevře stránku s poznámkami k vydání a odkazem ke stažení aktualizace.</value></data>
   <data name="UpdateCheck.Status.CopyFailed" xml:space="preserve"><value>Detaily kontroly aktualizací se nepodařilo zkopírovat.</value></data>
   <data name="UpdateCheck.Status.DetailsCopied" xml:space="preserve"><value>Detaily kontroly aktualizací byly zkopírovány do schránky.</value></data>
   <data name="UpdateCheck.Status.ReadyToCopy" xml:space="preserve"><value>Detaily kontroly jsou připravené ke zkopírování.</value></data>
@@ -1147,7 +1148,8 @@ Vozidlo: {2}
   <data name="UpdateInstall.HelpText" xml:space="preserve"><value>Aktualizace se stahuje a ověřuje. Tlačítkem Zrušit můžete stahování přerušit.</value></data>
   <data name="UpdateInstall.InitialStatus" xml:space="preserve"><value>Připravuji stahování aktualizace.</value></data>
   <data name="UpdateInstall.NotStartedResult" xml:space="preserve"><value>Stahování aktualizace nebylo spuštěno.</value></data>
-  <data name="UpdateInstall.PrepareFailed" xml:space="preserve"><value>Aktualizaci se nepodařilo připravit: {0}</value></data>
+  <data name="UpdateCheck.Status.Checking" xml:space="preserve"><value>Kontroluji dostupnost aktualizací…</value></data>
+  <data name="UpdateInstall.FailedHeading" xml:space="preserve"><value>Aktualizaci se nepodařilo připravit</value></data>
   <data name="UpdateInstall.ProgressHelpText" xml:space="preserve"><value>Průběh stahování a ověřování aktualizace v procentech.</value></data>
   <data name="UpdateInstall.ProgressWithBytes" xml:space="preserve"><value>{0} % ({1} z {2})</value></data>
   <data name="UpdateInstall.ProgressPercent" xml:space="preserve"><value>{0} %</value></data>
@@ -1155,34 +1157,36 @@ Vozidlo: {2}
   <data name="UpdateService.Check.Current" xml:space="preserve"><value>Používáte aktuální verzi Vehimap ({0}).</value></data>
   <data name="UpdateService.Check.DotnetManifestUnavailable" xml:space="preserve"><value>Aktualizační kanál pro tuto edici Vehimapu zatím nebyl zveřejněn.</value></data>
   <data name="UpdateService.Check.Failed" xml:space="preserve"><value>Kontrolu aktualizací se nepodařilo dokončit.</value></data>
-  <data name="UpdateService.Check.FailureReason" xml:space="preserve"><value>Kontrola aktualizací bezpečně selhala. Technická kategorie: {0}.</value></data>
+  <data name="UpdateService.Check.FailureReason" xml:space="preserve"><value>Údaje o aktualizaci se nepodařilo ověřit. Aktualizace se nenainstalovala. Zkuste to později.</value></data>
+  <data name="UpdateService.NetworkError" xml:space="preserve"><value>Spojení s aktualizačním serverem selhalo nebo vypršel časový limit. Zkontrolujte připojení a zkuste to znovu.</value></data>
+  <data name="UpdateManifest.Error.InvalidMetadata" xml:space="preserve"><value>Neplatné nebo nejednoznačné údaje o aktualizaci.</value></data>
   <data name="UpdateService.Check.LocalNewer" xml:space="preserve"><value>Používáte novější lokální verzi ({0}) než je v manifestu ({1}).</value></data>
   <data name="UpdateService.Check.ServerHttp" xml:space="preserve"><value>Server vrátil HTTP {0}.</value></data>
   <data name="UpdateService.Check.UpdateAvailable" xml:space="preserve"><value>Je dostupná novější verze Vehimap ({0}).{1}</value></data>
   <data name="UpdateService.Check.UpdateAvailableSizeSuffix" xml:space="preserve"><value> Velikost balíčku: {0}.</value></data>
-  <data name="UpdateService.Download.HashMismatch" xml:space="preserve"><value>Stažený archiv neodpovídá očekávanému SHA-256 hashi.</value></data>
-  <data name="UpdateService.Download.HttpFailed" xml:space="preserve"><value>Stažení assetu selhalo (HTTP {0}).</value></data>
-  <data name="UpdateService.Download.SizeMismatch" xml:space="preserve"><value>Stažený archiv má jinou velikost, než očekává manifest.</value></data>
+  <data name="UpdateService.Download.HashMismatch" xml:space="preserve"><value>Stažený soubor neprošel kontrolou SHA-256. Aktualizace se nenainstalovala.</value></data>
+  <data name="UpdateService.Download.HttpFailed" xml:space="preserve"><value>Aktualizaci se nepodařilo stáhnout (HTTP {0}).</value></data>
+  <data name="UpdateService.Download.SizeMismatch" xml:space="preserve"><value>Stažený soubor nemá očekávanou velikost. Aktualizace se nenainstalovala.</value></data>
   <data name="UpdateService.Install.ArchiveReadyProgress" xml:space="preserve"><value>Rozbalená aktualizace je připravená k instalaci.</value></data>
   <data name="UpdateService.Install.ArchiveReadyResult" xml:space="preserve"><value>Aktualizace je připravená k instalaci.</value></data>
   <data name="UpdateService.Install.DownloadProgress" xml:space="preserve"><value>Stahuji aktualizační balíček.</value></data>
   <data name="UpdateService.Install.InstallerReadyProgress" xml:space="preserve"><value>Instalátor aktualizace je ověřený a připravený ke spuštění.</value></data>
   <data name="UpdateService.Install.InstallerReadyResult" xml:space="preserve"><value>Instalátor aktualizace je připravený ke spuštění.</value></data>
-  <data name="UpdateService.Install.InvalidAssetSize" xml:space="preserve"><value>Manifest neobsahuje platnou velikost assetu.</value></data>
-  <data name="UpdateService.Install.InvalidSha256" xml:space="preserve"><value>Manifest neobsahuje platný SHA-256 hash assetu.</value></data>
-  <data name="UpdateService.Install.ManualOnly" xml:space="preserve"><value>Aktualizaci lze zatím otevřít jen ručně přes release stránku nebo asset.</value></data>
-  <data name="UpdateService.Install.MissingAssetUrl" xml:space="preserve"><value>Manifest neobsahuje odkaz na release asset.</value></data>
+  <data name="UpdateService.Install.InvalidAssetSize" xml:space="preserve"><value>Velikost souboru chybí nebo překračuje povolený limit.</value></data>
+  <data name="UpdateService.Install.InvalidSha256" xml:space="preserve"><value>Chybí platný kontrolní součet SHA-256.</value></data>
+  <data name="UpdateService.Install.ManualOnly" xml:space="preserve"><value>Aktualizaci lze nainstalovat pouze ručně.</value></data>
+  <data name="UpdateService.Install.MissingAssetUrl" xml:space="preserve"><value>Chybí odkaz ke stažení aktualizace.</value></data>
   <data name="UpdateService.Install.NoUpdate" xml:space="preserve"><value>Pro instalaci není připravená žádná novější verze.</value></data>
-  <data name="UpdateService.Install.PrepareFailed" xml:space="preserve"><value>Aktualizaci se nepodařilo připravit. {0}</value></data>
+  <data name="UpdateService.Install.PrepareFailed" xml:space="preserve"><value>Aktualizaci se nepodařilo připravit. Zkontrolujte volné místo na disku a zkuste to znovu.</value></data>
   <data name="UpdateService.Install.PublishedBuildOnly" xml:space="preserve"><value>Automatická instalace je dostupná jen v nainstalovaném vydání Vehimapu.</value></data>
   <data name="UpdateService.Install.UpdaterMissing" xml:space="preserve"><value>Vedle aplikace chybí Vehimap.Updater, automatickou instalaci proto nelze připravit.</value></data>
   <data name="UpdateService.Install.VerifyProgress" xml:space="preserve"><value>Ověřuji velikost a SHA-256 staženého balíčku.</value></data>
   <data name="UpdateService.Install.WindowsOnly" xml:space="preserve"><value>Automatická instalace je v této etapě dostupná jen na Windows.</value></data>
-  <data name="UpdateService.Install.WindowsOnlyDetailed" xml:space="preserve"><value>Automatická instalace je v této etapě dostupná jen na Windows; na této platformě použijte release stránku nebo asset.</value></data>
-  <data name="UpdateManifest.Error.InvalidAssetSize" xml:space="preserve"><value>Manifest neobsahuje platnou velikost assetu.</value></data>
+  <data name="UpdateService.Install.WindowsOnlyDetailed" xml:space="preserve"><value>Automatická instalace je dostupná jen ve Windows. Na tomto zařízení nainstalujte aktualizaci ručně.</value></data>
+  <data name="UpdateManifest.Error.InvalidAssetSize" xml:space="preserve"><value>Manifest neobsahuje platnou velikost souboru.</value></data>
   <data name="UpdateManifest.Error.InvalidVersion" xml:space="preserve"><value>Manifest obsahuje neplatnou verzi: {0}</value></data>
   <data name="UpdateManifest.Error.MissingVersion" xml:space="preserve"><value>Manifest neobsahuje položku release/version.</value></data>
-  <data name="UpdateManifest.Error.UnsupportedAssetKind" xml:space="preserve"><value>Manifest obsahuje nepodporovaný typ assetu: {0}</value></data>
+  <data name="UpdateManifest.Error.UnsupportedAssetKind" xml:space="preserve"><value>Manifest obsahuje nepodporovaný typ balíčku: {0}</value></data>
   <data name="Settings.Action.BackupNow" xml:space="preserve"><value>Zálohovat ihned</value></data>
   <data name="Settings.Action.CancelName" xml:space="preserve"><value>Zavřít dialog nastavení</value></data>
   <data name="Settings.Action.SaveName" xml:space="preserve"><value>Uložit nastavení</value></data>

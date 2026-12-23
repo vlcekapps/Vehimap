@@ -9,7 +9,8 @@ internal sealed class ProcessUpdateInstallLauncher : IUpdateInstallLauncher
     public void Launch(UpdateInstallPlan plan)
     {
         var startInfo = BuildStartInfo(plan);
-        Process.Start(startInfo);
+        using var process = Process.Start(startInfo)
+            ?? throw new InvalidOperationException("The update process did not start.");
     }
 
     internal static ProcessStartInfo BuildStartInfo(UpdateInstallPlan plan)
