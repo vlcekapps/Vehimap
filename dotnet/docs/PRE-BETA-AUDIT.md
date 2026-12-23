@@ -437,6 +437,22 @@ the build SHA rather than the later manifest commit; see [RELEASE.md](../../RELE
 The first scheduled or manual run containing this workflow change still needs
 end-to-end observation. The December 23 manual build started before this fix.
 
+## Backup and restore review (23 December 2026)
+
+- **Data integrity:** archive staging previously stripped a second `data/` path segment after removing `attachments/`. Backup and vehicle package export now share one copy routine rooted at the archive. Round trips verify distinct contents for two documents with the same basename. Invalid managed references cannot enter an ordinary restore even if the corresponding archive file is absent.
+- **Restore decision:** a normal restore reviews the loaded bundle once, counts missing managed files, and requires separate consent before proceeding without them. The unreadable-database branch still refuses incomplete backups. A stale desktop snapshot is rejected under the SQLite lease before replacing live files. After a successful commit, an interrupted health check reports a separate warning. See [RESTORE-RECOVERY.md](RESTORE-RECOVERY.md) for what the check does not cover.
+- **Backup retention:** the old wildcard could delete unrelated backups even on a timer tick. Prune only reserved automatic names after a complete export and metadata save. Refuse linked destinations and ignore foreign migration and automatic-backup paths in restored settings. Incomplete backups can exceed the configured retention limit.
+- **Accessibility and language:** the incomplete-backup warning uses the existing modal with initial Cancel focus, a selectable message, and a distinct confirm action. Headless checks cover Enter, Escape, Tab and Shift+Tab. Restore tests switch languages both ways, check the warning and identify the restart requirement. The health report now checks individual managed paths rather than only the directory.
+- **Release tests:** 1,049 unit, 138 compatibility and 37 UI configuration tests passed; the default run skipped 74 opt-in UI scenarios. No schema or archive format change.
+
+The SQLite gate passed 126 compatibility and 67 unit cases. Windows nightly
+`2.0.0-nightly.local.20261223170207` passed packaging, installer checksum,
+metadata and published-license checks. The isolated Windows Appium Recovery
+profile passed 3/3: startup, unreadable database and canceling a vehicle
+deletion. No Vehimap process remained. Local evidence:
+`dotnet/artifacts/windows-ui/9accad06601248e59300f0f9a9f006b9/windows-ui.trx`.
+The native picker, spoken output and actual installer execution were not tested.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

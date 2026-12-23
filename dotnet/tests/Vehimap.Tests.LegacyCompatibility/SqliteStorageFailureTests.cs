@@ -11,6 +11,36 @@ namespace Vehimap.Tests.LegacyCompatibility;
 
 public sealed partial class SqliteStorageCompatibilityTests
 {
+    [Theory]
+    [InlineData("attachments")]
+    [InlineData("attachments/veh_1")]
+    [InlineData("migration-backups")]
+    public async Task Migration_does_not_copy_through_a_linked_directory(string relative)
+    {
+        var directory = CreateTempRoot("vehimap-migration-link");
+        var root = CreateDataRoot(directory);
+        var link = Path.Combine(root.DataPath, relative);
+        try
+        {
+            var legacy = new LegacyVehimapDataStore();
+            await legacy.SaveAsync(root, BuildSampleDataSet());
+            var outside = Directory.CreateDirectory(Path.Combine(directory, "outside")).FullName;
+            File.WriteAllText(Path.Combine(outside, "unrelated.txt"), "keep");
+            Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+            Directory.CreateSymbolicLink(link, outside);
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                new SqliteDataMigrationService(legacy, new SqliteVehimapDataStore()).MigrateIfNeededAsync(root));
+            Assert.False(File.Exists(Path.Combine(root.DataPath, "vehimap.db")));
+            Assert.True(File.Exists(Path.Combine(root.DataPath, "vehicles.tsv")));
+            Assert.Equal("keep", File.ReadAllText(Assert.Single(Directory.GetFileSystemEntries(outside))));
+        }
+        finally
+        {
+            if (Directory.Exists(link)) Directory.Delete(link);
+            DeleteTempRoot(directory);
+        }
+    }
+
     [Fact]
     public async Task Failed_migration_does_not_publish_an_empty_database_and_can_be_retried()
     {

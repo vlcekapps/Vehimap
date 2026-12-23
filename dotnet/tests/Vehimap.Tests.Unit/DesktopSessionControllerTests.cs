@@ -316,7 +316,9 @@ public sealed class DesktopSessionControllerTests
         var session = CreateSessionController(dataRoot, new StubLegacyDataStore(currentData), backupService: backupService);
         await session.LoadAsync(dataRoot.AppBasePath);
 
-        await session.RestoreBackupAsync(@"C:\backups\vehimap.vehimapbak");
+        var (bundle, missing) = await session.ReadBackupAsync(@"C:\backups\vehimap.vehimapbak", default);
+        Assert.Equal(0, missing);
+        await session.RestoreBackupAsync(bundle);
 
         Assert.NotNull(backupService.RestoredBundle);
         AssertNotificationHistoryCleared(backupService.RestoredBundle.Data.Settings);
@@ -325,6 +327,45 @@ public sealed class DesktopSessionControllerTests
         Assert.True(session.MetaByVehicleId.ContainsKey("veh_2"));
         Assert.True(session.ReadSupportedSettings().ShowDashboardOnLaunch);
         AssertNotificationHistoryCleared(session.DataSet.Settings);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Restore_backup_keeps_installed_data_when_post_commit_health_check_is_interrupted(bool failCheck)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var health = new PostCommitHealthService(failCheck, cancellation);
+        var root = new VehimapDataRoot("test", "data", true);
+        var session = CreateSessionController(root, new StubLegacyDataStore(new VehimapDataSet()), health: health);
+        await session.LoadAsync(root.AppBasePath);
+        var data = new VehimapDataSet();
+        data.Settings.SetValue("app", "show_dashboard_on_launch", "1");
+        await session.RestoreBackupAsync(new VehimapBackupBundle(data, []), cancellation.Token);
+        Assert.True(cancellation.IsCancellationRequested);
+        Assert.True(session.ReadSupportedSettings().ShowDashboardOnLaunch);
+        Assert.False(health.TokenWasCancelable);
+        Assert.Equal(failCheck ? DataStoreHealthStatus.Warning : DataStoreHealthStatus.Healthy,
+            session.LastDataStoreHealthReport?.Status);
+        Assert.DoesNotContain("private details", session.LastDataStoreHealthReport!.Details);
+    }
+
+    private sealed class PostCommitHealthService(bool failCheck, CancellationTokenSource cancellation) : IDataStoreHealthService
+    {
+        private int _calls;
+        public bool TokenWasCancelable { get; private set; }
+
+        public Task<DataStoreHealthReport> CheckAsync(VehimapDataRoot root, CancellationToken cancellationToken = default)
+        {
+            if (++_calls > 1)
+            {
+                cancellation.Cancel();
+                TokenWasCancelable = cancellationToken.CanBeCanceled;
+                cancellationToken.ThrowIfCancellationRequested();
+                if (failCheck) throw new IOException("private details");
+            }
+            return Task.FromResult(new DataStoreHealthReport(DataStoreHealthStatus.Healthy, "ok", [], "", root.DataPath));
+        }
     }
 
     [Fact]
@@ -357,7 +398,8 @@ public sealed class DesktopSessionControllerTests
         var session = CreateSessionController(dataRoot, new StubLegacyDataStore(currentData), backupService: backupService);
         await session.LoadAsync(dataRoot.AppBasePath);
 
-        await Assert.ThrowsAsync<IOException>(() => session.RestoreBackupAsync(@"C:\backups\vehimap.vehimapbak"));
+        var (bundle, _) = await session.ReadBackupAsync(@"C:\backups\vehimap.vehimapbak", default);
+        await Assert.ThrowsAsync<IOException>(() => session.RestoreBackupAsync(bundle));
 
         Assert.Equal("veh_1", Assert.Single(session.DataSet.Vehicles).Id);
         Assert.False(session.ReadSupportedSettings().ShowDashboardOnLaunch);
@@ -521,47 +563,103 @@ public sealed class DesktopSessionControllerTests
         Assert.Equal(string.Empty, session.DataSet.Settings.GetValue("backups", "last_automatic_backup_path"));
     }
 
-    [Fact]
-    public async Task Run_automatic_backup_check_trims_old_files_when_backup_is_not_due()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Automatic_backup_retention_runs_only_after_complete_export_and_only_for_app_names(int missing)
     {
-        var rootPath = Path.Combine(Path.GetTempPath(), "vehimap-session-test", Guid.NewGuid().ToString("N"));
-        var dataRoot = new VehimapDataRoot(rootPath, Path.Combine(rootPath, "data"), true);
-        Directory.CreateDirectory(dataRoot.DataPath);
-        var backupDirectory = Path.Combine(dataRoot.DataPath, "auto-backups");
-        Directory.CreateDirectory(backupDirectory);
-        var dataSet = new VehimapDataSet
+        var folder = Directory.CreateTempSubdirectory("vehimap-retention-");
+        try
         {
-            Settings = new VehimapSettings(),
-            Vehicles =
-            [
-                new Vehicle("veh_1", "Milena", "Osobni vozidla", "Rodinne auto", "Skoda 120L", "1AB2345", "1988", "43", "", "08/2026", "05/2025", "06/2026")
-            ]
-        };
-        dataSet.Settings.SetValue("backups", "last_automatic_backup_stamp", DateTime.Now.ToString("yyyyMMddHHmmss"));
-        File.WriteAllText(Path.Combine(backupDirectory, "Vehimap_auto_2026-04-01_10-00-00.vehimapbak"), "one");
-        File.WriteAllText(Path.Combine(backupDirectory, "Vehimap_auto_2026-04-02_10-00-00.vehimapbak"), "two");
-        File.WriteAllText(Path.Combine(backupDirectory, "Vehimap_auto_2026-04-03_10-00-00.vehimapbak"), "three");
+            var root = new VehimapDataRoot(folder.FullName, Path.Combine(folder.FullName, "data"), true);
+            var directory = Directory.CreateDirectory(Path.Combine(root.DataPath, "auto-backups")).FullName;
+            var data = new VehimapDataSet();
+            data.Settings.SetValue("backups", "last_automatic_backup_stamp", DateTime.Now.ToString("yyyyMMddHHmmss"));
+            var old = Path.Combine(directory, "Vehimap_auto_2026-04-01_10-00-00.vehimapbak");
+            var newer = Path.Combine(directory, "Vehimap_auto_2026-04-01_10-00-00.0000001.vehimapbak");
+            var manual = Path.Combine(directory, "000-personal.vehimapbak");
+            var invalid = Path.Combine(directory, "Vehimap_auto_2025-02-29_10-00-00.vehimapbak");
+            foreach (var path in new[] { old, newer, manual, invalid }) File.WriteAllText(path, "keep");
 
-        var session = CreateSessionController(dataRoot, new StubLegacyDataStore(dataSet));
-        await session.LoadAsync(dataRoot.AppBasePath);
-        await session.ApplySupportedSettingsAsync(new DesktopSupportedSettingsSnapshot(30, 30, 31, 1000, false, false, false, true, 7, 2));
+            var service = new StubBackupService { ExportResult = new BackupExportResult("", 1, missing) };
+            var session = CreateSessionController(root, new StubLegacyDataStore(data), backupService: service);
+            await session.LoadAsync(root.AppBasePath);
+            await session.ApplySupportedSettingsAsync(new DesktopSupportedSettingsSnapshot(30, 30, 31, 1000, false, false, false, true, 7, 2));
+            var skipped = await session.RunAutomaticBackupCheckAsync();
+            Assert.False(skipped.Created);
+            Assert.False(skipped.IsError);
+            Assert.Equal(4, Directory.GetFiles(directory).Length);
 
-        var result = await session.RunAutomaticBackupCheckAsync();
+            var result = await session.RunAutomaticBackupCheckAsync(force: true);
+            Assert.True(result.Created);
+            Assert.Equal("backup", File.ReadAllText(result.BackupPath));
+            Assert.Equal(missing > 0, File.Exists(old));
+            foreach (var path in new[] { newer, manual, invalid }) Assert.Equal("keep", File.ReadAllText(path));
+        }
+        finally { folder.Delete(true); }
+    }
 
-        Assert.False(result.Created);
-        Assert.False(result.IsError);
-        var remainingFiles = Directory.GetFiles(backupDirectory, "*.vehimapbak")
-            .Select(Path.GetFileName)
-            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+    [Fact]
+    public async Task Automatic_backup_does_not_follow_links_or_probe_foreign_settings()
+    {
+        var folder = Directory.CreateTempSubdirectory("vehimap-backup-link-");
+        var root = new VehimapDataRoot(folder.FullName, Path.Combine(folder.FullName, "data"), true);
+        var link = Path.Combine(root.DataPath, "auto-backups");
+        try
+        {
+            Directory.CreateDirectory(root.DataPath);
+            var outside = Directory.CreateDirectory(Path.Combine(folder.FullName, "other")).FullName;
+            var original = Path.Combine(outside, "other.vehimapbak");
+            File.WriteAllText(original, "keep");
+            Directory.CreateSymbolicLink(link, outside);
+            var data = new VehimapDataSet();
+            data.Settings.SetValue("migration", "pre_migration_backup_path", outside);
+            data.Settings.SetValue("backups", "last_automatic_backup_stamp", "20991231120000");
+            data.Settings.SetValue("backups", "last_automatic_backup_path", original);
+            data.Settings.SetValue("backups", "automatic_backups_enabled", "1");
+            var session = CreateSessionController(root, new StubLegacyDataStore(data));
+            await session.LoadAsync(root.AppBasePath);
+            Assert.Empty(session.GetPreMigrationBackupPath());
+            Assert.Empty(session.GetAutomaticBackupDirectoryPath());
+            Assert.DoesNotContain("other.vehimapbak", session.BuildAutomaticBackupStatusText());
+            Assert.True((await session.RunAutomaticBackupCheckAsync()).IsError);
+            Assert.Equal(original, Assert.Single(Directory.GetFiles(outside)));
+            Assert.Equal("keep", File.ReadAllText(original));
+        }
+        finally
+        {
+            if (Directory.Exists(link)) Directory.Delete(link);
+            folder.Delete(true);
+        }
+    }
 
-        Assert.Equal(
-            new[]
-            {
-                "Vehimap_auto_2026-04-02_10-00-00.vehimapbak",
-                "Vehimap_auto_2026-04-03_10-00-00.vehimapbak"
-            },
-            remainingFiles);
+    [Fact]
+    public void Automatic_backup_does_not_reuse_the_same_timestamp_or_a_linked_migration_folder()
+    {
+        var folder = Directory.CreateTempSubdirectory("vehimap-backup-path-");
+        var migration = Path.Combine(folder.FullName, "migration-backups");
+        var link = Path.Combine(migration, "linked");
+        try
+        {
+            Directory.CreateDirectory(migration);
+            var local = Directory.CreateDirectory(Path.Combine(migration, "local")).FullName;
+            Directory.CreateSymbolicLink(link, local);
+            Assert.Null(BackupPathPolicy.LocalMigrationFolder(folder.FullName, link));
+            Assert.Equal(local, BackupPathPolicy.LocalMigrationFolder(folder.FullName, local));
+            var now = new DateTime(2026, 12, 31, 12, 34, 56);
+            Directory.CreateDirectory(BackupPathPolicy.AutomaticDirectory(folder.FullName));
+            var first = BackupPathPolicy.NewAutomaticFile(folder.FullName, now);
+            File.WriteAllText(first, "one");
+            var second = BackupPathPolicy.NewAutomaticFile(folder.FullName, now);
+            Assert.NotEqual(first, second);
+            Assert.True(BackupPathPolicy.IsAutomaticFile(Path.GetFileName(second), out var stamp));
+            Assert.Equal(now.AddTicks(1), stamp);
+        }
+        finally
+        {
+            if (Directory.Exists(link)) Directory.Delete(link);
+            folder.Delete(true);
+        }
     }
 
     private static DesktopSessionController CreateSessionController(
@@ -573,7 +671,8 @@ public sealed class DesktopSessionControllerTests
         IBackupService? backupService = null,
         IAutostartService? autostartService = null,
         IAppBuildInfoProvider? appBuildInfoProvider = null,
-        IUpdateService? updateService = null)
+        IUpdateService? updateService = null,
+        IDataStoreHealthService? health = null)
     {
         var bootstrapper = new LegacyVehimapBootstrapper(new StubDataRootLocator(dataRoot), dataStore);
         return new DesktopSessionController(
@@ -588,7 +687,7 @@ public sealed class DesktopSessionControllerTests
             appBuildInfoProvider ?? new StubBuildInfoProvider(new AppBuildInfo("Vehimap", "1.0.0", "1.0.0.0", "Test", @"C:\vehimap\Vehimap.Desktop.exe", "Windows", ".NET 10", "https://example.com/latest.ini", "https://example.com/release", @"C:\vehimap\Vehimap.Updater.exe", false)),
             updateService ?? new StubUpdateService(
                 new UpdateCheckResult("1.0.0", "1.0.0", false, null, null, null, null, null, false, "Aktualni."),
-                new UpdateInstallResult(false, "Bez nove verze.", null)));
+                new UpdateInstallResult(false, "Bez nove verze.", null)), health);
     }
 
     private static void SeedNotificationHistory(VehimapSettings settings)

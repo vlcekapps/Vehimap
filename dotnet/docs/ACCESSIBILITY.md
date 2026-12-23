@@ -5,6 +5,11 @@ accessibility conformance product. This document is the working checklist that k
 the Avalonia UI aligned with the official accessibility model while we collect evidence
 for a future ACR/VPAT-style report if one is needed.
 
+### Incomplete backup confirmation
+
+- For an ordinary restore with missing managed files, verify the additional dialog names the risk, presents the missing file count, source and destination, and focuses Cancel. Enter on initial focus and Escape both cancel. Tab moves to the read-only, scrollable message, then to the distinct action to restore an incomplete backup. An emergency restore must not offer that action.
+- Check keyboard focus, the post-restore status and the affected documents in Audit with disposable data and NVDA/Narrator. The headless dialog tests do not validate speech or the native picker.
+
 ### Maintenance completion
 
 - The active window owns the request even when the shell and a separate workspace share the view model. Opening the dashboard action can change the selected tab before the dialog is shown.

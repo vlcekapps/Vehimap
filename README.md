@@ -168,6 +168,10 @@ Audit dat hledá chybějící nebo podezřelé údaje. Chytrý poradce z existuj
 
 Data lze exportovat do zálohy a později obnovit. Novější verze Vehimapu používají lokální databázi a starší data umí při přechodu bezpečně převést.
 
+V desktopové nightly 2.0 se při běžné obnově zobrazí další potvrzení, pokud v záloze chybí spravované přílohy. Výchozí volba **Zrušit** ponechá dosavadní data i soubory na místě. Pokud zvolíte **Obnovit neúplnou zálohu**, chybějící soubory se nedoplní z původních dat. Dotčené doklady najdete na kartě Audit a původní soubory v `data/import-backups/`.
+
+Pro vlastní zálohy používejte vlastní názvy. Názvy `Vehimap_auto_` s datem a časem ve složce `auto-backups` jsou vyhrazené pro automatické zálohy. Při chybějících přílohách může počet souborů dočasně překročit nastavený limit.
+
 Pokud se v desktopové nightly 2.0 při startu zobrazí nabídka **Soubor -> Nouzová obnova ze zálohy**, databázi nelze přečíst. Vyberte poslední úplnou zálohu `.vehimapbak` včetně spravovaných příloh. Před potvrzením zkontrolujte soubor zálohy a cílovou složku. Obnova nahradí celou datovou sadu, nesloučí změny. Původní soubory najdete po úspěšné obnově v `data/import-backups/`. Pokud obnova selže, ponechte celou datovou složku beze změn a restartujte Vehimap.
 
 Nightly 2.0 při importu kontroluje bezpečnou velikost záloh a balíčků vozidel. Příliš velký či nebezpečný archiv odmítne s vysvětlením. Původní zálohu v takovém případě ponechte; přehled omezení najdete v [dokumentaci bezpečnosti importu](dotnet/docs/IMPORT-SAFETY.md).

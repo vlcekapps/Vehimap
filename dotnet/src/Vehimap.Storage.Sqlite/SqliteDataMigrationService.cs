@@ -125,7 +125,7 @@ public sealed class SqliteDataMigrationService : IDataMigrationService
 
     private static IReadOnlyList<string> GetLiveLegacyFiles(VehimapDataRoot dataRoot) =>
         LegacyFileNames
-            .Where(fileName => File.Exists(Path.Combine(dataRoot.DataPath, fileName)))
+            .Where(fileName => File.Exists(SqliteRestoreJournal.SafePath(dataRoot.DataPath, fileName)))
             .ToArray();
 
     private static string BackupLegacyData(VehimapDataRoot dataRoot, CancellationToken cancellationToken)
@@ -134,17 +134,17 @@ public sealed class SqliteDataMigrationService : IDataMigrationService
         foreach (var fileName in LegacyFileNames)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var sourcePath = Path.Combine(dataRoot.DataPath, fileName);
+            var sourcePath = SqliteRestoreJournal.SafePath(dataRoot.DataPath, fileName);
             if (File.Exists(sourcePath))
             {
-                File.Copy(sourcePath, Path.Combine(backupPath, fileName), overwrite: true);
+                File.Copy(sourcePath, Path.Combine(backupPath, fileName));
             }
         }
 
-        var attachmentsRoot = SqliteStoragePaths.GetAttachmentsPath(dataRoot);
+        var attachmentsRoot = SqliteRestoreJournal.SafePath(dataRoot.DataPath, SqliteStoragePaths.AttachmentsDirectoryName);
         if (Directory.Exists(attachmentsRoot))
         {
-            CopyDirectory(attachmentsRoot, Path.Combine(backupPath, SqliteStoragePaths.AttachmentsDirectoryName), cancellationToken);
+            SqliteRestoreJournal.CopyDirectory(attachmentsRoot, Path.Combine(backupPath, SqliteStoragePaths.AttachmentsDirectoryName), cancellationToken);
         }
 
         return backupPath;
@@ -152,14 +152,14 @@ public sealed class SqliteDataMigrationService : IDataMigrationService
 
     private static string CreateMigrationBackupDirectory(VehimapDataRoot dataRoot)
     {
-        var backupRoot = Path.Combine(dataRoot.DataPath, SqliteStoragePaths.MigrationBackupsDirectoryName);
+        var backupRoot = SqliteRestoreJournal.SafePath(dataRoot.DataPath, SqliteStoragePaths.MigrationBackupsDirectoryName);
         Directory.CreateDirectory(backupRoot);
 
-        var baseName = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-        var backupPath = Path.Combine(backupRoot, baseName);
+        var baseName = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss", System.Globalization.CultureInfo.InvariantCulture);
+        var backupPath = SqliteRestoreJournal.SafePath(backupRoot, baseName);
         for (var suffix = 2; Directory.Exists(backupPath); suffix++)
         {
-            backupPath = Path.Combine(backupRoot, $"{baseName}-{suffix}");
+            backupPath = SqliteRestoreJournal.SafePath(backupRoot, $"{baseName}-{suffix}");
         }
 
         Directory.CreateDirectory(backupPath);
@@ -182,37 +182,13 @@ public sealed class SqliteDataMigrationService : IDataMigrationService
         foreach (var fileName in legacyFiles)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var sourcePath = Path.Combine(dataRoot.DataPath, fileName);
+            var sourcePath = SqliteRestoreJournal.SafePath(dataRoot.DataPath, fileName);
             if (!File.Exists(sourcePath))
             {
                 continue;
             }
 
             File.Move(sourcePath, Path.Combine(archivePath, fileName));
-        }
-    }
-
-    private static void CopyDirectory(string sourceDirectory, string targetDirectory, CancellationToken cancellationToken)
-    {
-        foreach (var directory in Directory.GetDirectories(sourceDirectory, "*", SearchOption.AllDirectories))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var relativePath = Path.GetRelativePath(sourceDirectory, directory);
-            Directory.CreateDirectory(Path.Combine(targetDirectory, relativePath));
-        }
-
-        foreach (var file in Directory.GetFiles(sourceDirectory, "*", SearchOption.AllDirectories))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var relativePath = Path.GetRelativePath(sourceDirectory, file);
-            var targetPath = Path.Combine(targetDirectory, relativePath);
-            var parent = Path.GetDirectoryName(targetPath);
-            if (!string.IsNullOrWhiteSpace(parent))
-            {
-                Directory.CreateDirectory(parent);
-            }
-
-            File.Copy(file, targetPath, overwrite: true);
         }
     }
 

@@ -35,6 +35,20 @@ internal sealed class AvaloniaAppShellDialogService : IAppShellDialogService
         return await confirmation.ShowDialog<bool>(owner);
     }
 
+    public Task<bool> ConfirmIncompleteRestoreAsync(Window owner, string backupPath, string destinationFolder, int missing)
+    {
+        var localizer = DesktopLocalization.Localizer;
+        var confirmation = new ConfirmationWindow
+        {
+            DataContext = new ConfirmationDialogViewModel(
+                localizer.GetString("AppShell.ImportBackup.IncompleteTitle"),
+                localizer.Format("AppShell.ImportBackup.IncompleteMessage", Environment.NewLine, backupPath, destinationFolder, missing),
+                localizer.GetString("AppShell.ImportBackup.IncompleteAction"),
+                localizer.GetString("Common.Cancel"))
+        };
+        return confirmation.ShowDialog<bool>(owner);
+    }
+
     public async Task<bool> ConfirmDiscardPendingChangesAsync(Window owner, string pendingEditLabel, string actionDescription)
     {
         var localizer = DesktopLocalization.Localizer;

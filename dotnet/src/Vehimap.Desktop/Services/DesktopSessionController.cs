@@ -5,6 +5,7 @@ using Vehimap.Application.Abstractions;
 using Vehimap.Application.Models;
 using Vehimap.Application.Services;
 using Vehimap.Desktop.Localization;
+using Vehimap.Domain.Enums;
 using Vehimap.Domain.Models;
 using Vehimap.Platform;
 
@@ -173,10 +174,10 @@ internal sealed class DesktopSessionController
     public void RestoreDataSet(VehimapDataSet dataSet)
     {
         DataSet = dataSet;
-        AuditItems = DataRoot is null ? [] : _auditService.BuildAudit(DataRoot, DataSet);
-        RebuildMetaLookup();
         CurrentSupportedSettings = _supportedSettingsService.Read(DataSet.Settings, CurrentSupportedSettings.RunAtStartup);
         ApplySupportedSettings(CurrentSupportedSettings);
+        AuditItems = DataRoot is null ? [] : _auditService.BuildAudit(DataRoot, DataSet);
+        RebuildMetaLookup();
     }
 
     private void RebuildMetaLookup()
@@ -198,18 +199,47 @@ internal sealed class DesktopSessionController
         return await _backupService.ExportAsync(backupPath, DataRoot, DataSet, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<BackupRestoreResult> RestoreBackupAsync(string backupPath, CancellationToken cancellationToken = default)
-    {
-        if (DataRoot is null)
+    public Task<(VehimapBackupBundle Bundle, int Missing)> ReadBackupAsync(string path, CancellationToken token) =>
+        Task.Run(async () =>
         {
-            return new BackupRestoreResult(null, 0);
-        }
+            var bundle = await _backupService.ImportAsync(path, token).ConfigureAwait(false);
+            var expected = new HashSet<string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+            foreach (var record in bundle.Data.Records)
+            {
+                token.ThrowIfCancellationRequested();
+                if (record.AttachmentMode == VehicleRecordAttachmentMode.Managed
+                    && !string.IsNullOrWhiteSpace(record.FilePath))
+                    expected.Add(ManagedAttachmentPathGuard.NormalizeAttachmentRelativePath(record.FilePath));
+            }
+            foreach (var file in bundle.Attachments)
+                expected.Remove(ManagedAttachmentPathGuard.NormalizeAttachmentRelativePath(file.RelativePath));
+            return (bundle, expected.Count);
+        }, token);
 
-        var bundle = await _backupService.ImportAsync(backupPath, cancellationToken).ConfigureAwait(false);
+    public async Task<BackupRestoreResult> RestoreBackupAsync(VehimapBackupBundle bundle, CancellationToken cancellationToken = default)
+    {
+        if (DataRoot is null) throw new InvalidOperationException("No dataset loaded.");
         ResetNotificationHistory(bundle.Data.Settings);
-        var result = await _backupService.RestoreAsync(DataRoot, bundle, cancellationToken).ConfigureAwait(false);
+        var root = DataRoot;
+        var current = DataSet;
+        var result = await Task.Run(() => _backupService is ICheckedBackupRestore checkedRestore
+            ? checkedRestore.RestoreIfUnchangedAsync(root, bundle, current, cancellationToken)
+            : _backupService.RestoreAsync(root, bundle, cancellationToken), cancellationToken).ConfigureAwait(true);
+
+        // The replacement is committed. A late cancellation must not leave the old
+        // session on screen or report that the user should repeat the restore.
+        LastMigrationResult = null;
         RestoreDataSet(CloneDataSet(bundle.Data));
-        LastDataStoreHealthReport = await _dataStoreHealthService.CheckAsync(DataRoot, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            LastDataStoreHealthReport = await Task.Run(() => _dataStoreHealthService.CheckAsync(root, CancellationToken.None))
+                .ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            LastDataStoreHealthReport = new DataStoreHealthReport(DataStoreHealthStatus.Warning,
+                LO("AppShell.ImportBackup.CheckFailed"), [UserFacingError(ex)], Path.Combine(root.DataPath, "vehimap.db"), root.DataPath);
+        }
         return result;
     }
 
@@ -370,19 +400,19 @@ internal sealed class DesktopSessionController
         return status;
     }
 
-    public string GetAutomaticBackupDirectoryPath() =>
-        GetAutomaticBackupDirectory();
-
-    public string GetPreMigrationBackupPath()
+    public string GetAutomaticBackupDirectoryPath()
     {
-        var lastRunPath = LastMigrationResult?.PreMigrationBackupPath;
-        if (!string.IsNullOrWhiteSpace(lastRunPath))
+        if (DataRoot is null) return string.Empty;
+        try { return BackupPathPolicy.AutomaticDirectory(DataRoot.DataPath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            return lastRunPath;
+            return string.Empty;
         }
-
-        return DataSet.Settings.GetValue("migration", "pre_migration_backup_path", string.Empty).Trim();
     }
+
+    public string GetPreMigrationBackupPath() => DataRoot is null ? string.Empty :
+        BackupPathPolicy.LocalMigrationFolder(DataRoot.DataPath, LastMigrationResult?.PreMigrationBackupPath
+            ?? DataSet.Settings.GetValue("migration", "pre_migration_backup_path")) ?? string.Empty;
 
     public async Task<AutomaticBackupResult> RunAutomaticBackupCheckAsync(bool force = false, CancellationToken cancellationToken = default)
     {
@@ -398,7 +428,6 @@ internal sealed class DesktopSessionController
 
         if (!force && !IsAutomaticBackupDue(DateTime.Now))
         {
-            TrimAutomaticBackupFiles();
             return new AutomaticBackupResult(false, false, string.Empty, LO("AutomaticBackup.Result.NotDue"));
         }
 
@@ -415,19 +444,20 @@ internal sealed class DesktopSessionController
         try
         {
             var now = DateTime.Now;
-            var backupPath = GetAutomaticBackupPath(now);
+            var backupPath = BackupPathPolicy.NewAutomaticFile(DataRoot.DataPath, now);
             Directory.CreateDirectory(Path.GetDirectoryName(backupPath)!);
             var exportResult = await _backupService.ExportAsync(backupPath, DataRoot, DataSet, cancellationToken).ConfigureAwait(false);
             await PersistSettingsMutationAsync(
                     settings =>
                     {
-                        settings.SetValue("backups", "last_automatic_backup_stamp", now.ToString("yyyyMMddHHmmss"));
+                        settings.SetValue("backups", "last_automatic_backup_stamp", now.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture));
                         settings.SetValue("backups", "last_automatic_backup_path", backupPath);
                     },
                     cancellationToken)
                 .ConfigureAwait(false);
-            TrimAutomaticBackupFiles();
             var message = LFO("AutomaticBackup.Result.Created", backupPath);
+            if (exportResult.MissingManagedAttachmentCount == 0 && !TrimAutomaticBackupFiles(backupPath))
+                message += " " + LO("AutomaticBackup.Result.RetentionFailed");
             if (exportResult.IncludedManagedAttachmentCount > 0)
             {
                 message += LP(
@@ -471,11 +501,6 @@ internal sealed class DesktopSessionController
             : GetAutomaticBackupDirectory();
     }
 
-    private string GetAutomaticBackupPath(DateTime now)
-    {
-        return Path.Combine(GetAutomaticBackupDirectory(), $"Vehimap_auto_{now:yyyy-MM-dd_HH-mm-ss}.vehimapbak");
-    }
-
     private string GetAutomaticBackupLastStamp()
     {
         var stamp = DataSet.Settings.GetValue("backups", "last_automatic_backup_stamp", string.Empty).Trim();
@@ -483,11 +508,12 @@ internal sealed class DesktopSessionController
     }
 
     private string GetAutomaticBackupLastPath() =>
-        DataSet.Settings.GetValue("backups", "last_automatic_backup_path", string.Empty).Trim();
+        DataRoot is null ? string.Empty : BackupPathPolicy.LocalAutomaticFile(DataRoot.DataPath,
+            DataSet.Settings.GetValue("backups", "last_automatic_backup_path")) ?? string.Empty;
 
     private string FormatAutomaticBackupStamp(string stamp)
     {
-        return DateTime.TryParseExact(stamp, "yyyyMMddHHmmss", null, DateTimeStyles.None, out var parsed)
+        return DateTime.TryParseExact(stamp, "yyyyMMddHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? _dateFormatService.FormatDateTime(parsed, new AppCulturePreferences(
                 CurrentSupportedSettings.Language,
                 CurrentSupportedSettings.ThousandsSeparator,
@@ -503,38 +529,39 @@ internal sealed class DesktopSessionController
             return true;
         }
 
-        if (!DateTime.TryParseExact(lastStamp, "yyyyMMddHHmmss", null, DateTimeStyles.None, out var lastBackup))
+        if (!DateTime.TryParseExact(lastStamp, "yyyyMMddHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var lastBackup))
         {
             return true;
         }
 
-        return (now.Date - lastBackup.Date).TotalDays >= CurrentSupportedSettings.AutomaticBackupIntervalDays;
+        return lastBackup > now || (now.Date - lastBackup.Date).TotalDays >= CurrentSupportedSettings.AutomaticBackupIntervalDays;
     }
 
-    private void TrimAutomaticBackupFiles()
+    private bool TrimAutomaticBackupFiles(string completed)
     {
-        var backupDirectory = GetAutomaticBackupDirectory();
-        if (string.IsNullOrWhiteSpace(backupDirectory) || !Directory.Exists(backupDirectory))
+        // Never evict a complete copy on a timer tick or after a partial export.
+        try
         {
-            return;
+            var directory = BackupPathPolicy.AutomaticDirectory(DataRoot!.DataPath);
+            if (!File.Exists(completed)) return false;
+            var older = new List<(string Path, DateTime Timestamp)>();
+            foreach (var file in Directory.EnumerateFiles(directory, "*.vehimapbak"))
+            {
+                if (file == completed || !BackupPathPolicy.IsAutomaticFile(Path.GetFileName(file), out var stamp)
+                    || (File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) continue;
+                older.Add((file, stamp));
+            }
+
+            foreach (var item in older.OrderByDescending(file => file.Timestamp).Skip(Math.Max(0, CurrentSupportedSettings.AutomaticBackupKeepCount - 1)))
+            {
+                File.Delete(ManagedAttachmentPathGuard.ResolveRelativePathInsideRoot(DataRoot.DataPath,
+                    $"auto-backups/{Path.GetFileName(item.Path)}"));
+            }
+            return true;
         }
-
-        var files = Directory
-            .GetFiles(backupDirectory, "*.vehimapbak", SearchOption.TopDirectoryOnly)
-            .OrderByDescending(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        while (files.Count > CurrentSupportedSettings.AutomaticBackupKeepCount)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            try
-            {
-                File.Delete(files[^1]);
-            }
-            catch
-            {
-            }
-
-            files.RemoveAt(files.Count - 1);
+            return false;
         }
     }
 

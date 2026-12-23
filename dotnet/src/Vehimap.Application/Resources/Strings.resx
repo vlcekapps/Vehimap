@@ -3189,4 +3189,13 @@ Resolution: {6}</value>
   <data name="Audit.Message.MaintenanceReading" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="VehicleList.Status.Record" xml:space="preserve"><value>Document: {0}</value></data>
   <data name="CalendarExport.VehicleAndTitle" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="AppShell.ImportBackup.IncompleteTitle" xml:space="preserve"><value>Missing attachments in backup</value></data>
+  <data name="AppShell.ImportBackup.IncompleteMessage" xml:space="preserve"><value>Missing managed files: {3}.{0}Restoring this backup will replace your current data. Documents that refer to missing files will have no attachment available. The original data and files will be kept in the import-backups subfolder.{0}{0}Backup file: {1}{0}Destination folder: {2}{0}{0}Cancel to choose a complete backup, or restore without the missing files.</value></data>
+  <data name="AppShell.ImportBackup.IncompleteAction" xml:space="preserve"><value>Restore incomplete backup</value></data>
+  <data name="AppShell.ImportBackup.IncompleteCancelled" xml:space="preserve"><value>Incomplete backup not restored. Your current data and attachments are unchanged.</value></data>
+  <data name="AppShell.ImportBackup.MissingCount" xml:space="preserve"><value>Missing managed files: {0}. See Audit for the affected documents.</value></data>
+  <data name="AppShell.ImportBackup.CheckFailed" xml:space="preserve"><value>The data check could not finish. Check the dataset from the File menu. Do not repeat the restore.</value></data>
+  <data name="DataStoreHealth.Report.UnavailableAttachments" xml:space="preserve"><value>Unavailable managed attachment paths: {0}. See Audit for the affected documents.</value></data>
+  <data name="AutomaticBackup.Result.RetentionFailed" xml:space="preserve"><value>Old automatic backups could not be cleaned up. Check the backup folder.</value></data>
+  <data name="AppShell.ImportBackup.LanguageChanged" xml:space="preserve"><value>Restart Vehimap to apply the language from the backup throughout the app.</value></data>
 </root>

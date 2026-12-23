@@ -103,7 +103,11 @@ screen reader. Note the actual speech and focus separately.
    Verify Cancel has focus. Press Enter and check that nothing changed. Reopen,
    press Tab and read both paths, including the end of long paths. Select and
    copy the message. Escape must cancel; a deliberate confirmation must still
-   be reachable by keyboard.
+   be reachable by keyboard. For a readable destination, try a backup with
+   two documents sharing one missing managed file. Confirm the first dialog.
+   The second should report one missing file, start on Cancel and allow
+   Escape without changes. Repeat with explicit consent and check the warning,
+   safety location and affected documents in Audit.
 2. With the unreadable fixture, reject an incomplete backup and check the
    announcement. Then restore a complete backup. Verify the selected vehicle,
    its attachment and the reported location of preserved originals.

@@ -49,11 +49,7 @@ public sealed class VehiclePackageService : IVehiclePackageService
         var tempDirectory = CreateTemporaryDirectory("vehimap-vehicle-package");
         try
         {
-            var attachmentResult = await CopyPackageAttachmentsAsync(
-                    dataRoot,
-                    packageData.Records,
-                    Path.Combine(tempDirectory, SqliteStoragePaths.AttachmentsDirectoryName),
-                    cancellationToken)
+            var attachmentResult = await ArchiveAttachments.CopyAsync(dataRoot, packageData.Records, tempDirectory, cancellationToken)
                 .ConfigureAwait(false);
 
             var manifest = new VehiclePackageManifest(
@@ -426,57 +422,6 @@ public sealed class VehiclePackageService : IVehiclePackageService
         }
     }
 
-    private static async Task<AttachmentCopyResult> CopyPackageAttachmentsAsync(
-        VehimapDataRoot dataRoot,
-        IEnumerable<VehicleRecord> records,
-        string targetAttachmentsRoot,
-        CancellationToken cancellationToken)
-    {
-        var includedCount = 0;
-        var missingCount = 0;
-        var seen = new HashSet<string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
-        foreach (var record in records.Where(record => record.AttachmentMode == VehicleRecordAttachmentMode.Managed))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var relativePath = SqliteStoragePaths.NormalizeAttachmentRelativePath(record.FilePath);
-            if (string.IsNullOrWhiteSpace(relativePath) || !seen.Add(relativePath))
-            {
-                continue;
-            }
-
-            var sourcePath = SqliteStoragePaths.ResolveManagedAttachmentPath(dataRoot, relativePath);
-            if (!File.Exists(sourcePath))
-            {
-                missingCount++;
-                continue;
-            }
-
-            var targetPath = ManagedAttachmentPathGuard.ResolveRelativePathInsideRoot(
-                targetAttachmentsRoot,
-                StripAttachmentsPrefix(relativePath));
-            var targetParent = Path.GetDirectoryName(targetPath);
-            if (!string.IsNullOrWhiteSpace(targetParent))
-            {
-                Directory.CreateDirectory(targetParent);
-            }
-
-            File.Copy(sourcePath, targetPath, overwrite: true);
-            includedCount++;
-        }
-
-        await Task.CompletedTask.ConfigureAwait(false);
-        return new AttachmentCopyResult(includedCount, missingCount);
-    }
-
-    private static string StripAttachmentsPrefix(string relativePath)
-    {
-        var normalized = SqliteStoragePaths.NormalizeAttachmentRelativePath(relativePath);
-        var prefix = $"{SqliteStoragePaths.AttachmentsDirectoryName}/";
-        return normalized.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-            ? normalized[prefix.Length..]
-            : normalized;
-    }
-
     private static async Task WriteJsonAsync<T>(string path, T value, CancellationToken cancellationToken)
     {
         await using var stream = File.Create(path);
@@ -528,6 +473,4 @@ public sealed class VehiclePackageService : IVehiclePackageService
         List<VehicleReminder> Reminders,
         List<MaintenancePlan> MaintenancePlans,
         List<VehicleRepair>? Repairs = null);
-
-    private sealed record AttachmentCopyResult(int IncludedCount, int MissingCount);
 }

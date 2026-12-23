@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Zálohy před betou
+
+Obnova z nabídky Soubor i z akcí na liště kontroluje přílohy téže načtené zálohy a před výměnou porovná původně načtená data se současnou databází. U neúplné zálohy je třeba další výslovný souhlas. Nouzová obnova takovou zálohu nepřijme. Po úspěšném zápisu případné selhání diagnostiky není důvod k opakování obnovy.
+
+Automatická záloha používá čas s přesností na zlomky sekundy. Do limitu vstupují jen soubory s přesným starým nebo novým automatickým názvem. Při neúplné záloze se promazání odloží. Podrobnosti, omezení a scénáře ověření jsou v [pravidlech obnovy](docs/RESTORE-RECOVERY.md).
+
 ## Termíny a upozornění před betou
 
 U aktivního plánu bez vypočitatelného data se nájezd kontroluje podle posledního servisu, intervalu a nejvyššího použitelného stavu tachometru z historie nebo tankování. Blížící se servis se zobrazí od nastavené vzdálenosti včetně. Dosažený limit znamená servis nyní, překročený limit patří také do filtru „Jen po termínu“. Chybějící údaj není překročený limit.

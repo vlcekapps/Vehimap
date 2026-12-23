@@ -108,7 +108,8 @@ public sealed class SqliteDataStoreHealthService : IDataStoreHealthService
                 status = MaxStatus(
                     status,
                     await CheckAttachmentsAsync(dataRoot, connection, details, cancellationToken).ConfigureAwait(false));
-                preMigrationBackupPath = await TryReadPreMigrationBackupPathAsync(connection, cancellationToken).ConfigureAwait(false);
+                preMigrationBackupPath = BackupPathPolicy.LocalMigrationFolder(dataPath,
+                    await TryReadPreMigrationBackupPathAsync(connection, cancellationToken).ConfigureAwait(false));
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -273,14 +274,44 @@ public sealed class SqliteDataStoreHealthService : IDataStoreHealthService
     {
         var attachmentsPath = SqliteStoragePaths.GetAttachmentsPath(dataRoot);
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT COUNT(*) FROM records WHERE attachment_mode = 'managed' AND TRIM(file_path) <> '';";
-        var managedCount = Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
-        if (Directory.Exists(attachmentsPath))
+        command.CommandText = "SELECT file_path FROM records WHERE attachment_mode = 'managed' COLLATE NOCASE AND TRIM(file_path) <> '';";
+        var folderExists = Directory.Exists(attachmentsPath);
+        var references = new HashSet<string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        var unavailable = 0;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            details.Add(LF("DataStoreHealth.Report.AttachmentsFolderExists", attachmentsPath));
-            return DataStoreHealthStatus.Healthy;
+            cancellationToken.ThrowIfCancellationRequested();
+            var path = reader.GetString(0);
+            if (string.IsNullOrWhiteSpace(path)) continue;
+            string relative;
+            try { relative = SqliteStoragePaths.NormalizeAttachmentRelativePath(path); }
+            catch (InvalidDataException)
+            {
+                if (references.Add(path)) unavailable++;
+                continue;
+            }
+
+            if (!references.Add(relative) || !folderExists) continue;
+            try
+            {
+                if (!File.Exists(SqliteStoragePaths.ResolveManagedAttachmentPath(dataRoot, relative))) unavailable++;
+            }
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                unavailable++;
+            }
         }
 
+        if (folderExists)
+        {
+            details.Add(LF("DataStoreHealth.Report.AttachmentsFolderExists", attachmentsPath));
+            if (unavailable == 0) return DataStoreHealthStatus.Healthy;
+            details.Add(LF("DataStoreHealth.Report.UnavailableAttachments", unavailable));
+            return DataStoreHealthStatus.Warning;
+        }
+
+        var managedCount = references.Count;
         if (managedCount > 0)
         {
             details.Add(LP("DataStoreHealth.Report.AttachmentsFolderMissingWithManaged", managedCount, managedCount, attachmentsPath));

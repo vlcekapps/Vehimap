@@ -3189,4 +3189,13 @@ Výsledek: {6}</value>
   <data name="Audit.Message.MaintenanceReading" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="VehicleList.Status.Record" xml:space="preserve"><value>Doklad: {0}</value></data>
   <data name="CalendarExport.VehicleAndTitle" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="AppShell.ImportBackup.IncompleteTitle" xml:space="preserve"><value>V záloze chybí přílohy</value></data>
+  <data name="AppShell.ImportBackup.IncompleteMessage" xml:space="preserve"><value>Počet chybějících spravovaných souborů: {3}.{0}Obnova nahradí současná data. U dokladů odkazujících na chybějící soubory nebude příloha dostupná. Původní data a soubory zůstanou v podsložce import-backups.{0}{0}Soubor zálohy: {1}{0}Cílová složka: {2}{0}{0}Zvolte Zrušit a vyberte úplnou zálohu, nebo pokračujte bez chybějících souborů.</value></data>
+  <data name="AppShell.ImportBackup.IncompleteAction" xml:space="preserve"><value>Obnovit neúplnou zálohu</value></data>
+  <data name="AppShell.ImportBackup.IncompleteCancelled" xml:space="preserve"><value>Neúplná záloha nebyla obnovena. Současná data i přílohy zůstaly beze změny.</value></data>
+  <data name="AppShell.ImportBackup.MissingCount" xml:space="preserve"><value>Počet chybějících spravovaných souborů: {0}. Dotčené doklady najdete na kartě Audit.</value></data>
+  <data name="AppShell.ImportBackup.CheckFailed" xml:space="preserve"><value>Kontrolu dat se nepodařilo dokončit. Zkontrolujte datovou sadu v nabídce Soubor. Obnovu neopakujte.</value></data>
+  <data name="DataStoreHealth.Report.UnavailableAttachments" xml:space="preserve"><value>Počet nedostupných cest ke spravovaným přílohám: {0}. Dotčené doklady najdete na kartě Audit.</value></data>
+  <data name="AutomaticBackup.Result.RetentionFailed" xml:space="preserve"><value>Starší automatické zálohy se nepodařilo promazat. Zkontrolujte složku záloh.</value></data>
+  <data name="AppShell.ImportBackup.LanguageChanged" xml:space="preserve"><value>Aby se jazyk ze zálohy projevil v celé aplikaci, restartujte Vehimap.</value></data>
 </root>

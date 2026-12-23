@@ -11,6 +11,13 @@ public interface IBackupService
     Task<BackupRestoreResult> RestoreAsync(VehimapDataRoot dataRoot, VehimapBackupBundle backupBundle, CancellationToken cancellationToken = default);
 }
 
+// A desktop restore must still target the dataset that was shown at confirmation.
+public interface ICheckedBackupRestore
+{
+    Task<BackupRestoreResult> RestoreIfUnchangedAsync(VehimapDataRoot root, VehimapBackupBundle backup,
+        VehimapDataSet current, CancellationToken cancellationToken = default);
+}
+
 // Only an explicitly confirmed recovery may replace an unreadable live database.
 public interface IDamagedDatabaseRecovery
 {

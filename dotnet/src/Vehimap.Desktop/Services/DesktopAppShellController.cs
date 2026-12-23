@@ -139,9 +139,14 @@ internal sealed class DesktopAppShellController
                 return;
             }
 
-            await shell.ImportBackupAsync(backupPath, cancellationToken).ConfigureAwait(true);
+            await shell.ImportBackupAsync(backupPath, cancellationToken,
+                missing => _dialogService.ConfirmIncompleteRestoreAsync(owner, backupPath, shell.DataPath, missing)).ConfigureAwait(true);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            shell.ShellStatus = L("AppShell.Controller.ImportBackupCancelled");
+        }
+        catch (Exception ex)
         {
             shell.ShellStatus = LF("AppShell.Controller.ImportBackupStartFailed", UserFacingError(ex));
         }

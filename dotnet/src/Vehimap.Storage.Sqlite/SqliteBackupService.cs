@@ -9,7 +9,7 @@ using Vehimap.Storage.Legacy;
 
 namespace Vehimap.Storage.Sqlite;
 
-public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecovery
+public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecovery, ICheckedBackupRestore
 {
     private const string ManifestFileName = "manifest.ini";
     private const string ManifestHeader = "# Vehimap backup v7";
@@ -69,11 +69,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
             var tempRoot = new VehimapDataRoot(tempDirectory, tempDirectory, true);
             await _dataStore.SaveAsync(tempRoot, dataSet.DetachedCopy(), cancellationToken).ConfigureAwait(false);
 
-            var attachments = await CopyReferencedManagedAttachmentsAsync(
-                    dataRoot,
-                    dataSet,
-                    Path.Combine(tempDirectory, SqliteStoragePaths.AttachmentsDirectoryName),
-                    cancellationToken)
+            var attachments = await ArchiveAttachments.CopyAsync(dataRoot, dataSet.Records, tempDirectory, cancellationToken)
                 .ConfigureAwait(false);
 
             await File.WriteAllTextAsync(
@@ -143,9 +139,13 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         CancellationToken cancellationToken = default) =>
         RestoreCoreAsync(dataRoot, backupBundle, null, cancellationToken);
 
+    public Task<BackupRestoreResult> RestoreIfUnchangedAsync(VehimapDataRoot root, VehimapBackupBundle backup,
+        VehimapDataSet current, CancellationToken cancellationToken = default) =>
+        RestoreCoreAsync(root, backup, null, cancellationToken, current.PersistedSnapshot ?? throw new DataStoreConflictException());
+
     private async Task<BackupRestoreResult> RestoreCoreAsync(
         VehimapDataRoot dataRoot, VehimapBackupBundle backupBundle,
-        DatabaseRecoveryTarget? recoveryTarget, CancellationToken cancellationToken)
+        DatabaseRecoveryTarget? recoveryTarget, CancellationToken cancellationToken, VehimapDataSet? expected = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Directory.CreateDirectory(dataRoot.DataPath);
@@ -175,6 +175,14 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
                 SqliteDatabaseSnapshot.ConsolidateStagedDatabase(SqliteStoragePaths.GetDatabasePath(stagingRoot));
             var verified = await _dataStore.LoadAsync(stagingRoot, cancellationToken).ConfigureAwait(false);
             SqliteDataMigrationService.VerifyRoundTrip(backupBundle.Data, verified);
+            foreach (var record in verified.Records.Where(r => r.AttachmentMode == VehicleRecordAttachmentMode.Managed
+                && !string.IsNullOrWhiteSpace(r.FilePath)))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var attachment = SqliteStoragePaths.ResolveManagedAttachmentPath(stagingRoot, record.FilePath);
+                if (recoveryTarget is not null && !File.Exists(attachment))
+                    throw new MissingRecoveryAttachmentException();
+            }
             if (recoveryTarget is not null)
             {
                 // Only move a self-contained database. Never pair a staged WAL
@@ -182,12 +190,6 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
                 var stagedDb = SqliteStoragePaths.GetDatabasePath(stagingRoot);
                 if (File.Exists(stagedDb + "-wal") || File.Exists(stagedDb + "-journal"))
                     throw new InvalidDataException("Staged database is not self-contained.");
-                foreach (var record in verified.Records.Where(r => r.AttachmentMode == VehicleRecordAttachmentMode.Managed
-                    && !string.IsNullOrWhiteSpace(r.FilePath)))
-                {
-                    if (!File.Exists(SqliteStoragePaths.ResolveManagedAttachmentPath(stagingRoot, record.FilePath)))
-                        throw new MissingRecoveryAttachmentException();
-                }
                 _restoreCheckpoint?.Invoke("recovery-staged");
                 installing = true;
                 var backup = await DamagedDatabaseRestore.InstallUnderLeaseAsync(
@@ -198,6 +200,13 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
             if (PackageImportJournal.Exists(dataRoot))
                 throw new IOException("Reload the dataset after an interrupted vehicle import before restoring a backup.");
             SqliteRestoreJournal.RecoverUnderLease(dataRoot);
+            if (expected is not null)
+            {
+                var database = SqliteRestoreJournal.SafePath(dataRoot.DataPath, SqliteStoragePaths.DatabaseFileName);
+                if (!File.Exists(database) || !SqliteDataMigrationService.SameData(expected,
+                        await SqliteVehimapDataStore.ReadUnderLeaseAsync(dataRoot, cancellationToken).ConfigureAwait(false)))
+                    throw new DataStoreConflictException();
+            }
             var attachmentsRoot = SqliteRestoreJournal.SafePath(dataRoot.DataPath, SqliteStoragePaths.AttachmentsDirectoryName);
             var hadAttachments = Directory.Exists(attachmentsRoot);
             var backupRoot = SqliteRestoreJournal.SafePath(dataRoot.DataPath, SqliteStoragePaths.ImportBackupsDirectoryName);
@@ -304,48 +313,6 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         return attachments;
     }
 
-    private static async Task<AttachmentCopyResult> CopyReferencedManagedAttachmentsAsync(
-        VehimapDataRoot dataRoot,
-        VehimapDataSet dataSet,
-        string targetAttachmentsRoot,
-        CancellationToken cancellationToken)
-    {
-        var seen = new HashSet<string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
-        var includedCount = 0;
-        var missingCount = 0;
-
-        foreach (var record in dataSet.Records.Where(record => record.AttachmentMode == VehicleRecordAttachmentMode.Managed))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var relativePath = SqliteStoragePaths.NormalizeAttachmentRelativePath(record.FilePath);
-            if (string.IsNullOrWhiteSpace(relativePath) || !seen.Add(relativePath))
-            {
-                continue;
-            }
-
-            var sourcePath = SqliteStoragePaths.ResolveManagedAttachmentPath(dataRoot, relativePath);
-            if (!File.Exists(sourcePath))
-            {
-                missingCount++;
-                continue;
-            }
-
-            var relativeInAttachments = StripAttachmentsPrefix(relativePath);
-            var targetPath = ManagedAttachmentPathGuard.ResolveRelativePathInsideRoot(targetAttachmentsRoot, relativeInAttachments);
-            var targetParent = Path.GetDirectoryName(targetPath);
-            if (!string.IsNullOrWhiteSpace(targetParent))
-            {
-                Directory.CreateDirectory(targetParent);
-            }
-
-            File.Copy(sourcePath, targetPath, overwrite: true);
-            includedCount++;
-        }
-
-        await Task.CompletedTask.ConfigureAwait(false);
-        return new AttachmentCopyResult(includedCount, missingCount);
-    }
-
     private static void BackupCurrentDataBeforeRestore(VehimapDataRoot dataRoot, string backupPath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -360,7 +327,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         foreach (var legacyFileName in LegacyFileNames)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var sourcePath = Path.Combine(dataRoot.DataPath, legacyFileName);
+            var sourcePath = SqliteRestoreJournal.SafePath(dataRoot.DataPath, legacyFileName);
             if (File.Exists(sourcePath))
             {
                 File.Copy(sourcePath, Path.Combine(backupPath, legacyFileName), overwrite: true);
@@ -372,15 +339,6 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         {
             SqliteRestoreJournal.CopyDirectory(attachmentsRoot, Path.Combine(backupPath, SqliteStoragePaths.AttachmentsDirectoryName), cancellationToken);
         }
-    }
-
-    private static string StripAttachmentsPrefix(string relativePath)
-    {
-        var normalized = SqliteStoragePaths.NormalizeAttachmentRelativePath(relativePath);
-        var prefix = $"{SqliteStoragePaths.AttachmentsDirectoryName}/";
-        return normalized.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-            ? normalized[prefix.Length..]
-            : normalized;
     }
 
     private static string CreateTemporaryDirectory(string prefix)
@@ -403,6 +361,4 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         {
         }
     }
-
-    private sealed record AttachmentCopyResult(int IncludedCount, int MissingCount);
 }

@@ -309,6 +309,7 @@ public sealed partial class SqliteStorageCompatibilityTests
         {
             await store.SaveAsync(dataRoot, BuildSampleDataSet());
             Directory.CreateDirectory(Path.Combine(dataRoot.DataPath, "attachments", "veh_1"));
+            await File.WriteAllTextAsync(Path.Combine(dataRoot.DataPath, "attachments", "veh_1", "faktura.pdf"), "available");
 
             var report = await healthService.CheckAsync(dataRoot);
 
@@ -321,6 +322,35 @@ public sealed partial class SqliteStorageCompatibilityTests
         {
             DeleteTempRoot(tempRoot);
         }
+    }
+
+    [Theory]
+    [InlineData("cs-CZ", "nedostupných cest")]
+    [InlineData("en-US", "Unavailable managed attachment paths")]
+    public async Task Health_check_finds_missing_files_inside_existing_folder_without_following_restored_paths(string culture, string warning)
+    {
+        var tempRoot = CreateTempRoot("vehimap-sqlite-missing-file");
+        try
+        {
+            var root = CreateDataRoot(tempRoot);
+            var data = BuildSampleDataSet();
+            data.Settings.SetValue("migration", "pre_migration_backup_path", tempRoot);
+            data.Records.Add(data.Records[0] with { Id = "rec_3", FilePath = @"data\attachments\veh_1\faktura.pdf" });
+            var store = new SqliteVehimapDataStore();
+            await store.SaveAsync(root, data);
+            Directory.CreateDirectory(Path.Combine(root.DataPath, "attachments"));
+            var service = new SqliteDataStoreHealthService(new ResourceAppLocalizer(CultureInfo.GetCultureInfo(culture)));
+            var report = await service.CheckAsync(root);
+            Assert.Equal(DataStoreHealthStatus.Warning, report.Status);
+            Assert.Null(report.PreMigrationBackupPath);
+            Assert.Contains(report.Details, item => item.Contains(warning) && item.Contains("1"));
+            data.Records.Add(data.Records[0] with { Id = "rec_4", FilePath = "attachments/../bad.pdf" });
+            await store.SaveAsync(root, data);
+            var unsafeReport = await service.CheckAsync(root);
+            Assert.Equal(DataStoreHealthStatus.Warning, unsafeReport.Status);
+            Assert.Contains(unsafeReport.Details, item => item.Contains(warning) && item.Contains("2"));
+        }
+        finally { DeleteTempRoot(tempRoot); }
     }
 
     [Fact]
@@ -430,6 +460,70 @@ public sealed partial class SqliteStorageCompatibilityTests
         {
             DeleteTempRoot(tempRoot);
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Archive_roundtrip_preserves_nested_data_directory_and_distinct_files_with_the_same_name(bool package)
+    {
+        var temp = CreateTempRoot("vehimap-archive-nested-data");
+        try
+        {
+            var source = CreateDataRoot(Path.Combine(temp, "source"));
+            var target = CreateDataRoot(Path.Combine(temp, "target"));
+            var data = BuildSampleDataSet();
+            var doc = data.Records[0];
+            data.Records.Clear();
+            data.Records.Add(doc with { Title = "nested", FilePath = "data/attachments/data/test.pdf" });
+            data.Records.Add(doc with { Id = "rec_3", Title = "direct", FilePath = "attachments/test.pdf" });
+            Directory.CreateDirectory(Path.Combine(source.DataPath, "attachments", "data"));
+            File.WriteAllText(Path.Combine(source.DataPath, "attachments", "data", "test.pdf"), "nested");
+            File.WriteAllText(Path.Combine(source.DataPath, "attachments", "test.pdf"), "direct");
+
+            if (package)
+            {
+                var path = Path.Combine(temp, "car.vehimapvehicle");
+                var service = new VehiclePackageService();
+                var export = await service.ExportVehicleAsync(path, source, data, "veh_1");
+                Assert.Equal(2, export.IncludedAttachmentCount);
+                var result = await service.ImportVehicleAsync(path, target, new VehimapDataSet());
+                Assert.Equal(2, result.RestoredAttachmentCount);
+            }
+            else
+            {
+                var path = Path.Combine(temp, "car.vehimapbak");
+                var service = new SqliteBackupService();
+                var export = await service.ExportAsync(path, source, data);
+                Assert.Equal(2, export.IncludedManagedAttachmentCount);
+                var result = await service.RestoreAsync(target, await service.ImportAsync(path));
+                Assert.Equal(2, result.RestoredAttachmentCount);
+            }
+            var restored = await new SqliteVehimapDataStore().LoadAsync(target);
+            Assert.Equal(2, restored.Records.Count);
+            foreach (var record in restored.Records)
+                Assert.Equal(record.Title, File.ReadAllText(ManagedAttachmentPathGuard.ResolveManagedAttachmentPath(target.DataPath, record.FilePath)));
+        }
+        finally { DeleteTempRoot(temp); }
+    }
+
+    [Fact]
+    public async Task Ordinary_restore_rejects_an_invalid_record_path_even_when_no_attachment_was_packed()
+    {
+        var temp = CreateTempRoot("vehimap-restore-invalid-reference");
+        try
+        {
+            var root = CreateDataRoot(temp);
+            var data = BuildSampleDataSet("Incoming");
+            data.Records[0] = data.Records[0] with { FilePath = "attachments/../other.pdf" };
+            var store = new SqliteVehimapDataStore();
+            await store.SaveAsync(root, BuildSampleDataSet("Original"));
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                new SqliteBackupService().RestoreAsync(root, new VehimapBackupBundle(data, [])));
+            Assert.Equal("Original", Assert.Single((await store.LoadAsync(root)).Vehicles).Name);
+            Assert.False(Directory.Exists(Path.Combine(root.DataPath, "import-backups")));
+        }
+        finally { DeleteTempRoot(temp); }
     }
 
     [Fact]

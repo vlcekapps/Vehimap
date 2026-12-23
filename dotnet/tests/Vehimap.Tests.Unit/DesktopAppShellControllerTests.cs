@@ -9,6 +9,7 @@ using Vehimap.Desktop.Localization;
 using Vehimap.Desktop.Services;
 using Vehimap.Desktop.ViewModels;
 using Vehimap.Desktop.Views;
+using Vehimap.Domain.Enums;
 using Vehimap.Domain.Models;
 using Vehimap.Platform;
 using Vehimap.Storage.Sqlite;
@@ -347,6 +348,117 @@ public sealed class DesktopAppShellControllerTests
         await controller.ExportBackupAsync(null!, viewModel);
 
         Assert.Equal("Export zálohy byl zrušen.", viewModel.ShellStatus);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task Ordinary_restore_reviews_missing_files_before_replacement_and_keeps_confirmed_content(bool accept, bool conflict)
+    {
+        var folder = Directory.CreateTempSubdirectory("vehimap-restore-confirm-");
+        try
+        {
+            var root = new VehimapDataRoot(folder.FullName, Path.Combine(folder.FullName, "data"), true);
+            var store = new SqliteVehimapDataStore();
+            var service = new SqliteBackupService();
+            var backup = Path.Combine(folder.FullName, "selected.vehimapbak");
+            var incoming = CreateDataSet();
+            incoming.Vehicles[0] = incoming.Vehicles[0] with { Name = "Imported" };
+            var record = new VehicleRecord("doc1", "veh_1", "Doklad", "Test", "", "", "", "",
+                VehicleRecordAttachmentMode.Managed, "attachments/veh_1/report.pdf", "");
+            incoming.Records.Add(record);
+            incoming.Records.Add(record with { Id = "doc2", FilePath = @"data\attachments\veh_1\report.pdf" });
+            incoming.Records.Add(record with { Id = "doc3", AttachmentMode = VehicleRecordAttachmentMode.External, FilePath = "outside.pdf" });
+            await service.ExportAsync(backup, root, incoming);
+            await store.SaveAsync(root, CreateDataSet());
+            var original = Path.Combine(root.DataPath, "attachments", "veh_1", "report.pdf");
+            Directory.CreateDirectory(Path.GetDirectoryName(original)!);
+            File.WriteAllText(original, "original");
+
+            var vm = CreateViewModel(root, store, fileDialogService: new StubFileDialogService(backup), backupService: service);
+            var dialogs = new StubAppShellDialogService
+            {
+                ReviewIncomplete = async () =>
+                {
+                    Assert.False(vm.CanUseDataActions);
+                    File.Delete(backup); // The decision applies to the already-read bundle.
+                    if (conflict)
+                    {
+                        var edited = await store.LoadAsync(root);
+                        edited.Vehicles[0] = edited.Vehicles[0] with { Name = "Concurrent" };
+                        await store.SaveAsync(root, edited);
+                    }
+                    return accept;
+                }
+            };
+            await new DesktopAppShellController(dialogs, new StubUpdateInstallLauncher()).ImportBackupAsync(null!, vm);
+            Assert.Equal(1, dialogs.MissingFiles);
+            Assert.False(File.Exists(backup));
+            Assert.True(vm.CanUseDataActions);
+            var actual = await store.LoadAsync(root);
+            var copies = Path.Combine(root.DataPath, "import-backups");
+            var localizer = DesktopLocalization.Localizer;
+            if (accept && !conflict)
+            {
+                Assert.Equal("Imported", vm.SelectedVehicle?.Name);
+                Assert.Equal("Imported", Assert.Single(actual.Vehicles).Name);
+                Assert.False(File.Exists(original));
+                var preserved = Assert.Single(Directory.GetDirectories(copies));
+                Assert.Equal("original", File.ReadAllText(Path.Combine(preserved, record.FilePath)));
+                Assert.Contains(preserved, vm.ShellStatus);
+                Assert.Contains(localizer.Format("AppShell.ImportBackup.MissingCount", 1), vm.ShellStatus);
+                Assert.Contains(localizer.GetString("DataStoreHealth.Report.SummaryWarning"), vm.ShellStatus);
+                await vm.SaveSupportedSettingsAsync(vm.GetSupportedSettingsSnapshot());
+                Assert.Equal("Imported", Assert.Single((await store.LoadAsync(root)).Vehicles).Name);
+            }
+            else
+            {
+                Assert.Equal("Milena", vm.SelectedVehicle?.Name);
+                Assert.Equal(conflict ? "Concurrent" : "Milena", Assert.Single(actual.Vehicles).Name);
+                Assert.Contains(localizer.GetString(conflict ? "Error.Detail.DataStoreConflict" : "AppShell.ImportBackup.IncompleteCancelled"), vm.ShellStatus);
+                Assert.Equal("original", File.ReadAllText(original));
+                Assert.False(Directory.Exists(copies));
+            }
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData("cs-CZ", "en-US", "Restart Vehimap")]
+    [InlineData("en-US", "cs-CZ", "restartujte Vehimap")]
+    public async Task Ordinary_restore_uses_the_restored_language_for_the_health_warning_and_restart_hint(
+        string initial, string restored, string hint)
+    {
+        var folder = Directory.CreateTempSubdirectory("vehimap-restore-locale-");
+        var previous = DesktopLocalization.CurrentCulture.Name;
+        try
+        {
+            var root = new VehimapDataRoot(folder.FullName, Path.Combine(folder.FullName, "data"), true);
+            var store = new SqliteVehimapDataStore();
+            var service = new SqliteBackupService();
+            var backup = Path.Combine(folder.FullName, "selected.vehimapbak");
+            var data = CreateDataSet();
+            data.Settings.SetValue("app", "language", initial);
+            await store.SaveAsync(root, data);
+            var incoming = CreateDataSet();
+            incoming.Settings.SetValue("app", "language", restored);
+            incoming.Records.Add(new VehicleRecord("doc", "veh_1", "Doklad", "Test", "", "", "", "",
+                VehicleRecordAttachmentMode.Managed, "attachments/missing.pdf", ""));
+            await service.ExportAsync(backup, root, incoming);
+            var vm = CreateViewModel(root, store, backupService: service);
+            Assert.Equal(initial, DesktopLocalization.CurrentCulture.Name);
+            await vm.ImportBackupAsync(backup, confirmIncomplete: _ => Task.FromResult(true));
+            Assert.Equal(restored, DesktopLocalization.CurrentCulture.Name);
+            Assert.Contains(hint, vm.ShellStatus);
+            Assert.Contains(DesktopLocalization.GetString("DataStoreHealth.Report.SummaryWarning"), vm.ShellStatus);
+            Assert.DoesNotContain(DesktopLocalization.GetString("Settings.RestartRequiredStatus"), vm.ShellStatus);
+        }
+        finally
+        {
+            DesktopLocalization.Configure(new AppCulturePreferences(previous, "none", "comma"));
+            folder.Delete(true);
+        }
     }
 
     [Fact]
@@ -898,6 +1010,15 @@ public sealed class DesktopAppShellControllerTests
         {
             ShowSettingsCalled = true;
             return Task.FromResult(SettingsResult);
+        }
+
+        public Func<Task<bool>>? ReviewIncomplete { get; init; }
+        public int MissingFiles { get; private set; }
+
+        public Task<bool> ConfirmIncompleteRestoreAsync(Window owner, string backupPath, string destinationFolder, int missing)
+        {
+            MissingFiles = missing;
+            return ReviewIncomplete?.Invoke() ?? Task.FromResult(false);
         }
 
         public Task<bool> ConfirmBackupImportAsync(Window owner, string backupPath, string destinationFolder, bool emergency)

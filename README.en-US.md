@@ -168,6 +168,10 @@ The data audit finds missing or suspicious information. The smart advisor builds
 
 Data can be exported to a backup and restored later. Newer Vehimap versions use a local database and can safely migrate older data when upgrading.
 
+In desktop nightly 2.0, a normal restore asks for a second confirmation if the backup lacks managed attachments. The default **Cancel** option leaves your current data and files intact. If you choose **Restore incomplete backup**, Vehimap will not fill gaps from your old data. Check Audit for affected documents and `data/import-backups/` for the original files.
+
+Give your manual backups distinct names. In `auto-backups`, names starting with `Vehimap_auto_` followed by a date and time are reserved for automatic backups. Missing attachments can temporarily increase the number of files beyond the configured limit.
+
 If desktop nightly 2.0 offers **File -> Emergency restore from backup** at startup, the database could not be read. Select your latest complete `.vehimapbak` backup including managed attachments. Check the backup file and destination folder before confirming. This replaces the whole dataset rather than merging changes. After a successful restore, the original files remain in `data/import-backups/`. If the restore fails, leave the entire data folder intact and restart Vehimap.
 
 Nightly 2.0 checks safe size limits when importing backups and vehicle packages. An oversized or unsafe archive is rejected with an explanation. Keep the original backup in that case; the limits are listed in the [import safety documentation](dotnet/docs/IMPORT-SAFETY.md).

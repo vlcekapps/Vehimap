@@ -98,7 +98,8 @@ public sealed partial class MainWindowViewModel
         return ShellStatus;
     }
 
-    internal async Task<string> ImportBackupAsync(string backupPath, CancellationToken cancellationToken = default)
+    internal async Task<string> ImportBackupAsync(string backupPath, CancellationToken cancellationToken = default,
+        Func<int, Task<bool>>? confirmIncomplete = null)
     {
         if (!_session.IsLoaded)
         {
@@ -111,9 +112,19 @@ public sealed partial class MainWindowViewModel
         ShellStatus = ImportStatus;
         try
         {
-            var restoreResult = await _session.RestoreBackupAsync(backupPath, cancellationToken).ConfigureAwait(true);
+            var (bundle, missing) = await _session.ReadBackupAsync(backupPath, cancellationToken).ConfigureAwait(true);
+            if (missing > 0 && (confirmIncomplete is null || !await confirmIncomplete(missing).ConfigureAwait(true)))
+            {
+                ShellStatus = LO("AppShell.ImportBackup.IncompleteCancelled");
+                return ShellStatus;
+            }
+
+            var previousLanguage = _session.CurrentSupportedSettings.Language;
+            var restoreResult = await _session.RestoreBackupAsync(bundle, cancellationToken).ConfigureAwait(true);
             _isRestoringBackup = false;
+            _packageRecoveryPending = false;
             RefreshShellFromSessionState(applyLaunchTabPreference: false);
+            NotifyEditorUnitMetadataChanged();
             ShellStatus = LFO("AppShell.ImportBackup.Success", backupPath);
             if (!string.IsNullOrWhiteSpace(restoreResult.PreRestoreBackupPath))
             {
@@ -128,9 +139,18 @@ public sealed partial class MainWindowViewModel
                     restoreResult.RestoredAttachmentCount);
             }
 
+            if (missing > 0)
+                ShellStatus += " " + LFO("AppShell.ImportBackup.MissingCount", missing);
+            if (!string.Equals(previousLanguage, _session.CurrentSupportedSettings.Language, StringComparison.OrdinalIgnoreCase))
+                ShellStatus += " " + LO("AppShell.ImportBackup.LanguageChanged");
+            ApplyDataStoreHealthStatusToShell();
             RequestBackgroundRefresh();
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            ShellStatus = LO("AppShell.Controller.ImportBackupCancelled");
+        }
+        catch (Exception ex)
         {
             ShellStatus = LFO("AppShell.ImportBackup.Failed", UserFacingError(ex));
         }
@@ -201,7 +221,7 @@ public sealed partial class MainWindowViewModel
                 _session.GetPreMigrationBackupPath());
         }
 
-        var report = await _session.CheckDataStoreHealthAsync(cancellationToken).ConfigureAwait(false);
+        var report = await _session.CheckDataStoreHealthAsync(cancellationToken).ConfigureAwait(true);
         ShellStatus = BuildDataStoreHealthShellMessage(report, manual: true);
         return report;
     }
@@ -340,7 +360,7 @@ public sealed partial class MainWindowViewModel
         }
 
         var previous = _session.ReadSupportedSettings();
-        await _session.ApplySupportedSettingsAsync(snapshot).ConfigureAwait(false);
+        await _session.ApplySupportedSettingsAsync(snapshot).ConfigureAwait(true);
         Load(SelectedVehicle?.Id, SelectedVehicleTabIndex, applyLaunchTabPreference: false);
         NotifyEditorUnitMetadataChanged();
         ShellStatus = string.Equals(previous.Language, snapshot.Language, StringComparison.OrdinalIgnoreCase)
@@ -392,7 +412,7 @@ public sealed partial class MainWindowViewModel
             return ShellStatus;
         }
 
-        var result = await _session.CreateAutomaticBackupAsync(cancellationToken).ConfigureAwait(false);
+        var result = await _session.CreateAutomaticBackupAsync(cancellationToken).ConfigureAwait(true);
         ShellStatus = result.Message;
         RequestBackgroundRefresh();
         return result.Message;
@@ -407,7 +427,7 @@ public sealed partial class MainWindowViewModel
             return new AutomaticBackupResult(false, true, string.Empty, LO("AppShell.AutomaticBackup.NotLoaded"));
         }
 
-        var result = await _session.RunAutomaticBackupCheckAsync(false, cancellationToken).ConfigureAwait(false);
+        var result = await _session.RunAutomaticBackupCheckAsync(false, cancellationToken).ConfigureAwait(true);
         if (result.Created || result.IsError)
         {
             ShellStatus = result.Message;
