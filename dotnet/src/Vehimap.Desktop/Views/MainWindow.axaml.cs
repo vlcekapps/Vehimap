@@ -178,6 +178,7 @@ public partial class MainWindow : Window
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.ConfirmPendingEditsHandler = null;
             _viewModel.ConfirmVehicleDeleteHandler = null;
+            _viewModel.ConfirmEntryDeleteHandler = null;
         }
 
         _viewModel = DataContext as MainWindowViewModel;
@@ -191,7 +192,8 @@ public partial class MainWindow : Window
             viewModel.PropertyChanged += OnViewModelPropertyChanged;
             viewModel.ConfirmPendingEditsHandler = actionDescription =>
                 viewModel.AppShellController.ConfirmDiscardPendingChangesAsync(this, viewModel, actionDescription);
-            viewModel.ConfirmVehicleDeleteHandler = ConfirmDeleteVehicleAsync;
+            viewModel.ConfirmVehicleDeleteHandler = message => ConfirmDeleteAsync(message, vehicle: true);
+            viewModel.ConfirmEntryDeleteHandler = message => ConfirmDeleteAsync(message, vehicle: false);
             SyncVehicleSelectionFromViewModel();
             ScheduleInitialFocus();
         }
@@ -1193,14 +1195,14 @@ public partial class MainWindow : Window
         return FocusListBox(listBox);
     }
 
-    private async Task<bool> ConfirmDeleteVehicleAsync(string message)
+    private async Task<bool> ConfirmDeleteAsync(string message, bool vehicle)
     {
         var confirmation = new ConfirmationWindow
         {
             DataContext = new ConfirmationDialogViewModel(
-                DesktopLocalization.Localizer.GetString("VehicleDelete.Dialog.Title"),
+                DesktopLocalization.Localizer.GetString(vehicle ? "VehicleDelete.Dialog.Title" : "EntryDelete.Dialog.Title"),
                 message,
-                DesktopLocalization.Localizer.GetString("VehicleDelete.Dialog.Confirm"),
+                DesktopLocalization.Localizer.GetString(vehicle ? "VehicleDelete.Dialog.Confirm" : "Common.Delete"),
                 DesktopLocalization.Localizer.GetString("Dialog.Cancel"))
         };
 
@@ -1208,7 +1210,7 @@ public partial class MainWindow : Window
         var confirmed = await confirmation.ShowDialog<bool>(owner);
         // The asynchronous delete command disables its own button until it returns.
         // Defer focus through the workspace; the menu has its own vehicle-list return.
-        if (!confirmed && owner is VehicleDetailWindow && owner == _activeWorkspaceWindow)
+        if (vehicle && !confirmed && owner is VehicleDetailWindow && owner == _activeWorkspaceWindow)
             RequestFocus(DesktopFocusTarget.VehicleDetailDeleteAction);
         return confirmed;
     }

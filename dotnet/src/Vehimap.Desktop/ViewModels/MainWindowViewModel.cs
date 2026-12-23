@@ -381,7 +381,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             settings.ThousandsSeparator,
             settings.DecimalSeparator));
 
-    private bool CanOpenSelectedRecordFile => SelectedRecord is { FileExists: true } && !string.IsNullOrWhiteSpace(SelectedRecord.ResolvedPath);
+    private bool CanOpenSelectedRecordFile => SelectedRecord is { FileExists: true } record
+        && RecordAttachmentPolicy.CanOpenDocument(record.ResolvedPath);
 
     private bool CanOpenSelectedRecordFolder =>
         SelectedRecord is not null
@@ -903,8 +904,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        if (!RecordAttachmentPolicy.CanOpenDocument(SelectedRecord.ResolvedPath))
+        {
+            SetRecordAttachmentActionStatus(LO("Record.Attachment.FolderOnly"));
+            return;
+        }
+
         var path = SelectedRecord.ResolvedPath;
-        if (!CanOpenSelectedRecordFile)
+        if (!CanOpenSelectedRecordFile || !IsCurrentRecordPath(path) || !File.Exists(path))
         {
             SetRecordAttachmentActionStatus(LFO("RecordAttachmentAction.FileUnavailable", path));
             return;
@@ -925,7 +932,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private async Task OpenSelectedRecordFolderAsync()
     {
         var folderPath = GetSelectedRecordFolderPath();
-        if (string.IsNullOrWhiteSpace(folderPath))
+        if (string.IsNullOrWhiteSpace(folderPath) || SelectedRecord is null
+            || !IsCurrentRecordPath(SelectedRecord.ResolvedPath) || !Directory.Exists(folderPath))
         {
             SetRecordAttachmentActionStatus(LO("RecordAttachmentAction.NoFolder"));
             return;
@@ -1610,6 +1618,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         DashboardWorkspace.DashboardTimelineSummary = projection.Summary;
     }
+
+    private bool IsCurrentRecordPath(string path) =>
+        GetSelectedRecordModel() is { } record
+        && string.Equals(ResolveExistingRecordPath(record), path, StringComparison.Ordinal);
 
     private string? GetSelectedRecordFolderPath()
     {

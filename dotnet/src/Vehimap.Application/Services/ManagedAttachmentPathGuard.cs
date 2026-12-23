@@ -115,12 +115,22 @@ public static class ManagedAttachmentPathGuard
         || path.StartsWith("//", StringComparison.Ordinal)
         || (path.Length >= 2 && char.IsAsciiLetter(path[0]) && path[1] == ':');
 
-    private static bool IsInvalidSegment(string segment) =>
+    internal static bool IsInvalidSegment(string segment) =>
         string.IsNullOrWhiteSpace(segment)
         || string.Equals(segment, ".", StringComparison.Ordinal)
         || string.Equals(segment, "..", StringComparison.Ordinal)
         || segment.EndsWith(' ') || segment.EndsWith('.')
-        || segment.Any(IsInvalidFileNameCharacter);
+        || segment.Any(IsInvalidFileNameCharacter)
+        || IsWindowsDeviceName(segment);
+
+    private static bool IsWindowsDeviceName(string segment)
+    {
+        var name = segment.Split('.', 2)[0].TrimEnd().ToUpperInvariant();
+        return name is "CON" or "NUL" or "AUX" or "PRN" or "CONIN$" or "CONOUT$"
+            || name.Length == 4 && (name.StartsWith("COM", StringComparison.Ordinal)
+                                     || name.StartsWith("LPT", StringComparison.Ordinal))
+                                && name[3] is >= '0' and <= '9' or '\u00b9' or '\u00b2' or '\u00b3';
+    }
 
     private static bool IsInvalidFileNameCharacter(char value) =>
         char.GetUnicodeCategory(value) == UnicodeCategory.Control

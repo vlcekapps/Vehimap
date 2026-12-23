@@ -428,7 +428,7 @@ public sealed partial class MainWindowViewModel
     private bool CanCancelRecordEdit => IsEditingRecord;
     private bool CanBrowseRecordAttachment => IsEditingRecord;
     private bool CanMoveSelectedRecordToManaged =>
-        SelectedRecord is not null
+        SelectedRecord is { FileExists: true }
         && !HasPendingEdits
         && !Workspaces.RecordWorkspaceViewModel.IsManagedAttachmentModeLabel(SelectedRecord.AttachmentMode)
         && !string.IsNullOrWhiteSpace(SelectedRecord.ResolvedPath);

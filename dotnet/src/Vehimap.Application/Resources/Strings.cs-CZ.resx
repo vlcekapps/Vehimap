@@ -3159,4 +3159,13 @@ Výsledek: {6}</value>
   <data name="AppShell.VehiclePackage.ImportInProgress" xml:space="preserve">
     <value>Importuje se balíček vozidla. Před úpravou dat nebo zavřením aplikace prosím vyčkejte.</value>
   </data>
+  <data name="EntryDelete.Message" xml:space="preserve"><value>Odstranit tento záznam vozidla {0}? Tuto akci nelze vrátit zpět.&#xA;&#xA;{1}</value></data>
+  <data name="EntryDelete.ManagedWarning" xml:space="preserve"><value>Pokud spravovanou kopii přílohy nepoužívá jiný doklad, smaže se i tato kopie.</value></data>
+  <data name="EntryDelete.SelectionChanged" xml:space="preserve"><value>Nic se neodstranilo. Výběr nebo data se změnily.</value></data>
+  <data name="EntryDelete.Dialog.Title" xml:space="preserve"><value>Odstranit záznam</value></data>
+  <data name="RecordEditor.Validation.LocalPath" xml:space="preserve"><value>Tuto cestu nelze použít. Vyberte místní soubor, ne síťovou cestu nebo odkaz.</value></data>
+  <data name="Record.Attachment.FolderOnly" xml:space="preserve"><value>Tento typ souboru nelze otevřít přímo. Použijte akci Otevřít složku.</value></data>
+  <data name="RecordEditor.Validation.ExternalRequired" xml:space="preserve"><value>Zadejte cestu k externímu souboru nebo ponechte spravovanou kopii.</value></data>
+  <data name="RecordEditor.Validation.TooLarge" xml:space="preserve"><value>Spravovaná příloha nesmí přesáhnout {0} MiB. Vyberte menší soubor nebo použijte externí cestu.</value></data>
+  <data name="RecordEditor.FileDialog.Failed" xml:space="preserve"><value>Přílohu se nepodařilo vybrat. Zkuste to znovu nebo zadejte cestu k místnímu souboru.</value></data>
 </root>

@@ -284,6 +284,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         var requestedTargets = new List<DesktopFocusTarget>();
         viewModel.FocusRequested += requestedTargets.Add;
 
+        viewModel.ConfirmEntryDeleteHandler = _ => Task.FromResult(true);
         await viewModel.DeleteSelectedRecordCommand.ExecuteAsync(null);
 
         Assert.Contains(dataStore.CurrentDataSet.Records, item => item.Id == "rec_1");
@@ -1408,7 +1409,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
     }
 
     private MainWindowViewModel CreateViewModel(VehimapDataRoot dataRoot, IVehimapDataStore dataStore,
-        IVehiclePackageService? vehiclePackageService = null)
+        IVehiclePackageService? vehiclePackageService = null, IFilePickerService? picker = null)
     {
         var bootstrapper = new LegacyVehimapBootstrapper(new StubDataRootLocator(dataRoot), dataStore);
         return new MainWindowViewModel(
@@ -1416,7 +1417,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
             bootstrapper,
             new ManagedAttachmentPathService(),
             new StubFileLauncher(),
-            new StubFilePickerService(),
+            picker ?? new StubFilePickerService(),
             new LegacyGlobalSearchService(new ManagedAttachmentPathService()),
             new LegacyTimelineService(),
             new LegacyCalendarExportService(),

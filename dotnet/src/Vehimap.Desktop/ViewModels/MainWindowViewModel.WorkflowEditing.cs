@@ -359,8 +359,13 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        var selected = SelectedHistory;
+        if (!await ConfirmEntryDeleteAsync(selected.AccessibleLabel,
+                () => ReferenceEquals(selected, SelectedHistory), DesktopFocusTarget.HistoryList))
+            return;
+
         var rollbackDataSet = CloneDataSet(_dataSet);
-        _dataSet.HistoryEntries.RemoveAll(item => string.Equals(item.Id, SelectedHistory.Id, StringComparison.Ordinal));
+        _dataSet.HistoryEntries.RemoveAll(item => string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 HistoryTabIndex,
@@ -534,8 +539,13 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        var selected = SelectedFuel;
+        if (!await ConfirmEntryDeleteAsync(selected.AccessibleLabel,
+                () => ReferenceEquals(selected, SelectedFuel), DesktopFocusTarget.FuelList))
+            return;
+
         var rollbackDataSet = CloneDataSet(_dataSet);
-        _dataSet.FuelEntries.RemoveAll(item => string.Equals(item.Id, SelectedFuel.Id, StringComparison.Ordinal));
+        _dataSet.FuelEntries.RemoveAll(item => string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 FuelTabIndex,
@@ -720,8 +730,13 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        var selected = SelectedMaintenance;
+        if (!await ConfirmEntryDeleteAsync(selected.AccessibleLabel,
+                () => ReferenceEquals(selected, SelectedMaintenance), DesktopFocusTarget.MaintenanceList))
+            return;
+
         var rollbackDataSet = CloneDataSet(_dataSet);
-        _dataSet.MaintenancePlans.RemoveAll(item => string.Equals(item.Id, SelectedMaintenance.Id, StringComparison.Ordinal));
+        _dataSet.MaintenancePlans.RemoveAll(item => string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 MaintenanceTabIndex,

@@ -115,6 +115,15 @@ screen reader. Note the actual speech and focus separately.
    the error is heard, whether busy status clears and which field receives
    focus. Verify the draft is intact. Retry only after resolving the cause;
    never overwrite a newer revision to test a retry.
+5. In History, Fuel, Reminders, Maintenance and Documents, try deleting a
+   selected entry. Review the vehicle and entry from the message field. Check
+   that Enter on initial focus cancels. Repeat with Escape from the message.
+   Verify list focus and that the same entry remains selected. Include a
+   managed document and check the warning about deleting its last copy.
+6. In a document draft, enter a non-local path and try to save. Check the
+   localized error and path focus; correct the path without losing the title.
+   Check that a file type without direct opening offers folder access and that
+   removing an external link does not remove the original.
 
 ## Evidence To Record
 

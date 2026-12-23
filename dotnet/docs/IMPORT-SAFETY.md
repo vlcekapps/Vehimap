@@ -4,6 +4,13 @@ This is a Windows nightly hardening checkpoint, not a claim that every malformed
 dataset or hardware failure is covered. Storage stays SQLite; valid vehicle data,
 user text, units and archive format versions do not change.
 
+## Document links after import
+
+- Only resolve local paths for record availability checks. Do not probe UNC, device, URI, alternate-stream or drive-relative inputs. Windows also rejects mapped network drives and reparse points along external paths. Relative paths use the application base, not the current working directory. Legacy links can remain in records for manual relinking. Do not infer the physical location of every filesystem mount from a local path.
+- Malformed managed paths are reported as unresolved by the read model, not repaired or stripped of a leading slash. Import, copy and cleanup retain strict path checks, including Windows reserved device names. The database and archive formats are unchanged.
+- Direct open is limited to the document/image extensions in `RecordAttachmentPolicy`; other local files retain folder access. Re-resolve against the selected record and recheck availability immediately before opening. These checks do not inspect file contents or prevent concurrent filesystem changes.
+- The editor enforces the per-attachment limit before and during managed copy. A valid individual file does not guarantee the entire backup will fit. Clearing an external path only removes the reference. An empty replacement field in managed mode keeps the current managed copy.
+
 ## Resource Limits
 
 `SafeDataArchive` applies the same default policy to SQLite `.vehimapbak` and

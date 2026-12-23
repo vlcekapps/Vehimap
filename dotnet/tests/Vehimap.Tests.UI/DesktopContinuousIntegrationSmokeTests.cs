@@ -866,20 +866,41 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             throw new InvalidOperationException(reason);
 
         using var session = startedSession!;
+        session.WaitForMainWindowForeground();
+        Assert.Equal("VehicleListBox", session.WaitForFocusedAutomationId(12, "VehicleListBox"));
         var original = ReadPersistedData(session);
         if (origin == "menu")
         {
-            session.ClickMenuItem("VehicleMenuRoot", "RecordUnplannedRepairMenuItem");
+            session.SendKeysToActiveElement(Keys.F10);
+            Assert.Equal("FileMenuRoot", session.WaitForFocusedAutomationId(12, "FileMenuRoot"));
+            session.SendKeysToActiveElement(Keys.ArrowRight);
+            Assert.Equal("VehicleMenuRoot", session.WaitForFocusedAutomationId(12, "VehicleMenuRoot"));
+            session.SendKeysToActiveElement(Keys.ArrowDown);
+            session.WaitForElementByAccessibilityId("RecordUnplannedRepairMenuItem");
+            for (var i = 0; i < 12 && session.GetFocusedAutomationId() != "RecordUnplannedRepairMenuItem"; i++)
+                session.SendKeysToActiveElement(Keys.ArrowDown);
+            Assert.Equal("RecordUnplannedRepairMenuItem", session.WaitForFocusedAutomationId(12, "RecordUnplannedRepairMenuItem"));
+            session.SendKeysToActiveElement(Keys.Enter);
+        }
+        else if (origin == "window")
+        {
+            session.ClickByAccessibilityId("HistoryTabButton");
+            session.ClickByAccessibilityId("OpenHistoryWindowButton");
+            session.WithinWindow("HistoryWindow");
+            session.ClickByAccessibilityId("RecordUnplannedRepairButton");
         }
         else
         {
-            session.ClickByAccessibilityId("HistoryTabButton");
-            if (origin == "window")
-            {
-                session.ClickByAccessibilityId("OpenHistoryWindowButton");
-                session.WithinWindow("HistoryWindow");
-            }
-            session.ClickByAccessibilityId("RecordUnplannedRepairButton");
+            session.SendKeysToActiveElement(Keys.Tab);
+            Assert.Equal("DetailTabButton", session.WaitForFocusedAutomationId(12, "DetailTabButton"));
+            session.SendKeysToActiveElement(Keys.ArrowRight);
+            Assert.Equal("HistoryTabButton", session.WaitForFocusedAutomationId(12, "HistoryTabButton"));
+            Assert.True(session.IsSelectedByAccessibilityId("HistoryTabButton"));
+            // Tab must reveal the action even below the shell's scroll viewport.
+            for (var i = 0; i < 16 && session.GetFocusedAutomationId() != "RecordUnplannedRepairButton"; i++)
+                session.SendKeysToActiveElement(Keys.Tab);
+            Assert.Equal("RecordUnplannedRepairButton", session.WaitForFocusedAutomationId(12, "RecordUnplannedRepairButton"));
+            session.SendKeysToActiveElement(Keys.Enter);
         }
 
         session.WithinWindow("HistoryEditorWindow");
@@ -904,7 +925,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         Assert.Equal("RecordUnplannedRepairButton", session.WaitForFocusedAutomationId(12, "RecordUnplannedRepairButton"));
         Assert.Equal(original.HistoryEntries, ReadPersistedData(session).HistoryEntries);
 
-        session.ClickByAccessibilityId("RecordUnplannedRepairButton");
+        session.SendKeysToActiveElement(Keys.Enter);
         session.WithinWindow("HistoryEditorWindow");
         session.ReplaceTextByAccessibilityId("HistoryEditorDateBox", "31.02.2026");
         session.SendKeysToActiveElement(Keys.Control + "s");
@@ -933,6 +954,20 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         Assert.Equal(original.MaintenancePlans, data.MaintenancePlans);
         Assert.Equal(original.Records, data.Records);
         AssertSqliteRuntimeDataOnly(session.TemporaryDataPath!);
+
+        session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);
+        Assert.Equal("DeleteHistoryButton", session.WaitForFocusedAutomationId(12, "DeleteHistoryButton"));
+        var selectedRepair = session.GetSelectedListItem("HistoryListBox");
+        Assert.Contains(saved.EventType, selectedRepair.GetAttribute("Name"));
+        session.SendKeysToActiveElement(Keys.Enter);
+        session.WithinWindow("ConfirmationWindow");
+        Assert.Equal("ConfirmationCancelButton", session.WaitForFocusedAutomationId(12, "ConfirmationCancelButton"));
+        session.SendKeysToActiveElement(Keys.Escape);
+        session.WaitForElementToDisappearByAccessibilityId("ConfirmationConfirmButton");
+        session.WithinWindow(origin == "window" ? "HistoryWindow" : "MainWindow");
+        session.WaitForElementFocus(selectedRepair);
+        Assert.Equal(selectedRepair, session.GetSelectedListItem("HistoryListBox"));
+        Assert.Equal(data.HistoryEntries, ReadPersistedData(session).HistoryEntries);
     }
 
     [AppiumTheory]

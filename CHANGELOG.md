@@ -8,6 +8,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 ## [Unreleased]
 
 ### Změněno
+- Před odstraněním historie, tankování, připomínky, plánu údržby nebo dokladu se zobrazí vozidlo a vybraný záznam. Výchozí volbou je Zrušit. Při změně výběru se nic nesmaže.
+- Doklady nově odmítají síťové a neplatné cesty už před kontrolou souboru. U méně běžných typů souborů lze otevřít místní složku místo přímého spuštění přílohy.
+- Vymazání externí cesty nyní opravdu odpojí soubor bez smazání originálu. Spravovaná kopie má stejný limit 256 MiB na soubor jako zálohy. Chyba výběru nebo kopírování ponechá doklad otevřený pro opravu.
 - Na malé pracovní ploše se pole editorů a Nastavení řadí pod sebe. Uložit a Zrušit zůstávají na dosah a při změně velikosti okna se zachová rozepsaný text i zaměřené pole. Zálohovat ihned je u nastavení záloh.
 - Při chybě v Nastavení se zaměří první neplatná hodnota. V okně dokončení údržby zůstane chyba vidět i při posunu k příslušnému poli. Dlouhé stavové zprávy ve formulářích lze posouvat klávesnicí.
 - Pokud hned po spuštění otevřete nabídku nebo přejdete na jiné pole, aplikace už dodatečně nevrací fokus na seznam vozidel.

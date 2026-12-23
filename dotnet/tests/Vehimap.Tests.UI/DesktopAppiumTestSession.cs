@@ -100,12 +100,15 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         WaitForElementByAccessibilityId(automationId, timeoutSeconds).Click();
     }
 
+    public IWebElement GetSelectedListItem(string listId) =>
+        WaitUntil(() => _driver.FindElement(By.XPath(
+            $"{WindowScope}//*[@AutomationId='{listId}']//ListItem[@IsSelected='True' or @IsSelected='true' or @IsSelected='1']")), 12);
+
     public IWebElement ClickSelectedListItem(string listId)
     {
         // A pointer click focuses a row, not necessarily its list. Keep the actual UIA
         // element so a return to a different row or just the list cannot pass the test.
-        var row = WaitUntil(() => _driver.FindElement(By.XPath(
-            $"{WindowScope}//*[@AutomationId='{listId}']//ListItem[@IsSelected='True' or @IsSelected='true' or @IsSelected='1']")), 12);
+        var row = GetSelectedListItem(listId);
         row.Click();
         WaitForElementFocus(row);
         return row;
@@ -117,8 +120,16 @@ internal sealed class DesktopAppiumTestSession : IDisposable
     public void WithinWindow(string automationId)
     {
         // Scope UIA lookups only. Never activate/refocus a window to satisfy a focus assertion.
-        WaitUntil(() => _driver.FindElement(MobileBy.AccessibilityId(automationId)), 12);
-        _windowAutomationId = automationId;
+        try
+        {
+            WaitUntil(() => _driver.FindElement(MobileBy.AccessibilityId(automationId)), 12);
+            _windowAutomationId = automationId;
+        }
+        catch (TimeoutException)
+        {
+            CaptureDiagnostics($"Window not found: {automationId}");
+            throw;
+        }
     }
 
     private string WindowScope => _windowAutomationId is null ? string.Empty : $"//*[@AutomationId='{_windowAutomationId}']";

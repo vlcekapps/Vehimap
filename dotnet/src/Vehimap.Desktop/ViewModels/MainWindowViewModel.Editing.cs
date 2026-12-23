@@ -162,8 +162,13 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        var selected = SelectedReminder;
+        if (!await ConfirmEntryDeleteAsync(selected.AccessibleLabel,
+                () => ReferenceEquals(selected, SelectedReminder), DesktopFocusTarget.ReminderList))
+            return;
+
         var rollbackDataSet = CloneDataSet(_dataSet);
-        _dataSet.Reminders.RemoveAll(item => string.Equals(item.Id, SelectedReminder.Id, StringComparison.Ordinal));
+        _dataSet.Reminders.RemoveAll(item => string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 ReminderTabIndex,
@@ -224,6 +229,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        _recordEditGeneration++;
         _editingRecordId = null;
         RecordEditorRecordType = KnownValueOptions.DefaultRecordType.Value;
         RecordEditorTitle = string.Empty;
@@ -267,19 +273,28 @@ public sealed partial class MainWindowViewModel
         BeginRecordEdit(record, preferManagedImport: true);
     }
 
+    private int _recordEditGeneration;
+
     [RelayCommand(CanExecute = nameof(CanBrowseRecordAttachment))]
     private async Task BrowseRecordAttachmentAsync()
     {
-        var filePath = await _filePickerService.PickFileAsync(
-            IsRecordEditorManaged ? LO("RecordEditor.FileDialog.ManagedTitle") : LO("RecordEditor.FileDialog.ExternalTitle"));
-
-        if (string.IsNullOrWhiteSpace(filePath))
+        if (!IsEditingRecord || IsWritingData) return;
+        var generation = _recordEditGeneration;
+        bool IsCurrentDraft() => generation == _recordEditGeneration && IsEditingRecord && !IsWritingData;
+        try
         {
-            return;
+            var filePath = await _filePickerService.PickFileAsync(
+                IsRecordEditorManaged ? LO("RecordEditor.FileDialog.ManagedTitle") : LO("RecordEditor.FileDialog.ExternalTitle"));
+            if (IsCurrentDraft() && !string.IsNullOrWhiteSpace(filePath))
+                RecordEditorPathInput = filePath;
         }
-
-        RecordEditorPathInput = filePath;
-        RefreshRecordEditorAttachmentPreview();
+        catch (OperationCanceledException) { }
+        catch (Exception)
+        {
+            if (!IsCurrentDraft()) return;
+            RecordEditorStatus = LO("RecordEditor.FileDialog.Failed");
+            RequestFocus(DesktopFocusTarget.RecordEditorPathInput);
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanSaveRecord))]
@@ -360,6 +375,12 @@ public sealed partial class MainWindowViewModel
         try
         {
             filePath = await BuildRecordFilePathAsync(existingRecord, attachmentMode);
+        }
+        catch (DataArchiveLimitException)
+        {
+            RecordEditorStatus = LFO("RecordEditor.Validation.TooLarge", DataArchiveLimits.Default.AttachmentBytes / (1024 * 1024));
+            RequestFocus(DesktopFocusTarget.RecordEditorPathInput);
+            return;
         }
         catch (RecordEditorValidationException ex)
         {
@@ -442,10 +463,16 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        var selected = SelectedRecord;
+        if (!await ConfirmEntryDeleteAsync(selected.AccessibleLabel,
+                () => ReferenceEquals(selected, SelectedRecord), DesktopFocusTarget.RecordList,
+                HasManagedCopy(GetSelectedRecordModel())))
+            return;
+
         var existingRecord = GetSelectedRecordModel();
         var deletedManagedPath = existingRecord?.AttachmentMode == VehicleRecordAttachmentMode.Managed ? existingRecord.FilePath : null;
         var rollbackDataSet = CloneDataSet(_dataSet);
-        _dataSet.Records.RemoveAll(item => string.Equals(item.Id, SelectedRecord.Id, StringComparison.Ordinal));
+        _dataSet.Records.RemoveAll(item => string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
 
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
@@ -465,6 +492,7 @@ public sealed partial class MainWindowViewModel
 
     private void BeginRecordEdit(VehicleRecord record, bool preferManagedImport)
     {
+        _recordEditGeneration++;
         _editingRecordId = record.Id;
         RecordEditorRecordType = KnownValueOptions.NormalizeRecordTypeValue(record.RecordType);
         RecordEditorTitle = record.Title;
@@ -680,29 +708,29 @@ public sealed partial class MainWindowViewModel
         var inputPath = (RecordEditorPathInput ?? string.Empty).Trim();
         if (attachmentMode == VehicleRecordAttachmentMode.External)
         {
-            if (!string.IsNullOrWhiteSpace(inputPath))
-            {
-                return inputPath;
-            }
+            if (inputPath.Length != 0 && string.IsNullOrEmpty(ResolvePotentialPath(inputPath))
+                && !(existingRecord?.AttachmentMode == VehicleRecordAttachmentMode.External
+                     && inputPath == existingRecord.FilePath))
+                throw new RecordEditorValidationException("RecordEditor.Validation.LocalPath");
 
-            if (existingRecord is not null)
-            {
-                return existingRecord.AttachmentMode == VehicleRecordAttachmentMode.External
-                    ? existingRecord.FilePath
-                    : ResolveExistingRecordPath(existingRecord);
-            }
-
-            return string.Empty;
+            // Clearing an external link detaches it. Do not silently discard the
+            // only managed copy on a mode change without a replacement path.
+            if (inputPath.Length == 0 && HasManagedCopy(existingRecord))
+                throw new RecordEditorValidationException("RecordEditor.Validation.ExternalRequired");
+            return inputPath;
         }
 
-        if (string.IsNullOrWhiteSpace(inputPath))
+        if (inputPath.Length == 0)
         {
-            return existingRecord?.AttachmentMode == VehicleRecordAttachmentMode.Managed
-                ? NormalizeManagedRelativePath(existingRecord.FilePath)
-                : string.Empty;
+            if (existingRecord?.AttachmentMode == VehicleRecordAttachmentMode.External
+                && !string.IsNullOrWhiteSpace(existingRecord.FilePath))
+                throw new RecordEditorValidationException("RecordEditor.Validation.ManagedSourceMissing");
+            return existingRecord?.FilePath ?? string.Empty;
         }
 
         var sourcePath = ResolvePotentialPath(inputPath);
+        if (string.IsNullOrEmpty(sourcePath))
+            throw new RecordEditorValidationException("RecordEditor.Validation.LocalPath");
         if (!File.Exists(sourcePath))
         {
             throw new RecordEditorValidationException("RecordEditor.Validation.ManagedSourceMissing");
@@ -712,7 +740,7 @@ public sealed partial class MainWindowViewModel
             ? NormalizeManagedRelativePath(existingRecord.FilePath)
             : string.Empty;
         var existingManagedAbsolutePath = !string.IsNullOrWhiteSpace(existingManagedPath)
-            ? ResolveManagedAttachmentAbsolutePath(existingManagedPath)
+            ? ResolveExistingRecordPath(existingRecord!)
             : string.Empty;
 
         if (!string.IsNullOrWhiteSpace(existingManagedAbsolutePath)
@@ -730,13 +758,16 @@ public sealed partial class MainWindowViewModel
         }
 
         await using var sourceStream = File.OpenRead(sourcePath);
+        var limit = DataArchiveLimits.Default.AttachmentBytes;
+        if (sourceStream.Length > limit)
+            throw new DataArchiveLimitException();
         // Never truncate the currently referenced file, even if the new file has the same name.
         var newCopy = new FileStream(targetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         try
         {
             await using (newCopy)
             {
-                await sourceStream.CopyToAsync(newCopy);
+                await SafeDataArchive.CopyBoundedAsync(sourceStream, newCopy, limit, CancellationToken.None);
                 newCopy.Flush(flushToDisk: true);
             }
         }
@@ -811,6 +842,9 @@ public sealed partial class MainWindowViewModel
         }
     }
 
+    private static bool HasManagedCopy(VehicleRecord? record) =>
+        record?.AttachmentMode == VehicleRecordAttachmentMode.Managed && !string.IsNullOrWhiteSpace(record.FilePath);
+
     private void RefreshRecordEditorAttachmentPreview()
     {
         if (!IsEditingRecord)
@@ -829,14 +863,16 @@ public sealed partial class MainWindowViewModel
                 : string.Empty;
             RecordEditorResolvedPath = string.IsNullOrWhiteSpace(RecordEditorStoredPath)
                 ? string.Empty
-                : ResolveManagedAttachmentAbsolutePath(RecordEditorStoredPath);
+                : ResolveExistingRecordPath(existingRecord!);
 
             if (!string.IsNullOrWhiteSpace(RecordEditorPathInput))
             {
                 var sourcePath = ResolvePotentialPath(RecordEditorPathInput);
-                RecordEditorAvailability = File.Exists(sourcePath)
-                    ? LO("RecordEditor.AttachmentAvailability.SourceReady")
-                    : LO("RecordEditor.AttachmentAvailability.SourceMissing");
+                RecordEditorAvailability = string.IsNullOrEmpty(sourcePath)
+                    ? LO("RecordEditor.Validation.LocalPath")
+                    : File.Exists(sourcePath)
+                        ? LO("RecordEditor.AttachmentAvailability.SourceReady")
+                        : LO("RecordEditor.AttachmentAvailability.SourceMissing");
             }
             else if (!string.IsNullOrWhiteSpace(RecordEditorStoredPath))
             {
@@ -856,27 +892,22 @@ public sealed partial class MainWindowViewModel
         RecordEditorResolvedPath = string.IsNullOrWhiteSpace(RecordEditorStoredPath) ? string.Empty : ResolvePotentialPath(RecordEditorStoredPath);
         if (string.IsNullOrWhiteSpace(RecordEditorStoredPath))
         {
-            RecordEditorAvailability = LO("RecordEditor.AttachmentAvailability.NoAttachment");
+            RecordEditorAvailability = HasManagedCopy(existingRecord)
+                ? LO("RecordEditor.Validation.ExternalRequired")
+                : LO("RecordEditor.AttachmentAvailability.NoAttachment");
         }
         else
         {
-            RecordEditorAvailability = File.Exists(RecordEditorResolvedPath)
-                ? LO("RecordEditor.AttachmentAvailability.ExternalReady")
-                : LO("RecordEditor.AttachmentAvailability.ExternalMissing");
+            RecordEditorAvailability = string.IsNullOrEmpty(RecordEditorResolvedPath)
+                ? LO("RecordEditor.Validation.LocalPath")
+                : File.Exists(RecordEditorResolvedPath)
+                    ? LO("RecordEditor.AttachmentAvailability.ExternalReady")
+                    : LO("RecordEditor.AttachmentAvailability.ExternalMissing");
         }
     }
 
-    private string ResolveExistingRecordPath(VehicleRecord record)
-    {
-        if (_dataRoot is null || string.IsNullOrWhiteSpace(record.FilePath))
-        {
-            return string.Empty;
-        }
-
-        return record.AttachmentMode == VehicleRecordAttachmentMode.Managed
-            ? ResolveManagedAttachmentAbsolutePath(record.FilePath)
-            : ResolvePotentialPath(record.FilePath);
-    }
+    private string ResolveExistingRecordPath(VehicleRecord record) =>
+        RecordAttachmentPolicy.ResolveForDisplay(_dataRoot, record, ResolveManagedAttachmentAbsolutePath);
 
     private string BuildManagedAttachmentRelativePath(string vehicleId, string sourcePath)
     {
@@ -940,7 +971,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var normalized = NormalizeManagedRelativePath(relativePath);
+        var normalized = ManagedAttachmentPathGuard.NormalizeAttachmentRelativePath(relativePath);
         if (string.IsNullOrWhiteSpace(normalized))
         {
             return;
@@ -966,26 +997,8 @@ public sealed partial class MainWindowViewModel
         return _session.ResolveManagedAttachmentPath(relativePath);
     }
 
-    private string ResolvePotentialPath(string path)
-    {
-        var trimmedPath = (path ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(trimmedPath))
-        {
-            return string.Empty;
-        }
-
-        if (Path.IsPathRooted(trimmedPath))
-        {
-            return trimmedPath;
-        }
-
-        if (_dataRoot is null)
-        {
-            return Path.GetFullPath(trimmedPath);
-        }
-
-        return Path.GetFullPath(Path.Combine(_dataRoot.AppBasePath, trimmedPath));
-    }
+    private string ResolvePotentialPath(string path) =>
+        RecordAttachmentPolicy.ResolveExternal(_dataRoot, path);
 
     private static string NormalizeManagedRelativePath(string? path)
     {
@@ -998,11 +1011,6 @@ public sealed partial class MainWindowViewModel
         if (normalized.StartsWith("data/", StringComparison.OrdinalIgnoreCase))
         {
             normalized = normalized[5..];
-        }
-
-        while (normalized.StartsWith("/", StringComparison.Ordinal))
-        {
-            normalized = normalized[1..];
         }
 
         return normalized;

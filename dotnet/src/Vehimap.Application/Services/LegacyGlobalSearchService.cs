@@ -351,17 +351,8 @@ public sealed class LegacyGlobalSearchService : IGlobalSearchService
             .ToList();
     }
 
-    private string ResolveRecordPath(VehimapDataRoot dataRoot, VehicleRecord record)
-    {
-        if (string.IsNullOrWhiteSpace(record.FilePath))
-        {
-            return string.Empty;
-        }
-
-        return record.AttachmentMode == VehicleRecordAttachmentMode.Managed
-            ? _attachmentService.ResolveManagedAttachmentPath(dataRoot, record.FilePath)
-            : record.FilePath;
-    }
+    private string ResolveRecordPath(VehimapDataRoot dataRoot, VehicleRecord record) =>
+        RecordAttachmentPolicy.ResolveForDisplay(dataRoot, record, path => _attachmentService.ResolveManagedAttachmentPath(dataRoot, path));
 
     private static IReadOnlyList<VehicleTimelineItem> GetVehicleTimeline(
         IReadOnlyDictionary<string, IReadOnlyList<VehicleTimelineItem>> timelineByVehicleId,

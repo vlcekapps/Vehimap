@@ -357,6 +357,46 @@ tests on isolated copies, under `dotnet/artifacts/windows-ui/`:
   The test does not activate the install action or validate speech.
   Cancellable transfers were tested with controlled inputs, not a live release.
 
+## Document actions and destructive operations (2026-12-23)
+
+- **P1, data loss:** History, Fuel, Reminders, Maintenance and Documents could
+  delete the selection immediately, including the last managed attachment.
+  Require a positive response in the active owner's confirmation window.
+  Include the vehicle, selected entry and any managed copy consequence. Decline
+  without an owner/handler or after a data, vehicle or entry selection change.
+  Vehicle deletion uses the same post-confirmation identity check.
+- **P1, file handling:** Loading a record could probe a UNC path during audit,
+  and direct opening trusted a cached existence flag and an arbitrary file
+  association. Share the read-side path policy across projections, audit,
+  search, editor and service book. Recheck before launch, limit direct opening
+  to document/image extensions and keep folder access for other local files.
+  See [import safety](IMPORT-SAFETY.md) for boundaries and limitations.
+- **P2, editor consistency:** Clearing an external path previously restored it
+  on save. Now only the reference is cleared. A blank managed replacement
+  retains the copy; changing attachment mode without a valid replacement cannot
+  silently discard the old reference. The picker belongs to the active dialog;
+  cancelled, failed or late results cannot replace a different draft. Managed
+  copy uses the archive's single-file size limit.
+- **Regression coverage:** `EntryDeleteSafetyTests.cs`, `ConfirmationDialogTests.cs`
+  and `MainWindowViewModelNavigationTests.cs` exercise consent, selection,
+  rollback, stale file paths, reserved names, extension handling, picker
+  lifecycle, size limits and focus. The Windows Repairs profile checks the
+  actual selected history row, not just its list container, plus the persisted
+  history after Escape. This is not a manual speech or installed-upgrade test.
+- **Test reliability:** WinAppDriver pointer clicks during startup sometimes
+  left Detail selected or moved focus to a filter. The scenario waits for
+  foreground and initial list focus. It uses F10 and arrows for the vehicle
+  menu, Tab and arrows for the History card, and mouse clicks for opening the
+  separate workspace. Window lookup timeouts capture UIA evidence only for
+  isolated sessions. Recheck pointer behavior on real desktops before beta;
+  keyboard success alone does not establish a pointer fix.
+- **Windows verification:** Release solution tests: 998 unit, 130 compatibility
+  and 37 UI checks passed, 74 opt-in UI cases skipped by default. Storage gate:
+  118 compatibility and 49 unit checks passed. Nightly readiness and publish
+  license checks passed. Against `2.0.0-nightly.local.20261223134548` the final
+  isolated Appium Windows runs passed Repairs 3/3 and Recovery 3/3 with no
+  residual application process. No real user database or installed copy was used.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

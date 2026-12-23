@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Doklady a potvrzení odstranění před betou
+
+Čtení cest k přílohám sdílí `RecordAttachmentPolicy`. Neplatný odkaz nesmí přerušit sestavení auditu ani vyhledávání. Při zápisu a importu zůstává povinná přísná kontrola spravovaných cest. Pravidla pro místní soubory a limity popisuje [IMPORT-SAFETY.md](docs/IMPORT-SAFETY.md).
+
+Mazání záznamů vyžaduje souhlas pro stejnou datovou sadu, vozidlo a vybranou položku. Testy `EntryDelete` zahrnují i samostatné okno Doklady. Profil `Test-DotnetWindowsUi.ps1 -Profile Repairs` ověřuje mimo jiné zrušení odstranění v historii na kartě a v samostatném okně.
+
 ## Ověření aktualizací před betou
 
 Kontrola z hlavního okna a z lišty sdílí jeden běžící požadavek. Manifest má limit 64 KiB a kontrola čeká nejvýše 25 sekund i na tělo odpovědi. U vydání z GitHubu se před otevřením odkazu kontroluje úložiště, tag a u balíčku také název podle verze, kanálu a platformy. Při změně názvů v balení upravte společně generátor, kontrolu a testy nad soubory v `update/`. Dříve vydaní klienti musí mít dál dostupný podporovaný název.

@@ -212,20 +212,6 @@ public sealed partial class MainWindowViewModel
             : LFO("ServiceBook.Attachment.Missing", resolvedPath);
     }
 
-    private string ResolveServiceBookRecordPath(VehicleRecord record)
-    {
-        if (_dataRoot is null || string.IsNullOrWhiteSpace(record.FilePath))
-        {
-            return string.Empty;
-        }
-
-        if (record.AttachmentMode == VehicleRecordAttachmentMode.Managed)
-        {
-            return ResolveManagedAttachmentAbsolutePath(record.FilePath);
-        }
-
-        return Path.IsPathRooted(record.FilePath)
-            ? record.FilePath
-            : Path.GetFullPath(Path.Combine(_dataRoot.AppBasePath, record.FilePath));
-    }
+    private string ResolveServiceBookRecordPath(VehicleRecord record) =>
+        RecordAttachmentPolicy.ResolveForDisplay(_dataRoot, record, ResolveManagedAttachmentAbsolutePath);
 }

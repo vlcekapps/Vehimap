@@ -125,7 +125,7 @@ public sealed partial class MainWindowViewModel
         var vehicleId = SelectedVehicle.Id;
         var vehicleName = SelectedVehicle.Name;
         var confirmationMessage = BuildVehicleDeleteConfirmationMessage(vehicleId, vehicleName);
-        if (!await _confirmVehicleDeleteHandler(confirmationMessage).ConfigureAwait(true))
+        if (!await ConfirmDeletionAsync(_confirmVehicleDeleteHandler, confirmationMessage, () => true))
         {
             return;
         }

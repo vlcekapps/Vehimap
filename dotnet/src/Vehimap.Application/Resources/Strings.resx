@@ -3159,4 +3159,13 @@ Resolution: {6}</value>
   <data name="AppShell.VehiclePackage.ImportInProgress" xml:space="preserve">
     <value>Importing a vehicle package. Please wait before editing data or closing the application.</value>
   </data>
+  <data name="EntryDelete.Message" xml:space="preserve"><value>Delete the following entry for {0}? This cannot be undone.&#xA;&#xA;{1}</value></data>
+  <data name="EntryDelete.ManagedWarning" xml:space="preserve"><value>The managed copy will also be deleted if no other document uses it.</value></data>
+  <data name="EntryDelete.SelectionChanged" xml:space="preserve"><value>Nothing was deleted. The selection or data changed.</value></data>
+  <data name="EntryDelete.Dialog.Title" xml:space="preserve"><value>Delete entry</value></data>
+  <data name="RecordEditor.Validation.LocalPath" xml:space="preserve"><value>Cannot use this path. Select a local file, not a network path or link.</value></data>
+  <data name="Record.Attachment.FolderOnly" xml:space="preserve"><value>This file type cannot be opened directly. Use Open folder.</value></data>
+  <data name="RecordEditor.Validation.ExternalRequired" xml:space="preserve"><value>Enter the external file path or keep the managed copy.</value></data>
+  <data name="RecordEditor.Validation.TooLarge" xml:space="preserve"><value>Managed attachments must not exceed {0} MiB. Select a smaller file or use an external path.</value></data>
+  <data name="RecordEditor.FileDialog.Failed" xml:space="preserve"><value>Could not select the attachment. Try again or enter a local file path.</value></data>
 </root>

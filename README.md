@@ -144,6 +144,10 @@ Aplikace hlídá důležité termíny, například technickou kontrolu, zelenou 
 
 K vozidlu můžete připojit doklady a soubory. Vehimap podporuje externí cesty i spravované přílohy uložené přímo v datové složce aplikace.
 
+V desktopové verzi 2.0 vyberte místní soubor. Vymazáním externí cesty a uložením dokladu soubor jen odpojíte. Při odstranění dokladu se po potvrzení odstraní také jeho spravovaná kopie, pokud ji nepoužívá jiný doklad. Jedna nová spravovaná kopie může mít nejvýše 256 MiB.
+
+Běžné dokumenty a obrázky, například PDF, JPG nebo PNG, lze otevřít přímo. Pro ostatní typy použijte **Otevřít složku**. Pokud starší doklad odkazuje na síťové umístění, zkopírujte soubor do počítače a v dokladu vyberte místní kopii.
+
 ### Servis A Údržba
 
 K dispozici je plán údržby, servisní historie a servisní knížka. Užitečné je to pro běžný provoz, veterány i firemní nebo pracovní vozidla.

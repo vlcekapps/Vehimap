@@ -5,7 +5,11 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Vehimap.Application.Abstractions;
 using Vehimap.Desktop.Services;
+using Vehimap.Domain.Enums;
+using Vehimap.Domain.Models;
 using Vehimap.Desktop.ViewModels;
 using Vehimap.Desktop.Views;
 using Xunit;
@@ -14,6 +18,50 @@ namespace Vehimap.Tests.Unit;
 
 public sealed partial class MainWindowViewModelEditingTests
 {
+    [Fact]
+    public async Task EntryDelete_uses_active_workspace_owner_and_returns_to_document_list_on_escape()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(MainWindowViewModelEditingTests));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+        await session.Dispatch(async () =>
+        {
+            var data = BuildBaseDataSet();
+            data.Records.Add(new VehicleRecord("doc", "veh_1", "Doklad", "Pojistka", "", "", "", "",
+                VehicleRecordAttachmentMode.External, "", ""));
+            var store = new MutableStubLegacyDataStore(data, cloneOnLoad: true);
+            var vm = CreateViewModel(new VehimapDataRoot(_tempRoot, _tempRoot, true), store);
+            var shell = new MainWindow { DataContext = vm };
+            shell.Show();
+            try
+            {
+                vm.SelectedVehicleTabIndex = DesktopTabIndexes.Record;
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                var open = shell.FindControl<Button>("OpenRecordWindowButton")!;
+                Assert.True(open.Focus());
+                SendChord(shell, PhysicalKey.Enter, RawInputModifiers.None);
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                var owner = Assert.IsType<RecordsWindow>(Assert.Single(shell.OwnedWindows));
+                var delete = owner.GetVisualDescendants().OfType<Button>()
+                    .Single(button => AutomationProperties.GetAutomationId(button) == "DeleteRecordButton");
+                Assert.True(delete.Focus());
+                SendChord(owner, PhysicalKey.Enter, RawInputModifiers.None);
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                var dialog = Assert.IsType<ConfirmationWindow>(Assert.Single(owner.OwnedWindows));
+                Assert.True(dialog.FindControl<Button>("CancelButton")!.IsFocused);
+                Assert.Contains("Pojistka", dialog.FindControl<TextBox>("MessageBox")!.Text);
+                SendChord(dialog, PhysicalKey.Escape, RawInputModifiers.None);
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                Assert.Empty(owner.OwnedWindows);
+                Assert.Equal(0, store.SaveCalls);
+                Assert.True(owner.GetVisualDescendants().OfType<ListBox>()
+                    .Single(list => list.Name == "RecordListBox").IsKeyboardFocusWithin);
+                owner.Close();
+            }
+            finally { shell.Close(); }
+            return true;
+        }, timeout.Token);
+    }
+
     [Theory]
     [InlineData("restore")]
     [InlineData("emergency")]

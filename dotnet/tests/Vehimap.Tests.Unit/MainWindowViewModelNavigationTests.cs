@@ -959,7 +959,8 @@ public sealed class MainWindowViewModelNavigationTests
     [Fact]
     public async Task Contextual_primary_open_shortcut_opens_record_attachment_in_record_tab()
     {
-        var attachmentPath = Path.GetTempFileName();
+        var attachmentPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf");
+        await File.WriteAllTextAsync(attachmentPath, "attachment");
         var fileLauncher = new CapturingFileLauncher();
 
         try
@@ -1008,9 +1009,61 @@ public sealed class MainWindowViewModelNavigationTests
     }
 
     [Fact]
+    public async Task Attachment_removed_after_projection_is_not_sent_to_the_launcher()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf");
+        var launcher = new CapturingFileLauncher();
+        try
+        {
+            await File.WriteAllTextAsync(path, "document");
+            var shell = CreateViewModel(fileLauncher: launcher, recordFilePath: path);
+            shell.RecordWorkspace.SelectedRecord = shell.RecordWorkspace.SelectedVehicleRecords.Single(r => r.Id == "rec_1");
+            Assert.True(shell.OpenSelectedRecordFileCommand.CanExecute(null));
+            File.Delete(path);
+
+            await shell.OpenSelectedRecordFileCommand.ExecuteAsync(null);
+
+            Assert.Empty(launcher.LastOpenedPath);
+            Assert.Contains(path, shell.RecordWorkspace.RecordEditorStatus);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(".exe")]
+    [InlineData(".lnk")]
+    [InlineData(".url")]
+    [InlineData(".desktop")]
+    [InlineData(".pdf.cmd")]
+    public async Task Attachment_not_recognized_as_document_can_only_open_its_folder(string extension)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}{extension}");
+        var launcher = new CapturingFileLauncher();
+        try
+        {
+            await File.WriteAllTextAsync(path, "placeholder");
+            var shell = CreateViewModel(fileLauncher: launcher, recordFilePath: path);
+            shell.RecordWorkspace.SelectedRecord = shell.RecordWorkspace.SelectedVehicleRecords.Single(r => r.Id == "rec_1");
+            Assert.True(shell.OpenSelectedRecordFolderCommand.CanExecute(null));
+            Assert.False(shell.OpenSelectedRecordFileCommand.CanExecute(null));
+            await shell.OpenSelectedRecordFileCommand.ExecuteAsync(null);
+            Assert.Empty(launcher.LastOpenedPath);
+            Assert.Contains("složku", shell.RecordWorkspace.SelectedRecord!.AccessibleLabel);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task Open_selected_record_file_failure_reports_status_without_crashing_shell()
     {
-        var attachmentPath = Path.GetTempFileName();
+        var attachmentPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.pdf");
+        await File.WriteAllTextAsync(attachmentPath, "attachment");
         var fileLauncher = new FailingFileLauncher(new InvalidOperationException("Soubor nejde otevřít."));
 
         try

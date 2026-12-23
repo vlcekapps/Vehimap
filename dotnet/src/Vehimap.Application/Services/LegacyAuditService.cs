@@ -93,6 +93,12 @@ public sealed class LegacyAuditService : IAuditService
                     L("Audit.Title.RecordWithoutPath"),
                     L("Audit.Message.RecordWithoutPath")));
             }
+            else if (!string.IsNullOrWhiteSpace(record.FilePath) && string.IsNullOrWhiteSpace(resolvedPath))
+            {
+                items.Add(new AuditItem(AuditSeverity.Warning, L("Audit.Category.Attachment"),
+                    record.VehicleId, vehicleName, EntityRecord, record.Id,
+                    L("Record.Projection.AttachmentState.Unresolved"), L("RecordEditor.Validation.LocalPath")));
+            }
             else if (!string.IsNullOrWhiteSpace(record.FilePath) && !File.Exists(resolvedPath))
             {
                 items.Add(new AuditItem(
@@ -391,22 +397,8 @@ public sealed class LegacyAuditService : IAuditService
                || state.Equals("Odstaveno", StringComparison.OrdinalIgnoreCase);
     }
 
-    private string ResolveRecordPath(VehimapDataRoot dataRoot, VehicleRecord record)
-    {
-        if (string.IsNullOrWhiteSpace(record.FilePath))
-        {
-            return string.Empty;
-        }
-
-        if (record.AttachmentMode == VehicleRecordAttachmentMode.Managed)
-        {
-            return _attachmentService.ResolveManagedAttachmentPath(dataRoot, record.FilePath);
-        }
-
-        return Path.IsPathRooted(record.FilePath)
-            ? record.FilePath
-            : Path.GetFullPath(Path.Combine(dataRoot.AppBasePath, record.FilePath));
-    }
+    private string ResolveRecordPath(VehimapDataRoot dataRoot, VehicleRecord record) =>
+        RecordAttachmentPolicy.ResolveForDisplay(dataRoot, record, path => _attachmentService.ResolveManagedAttachmentPath(dataRoot, path));
 
     private string L(string key) => _localizer.GetString(key);
 

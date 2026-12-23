@@ -639,22 +639,8 @@ internal sealed class DesktopProjectionService
     private static string ResolveRecordPath(
         VehimapDataRoot? dataRoot,
         VehicleRecord record,
-        Func<string, string> managedPathResolver)
-    {
-        if (dataRoot is null || string.IsNullOrWhiteSpace(record.FilePath))
-        {
-            return string.Empty;
-        }
-
-        if (record.AttachmentMode == VehicleRecordAttachmentMode.Managed)
-        {
-            return managedPathResolver(record.FilePath);
-        }
-
-        return Path.IsPathRooted(record.FilePath)
-            ? record.FilePath
-            : Path.GetFullPath(Path.Combine(dataRoot.AppBasePath, record.FilePath));
-    }
+        Func<string, string> managedPathResolver) =>
+        RecordAttachmentPolicy.ResolveForDisplay(dataRoot, record, managedPathResolver);
 
     private string BuildRecordValidity(VehicleRecord record)
     {
@@ -674,16 +660,19 @@ internal sealed class DesktopProjectionService
             return L("Record.Projection.AttachmentState.NoPath");
         }
 
+        if (string.IsNullOrWhiteSpace(resolvedPath))
+            return L("Record.Projection.AttachmentState.Unresolved");
+
         if (fileExists)
         {
-            return L("Record.Projection.AttachmentState.Available");
+            return RecordAttachmentPolicy.CanOpenDocument(resolvedPath)
+                ? L("Record.Projection.AttachmentState.Available")
+                : L("Record.Attachment.FolderOnly");
         }
 
         return record.AttachmentMode == VehicleRecordAttachmentMode.Managed
             ? L("Record.Projection.AttachmentState.ManagedMissing")
-            : string.IsNullOrWhiteSpace(resolvedPath)
-                ? L("Record.Projection.AttachmentState.Unresolved")
-                : L("Record.Projection.AttachmentState.ExternalMissing");
+            : L("Record.Projection.AttachmentState.ExternalMissing");
     }
 
     private IReadOnlyList<VehicleHistoryItemViewModel> BuildRecentVehicleHistory(VehimapDataSet dataSet, string vehicleId) =>

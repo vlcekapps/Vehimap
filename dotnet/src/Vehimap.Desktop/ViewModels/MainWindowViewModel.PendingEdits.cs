@@ -7,6 +7,7 @@ public sealed partial class MainWindowViewModel
 {
     private Func<string, Task<bool>>? _confirmPendingEditsHandler;
     private Func<string, Task<bool>>? _confirmVehicleDeleteHandler;
+    private bool _isConfirmingDelete;
     private bool _isImportingVehiclePackage;
     private bool _isRestoringBackup;
     private bool _isPersistingEdit;
@@ -57,6 +58,51 @@ public sealed partial class MainWindowViewModel
     {
         get => _confirmPendingEditsHandler;
         set => _confirmPendingEditsHandler = value;
+    }
+
+    internal Func<string, Task<bool>>? ConfirmEntryDeleteHandler { get; set; }
+
+    private async Task<bool> ConfirmEntryDeleteAsync(
+        string description, Func<bool> stillSelected, DesktopFocusTarget returnFocus, bool managedAttachment = false)
+    {
+        if (SelectedVehicle is not { } vehicle || HasPendingEdits || _isConfirmingDelete)
+            return false;
+
+        var message = LFP("EntryDelete.Message", vehicle.Name, description);
+        if (managedAttachment)
+            message += Environment.NewLine + Environment.NewLine + LP("EntryDelete.ManagedWarning");
+
+        var confirmed = await ConfirmDeletionAsync(ConfirmEntryDeleteHandler, message, stillSelected);
+        if (!confirmed && !HasPendingEdits)
+            RequestFocus(returnFocus);
+        return confirmed;
+    }
+
+    private async Task<bool> ConfirmDeletionAsync(
+        Func<string, Task<bool>>? confirm, string message, Func<bool> stillSelected)
+    {
+        if (confirm is null || _isConfirmingDelete || HasPendingEdits)
+            return false;
+
+        var vehicle = SelectedVehicle;
+        var data = _dataSet;
+        _isConfirmingDelete = true;
+        try
+        {
+            if (!await confirm(message))
+                return false;
+
+            if (!HasPendingEdits && ReferenceEquals(data, _dataSet) &&
+                ReferenceEquals(vehicle, SelectedVehicle) && stillSelected())
+                return true;
+
+            ShellStatus = LP("EntryDelete.SelectionChanged");
+            return false;
+        }
+        finally
+        {
+            _isConfirmingDelete = false;
+        }
     }
 
     internal Func<string, Task<bool>>? ConfirmVehicleDeleteHandler

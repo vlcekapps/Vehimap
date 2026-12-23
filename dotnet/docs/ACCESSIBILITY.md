@@ -5,6 +5,10 @@ accessibility conformance product. This document is the working checklist that k
 the Avalonia UI aligned with the official accessibility model while we collect evidence
 for a future ACR/VPAT-style report if one is needed.
 
+### Entry deletion and attachment errors
+
+History, fuel, reminders, maintenance plans and documents use the same keyboard-reviewable confirmation as vehicle deletion. The active workspace owns the dialog. Cancel receives initial focus; Tab exposes the message with the vehicle and entry, and Escape returns to the list. A managed copy warning must be part of the readable message. File selection and attachment validation errors keep the draft open and request focus on the path field. See the [manual protocol](accessibility/manual-test-protocol.md) for speech checks; focus assertions alone are not screen reader evidence.
+
 ## Conformance status
 
 - Current status: accessibility-oriented / pre-conformance.

@@ -505,29 +505,8 @@ internal sealed class MobileVehicleEvidenceProjectionService
     private static string ResolveRecordPath(
         VehimapDataRoot dataRoot,
         VehicleRecord record,
-        Func<string, string> managedPathResolver)
-    {
-        if (string.IsNullOrWhiteSpace(record.FilePath))
-        {
-            return string.Empty;
-        }
-
-        try
-        {
-            if (record.AttachmentMode == VehicleRecordAttachmentMode.Managed)
-            {
-                return managedPathResolver(record.FilePath);
-            }
-
-            return Path.IsPathRooted(record.FilePath)
-                ? record.FilePath
-                : Path.GetFullPath(Path.Combine(dataRoot.AppBasePath, record.FilePath));
-        }
-        catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException)
-        {
-            return string.Empty;
-        }
-    }
+        Func<string, string> managedPathResolver) =>
+        RecordAttachmentPolicy.ResolveForDisplay(dataRoot, record, managedPathResolver);
 
     private static string BuildAttachmentState(
         VehicleRecord record,
