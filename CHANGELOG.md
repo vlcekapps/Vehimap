@@ -8,6 +8,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 ## [Unreleased]
 
 ### Změněno
+- Historie i poslední události na detailu vozidla zobrazují datum, tachometr a cenu podle nastavení. Řazení pracuje s původními čísly a daty i při přepnutí jazyka, jednotek a oddělovačů. Čtečka u dokladů oznamuje také cenu.
+- Náklady za kilometr nebo míli se u celé flotily nezobrazí jako spolehlivý průměr, pokud některému vozidlu s náklady chybí nájezd nebo naopak. Nulová cena se liší od nevyplněné. Chybné částky a objemy jako `12x34` se už nepřečtou jako `1234`.
+- Při dokončení údržby bez zápisu do historie se skryjí pole ceny a poznámky a neblokují uložení. Starší záznam z tankování nebo historie už neprodlouží interval od posledního servisu. Požadavek na dialog vyřizuje jen aktivní okno.
 - Při zadávání neplánované opravy už pole, nápověda, tlačítka ani chybové zprávy nemluví o historickém záznamu. Čtečka nyní oznámí například „Datum neplánované opravy“ a „Cena neplánované opravy“. Oprava platí pro češtinu i angličtinu.
 - Před odstraněním historie, tankování, připomínky, plánu údržby nebo dokladu se zobrazí vozidlo a vybraný záznam. Výchozí volbou je Zrušit. Při změně výběru se nic nesmaže.
 - Doklady nově odmítají síťové a neplatné cesty už před kontrolou souboru. U méně běžných typů souborů lze otevřít místní složku místo přímého spuštění přílohy.

@@ -17,6 +17,9 @@ public sealed record VehicleRecordItemViewModel(
     bool FileExists,
     string Note)
 {
+    internal DateOnly? ValidityDate { get; init; }
+    internal decimal? PriceAmount { get; init; }
+
     public string AccessibleLabel
     {
         get
@@ -36,7 +39,8 @@ public sealed record VehicleRecordItemViewModel(
                 Validity,
                 AttachmentMode,
                 AttachmentState,
-                notePart);
+                notePart,
+                Price);
         }
     }
 

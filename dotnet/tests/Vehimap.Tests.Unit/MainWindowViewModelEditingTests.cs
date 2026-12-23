@@ -920,6 +920,39 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
     }
 
     [Fact]
+    public async Task Maintenance_without_history_ignores_hidden_fields_and_preserves_a_newer_service_reading()
+    {
+        var root = new VehimapDataRoot(_tempRoot, Path.Combine(_tempRoot, "data"), true);
+        Directory.CreateDirectory(root.DataPath);
+        var data = BuildBaseDataSet();
+        data.FuelEntries.Add(new("fuel", "veh_1", "01.03.2026", "1000", "20", "", true, "", ""));
+        data.MaintenancePlans.Add(new("plan", "veh_1", "Oil", "5000", "", "", "950", true, ""));
+        var store = new MutableStubLegacyDataStore(data);
+        var vm = CreateViewModel(root, store);
+        var dialog = Assert.IsType<MaintenanceCompletionDialogViewModel>(vm.BuildMaintenanceCompletionDialogViewModel());
+        dialog.CompletedOdometer = "1200";
+        dialog.HistoryCost = "-10";
+        dialog.HistoryNote = "Draft only";
+        Assert.False(dialog.TryBuildResult(out _));
+        dialog.AddHistory = false;
+        Assert.Empty(dialog.ErrorMessage);
+        Assert.Null(dialog.ErrorFocusTarget);
+        Assert.True(dialog.TryBuildResult(out var result));
+        Assert.NotNull(result);
+        Assert.Empty(result.HistoryCost);
+        Assert.Empty(result.HistoryNote);
+        dialog.AddHistory = true;
+        Assert.Equal("Draft only", dialog.HistoryNote);
+        Assert.False(dialog.TryBuildResult(out _));
+
+        await vm.ApplyMaintenanceCompletionAsync(result);
+        Assert.Empty(store.CurrentDataSet.HistoryEntries);
+        Assert.Equal("1200", Assert.Single(store.CurrentDataSet.MaintenancePlans).LastServiceOdometer);
+        Assert.Equal("1200", vm.BuildMaintenanceCompletionDialogViewModel()!.CompletedOdometer);
+        Assert.Contains("5000 km", vm.MaintenanceWorkspace.SelectedMaintenance!.Status);
+    }
+
+    [Fact]
     public void Maintenance_completion_dialog_validates_required_fields()
     {
         var dialog = new MaintenanceCompletionDialogViewModel(

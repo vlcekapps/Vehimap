@@ -11,6 +11,8 @@ public sealed record VehicleReminderItemViewModel(
     string RepeatMode,
     string Note)
 {
+    internal DateOnly? DueDateValue { get; init; }
+
     public string AccessibleLabel =>
         DesktopLocalization.Localizer.Format("ReminderItem.AccessibleLabel", Title, DueDate, Status, RepeatMode, Note);
 

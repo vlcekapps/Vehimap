@@ -422,20 +422,18 @@ public sealed class DesktopAccessibilitySmokeTests
         var session = startedSession!;
         using (session)
         {
+            session.WaitForMainWindowForeground();
+            session.SendKeysByAccessibilityId("VehicleSearchBox", "Milena");
             session.ClickByAccessibilityId("MaintenanceTabButton");
             session.ClickByAccessibilityId("OpenMaintenanceWindowButton");
-
-            Assert.NotNull(session.WaitForElementByAccessibilityId("CloseMaintenanceWindowButton"));
-            session.ClickByAccessibilityId("MaintenanceListBox");
+            session.WithinWindow("MaintenanceWindow");
             Assert.True(session.IsEnabledByAccessibilityId("CompleteMaintenanceButton"));
-
             session.ClickByAccessibilityId("CompleteMaintenanceButton");
-
-            Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionWindow"));
+            session.WithinWindow("MaintenanceCompletionWindow");
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionDateBox");
             Assert.Equal("Datum provedení servisního úkonu", session.GetNameByAccessibilityId("MaintenanceCompletionDateBox"));
-            Assert.Equal("Tachometr při provedení servisního úkonu", session.GetNameByAccessibilityId("MaintenanceCompletionOdometerBox"));
-            Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionAddHistoryCheckBox"));
-            Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionHistoryCostBox"));
+            Assert.Equal("Tachometr při provedení servisního úkonu v km", session.GetNameByAccessibilityId("MaintenanceCompletionOdometerBox"));
+            Assert.Equal("Cena servisního úkonu do historie", session.GetNameByAccessibilityId("MaintenanceCompletionHistoryCostBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionHistoryNoteBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("SaveMaintenanceCompletionButton"));
             session.ClickByAccessibilityId("CancelMaintenanceCompletionButton");

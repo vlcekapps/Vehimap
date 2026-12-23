@@ -5,6 +5,12 @@ accessibility conformance product. This document is the working checklist that k
 the Avalonia UI aligned with the official accessibility model while we collect evidence
 for a future ACR/VPAT-style report if one is needed.
 
+### Maintenance completion
+
+- The active window owns the request even when the shell and a separate workspace share the view model. Opening the dashboard action can change the selected tab before the dialog is shown.
+- Start at the completion date. Check the odometer name includes its display unit. With history off, Tab from the checkbox goes to Save and Shift+Tab returns to the checkbox. No hidden price error should remain. Re-enable history: Tab should reach the cost again, with any draft intact. Escape returns to the originating action in the separate Maintenance window.
+- Run the live Windows profile `Maintenance` and also verify speech with NVDA/Narrator. UI Automation focus and names alone are not evidence of speech output.
+
 ### Entry deletion and attachment errors
 
 History, fuel, reminders, maintenance plans and documents use the same keyboard-reviewable confirmation as vehicle deletion. The active workspace owns the dialog. Cancel receives initial focus; Tab exposes the message with the vehicle and entry, and Escape returns to the list. A managed copy warning must be part of the readable message. File selection and attachment validation errors keep the draft open and request focus on the path field. See the [manual protocol](accessibility/manual-test-protocol.md) for speech checks; focus assertions alone are not screen reader evidence.

@@ -428,25 +428,39 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         var session = startedSession!;
         using (session)
         {
+            session.WaitForMainWindowForeground();
+            session.SendKeysByAccessibilityId("VehicleSearchBox", "Milena");
             session.ClickByAccessibilityId("MaintenanceTabButton");
             session.ClickByAccessibilityId("OpenMaintenanceWindowButton");
-
-            Assert.NotNull(session.WaitForElementByAccessibilityId("CloseMaintenanceWindowButton"));
-            session.ClickByAccessibilityId("MaintenanceListBox");
+            session.WithinWindow("MaintenanceWindow");
             Assert.True(session.IsEnabledByAccessibilityId("CompleteMaintenanceButton"));
-
             session.ClickByAccessibilityId("CompleteMaintenanceButton");
-
-            Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionWindow"));
+            session.WithinWindow("MaintenanceCompletionWindow");
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionDateBox");
             Assert.Equal("Datum provedení servisního úkonu", session.GetNameByAccessibilityId("MaintenanceCompletionDateBox"));
-            Assert.Equal("Tachometr při provedení servisního úkonu", session.GetNameByAccessibilityId("MaintenanceCompletionOdometerBox"));
-            Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionAddHistoryCheckBox"));
-            Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionHistoryCostBox"));
+            Assert.Equal("Tachometr při provedení servisního úkonu v km", session.GetNameByAccessibilityId("MaintenanceCompletionOdometerBox"));
+            Assert.Equal("Cena servisního úkonu do historie", session.GetNameByAccessibilityId("MaintenanceCompletionHistoryCostBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionHistoryNoteBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("SaveMaintenanceCompletionButton"));
 
-            session.ClickByAccessibilityId("CancelMaintenanceCompletionButton");
-            session.WaitForElementToDisappearByAccessibilityId("MaintenanceCompletionWindow");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionOdometerBox");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionAddHistoryCheckBox");
+            session.SendKeysToActiveElement(Keys.Space);
+            session.WaitForElementToDisappearByAccessibilityId("MaintenanceCompletionHistoryCostBox");
+            session.WaitForElementToDisappearByAccessibilityId("MaintenanceCompletionHistoryNoteBox");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "SaveMaintenanceCompletionButton");
+            session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionAddHistoryCheckBox");
+            session.SendKeysToActiveElement(Keys.Space);
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionHistoryCostBox");
+            session.SendKeysToActiveElement(Keys.Escape);
+            session.WaitForElementToDisappearByAccessibilityId("CancelMaintenanceCompletionButton");
+            session.WithinWindow("MaintenanceWindow");
+            session.WaitForFocusedAutomationId(12, "CompleteMaintenanceButton");
             session.ClickByAccessibilityId("CloseMaintenanceWindowButton");
         }
     }

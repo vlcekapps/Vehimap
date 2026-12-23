@@ -66,6 +66,7 @@ public sealed class LegacyFuelAnalysisServiceTests
         };
         var segment = Assert.Single(new LegacyFuelAnalysisService().BuildVehicleFuelAnalysis(data, "v").ConsumptionSegments);
         Assert.Equal(10m, segment.ConsumptionLitersPer100Km);
+        Assert.Null(segment.TotalCost);
         Assert.Null(segment.PricePerLiter);
         Assert.Null(segment.CostPerKm);
     }
@@ -251,6 +252,50 @@ public sealed class LegacyFuelAnalysisServiceTests
         Assert.Contains("1,000 mi", warning.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("805 km", warning.Description, StringComparison.Ordinal);
         Assert.DoesNotContain("1609 km", warning.Description, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("12x34")]
+    [InlineData("1e3")]
+    [InlineData("2+5")]
+    [InlineData("12,-34")]
+    [InlineData("1.2.34")]
+    [InlineData("1,2.34")]
+    [InlineData("12 34")]
+    [InlineData("1\u00002")]
+    public void Damaged_numbers_are_not_coerced_into_unrelated_amounts(string malformed)
+    {
+        Assert.False(VehimapValueParser.TryParseMoney(malformed, out _));
+        Assert.False(VehimapValueParser.TryParseDecimalNumber(malformed, out _));
+        var data = new VehimapDataSet
+        {
+            FuelEntries =
+            [
+                new("start", "v", "1.1.2026", "100", "10", "400", true, "", ""),
+                new("bad", "v", "2.1.2026", "150", malformed, malformed, false, "", ""),
+                new("end", "v", "3.1.2026", "200", "10", "400", true, "", "")
+            ]
+        };
+        var summary = new LegacyFuelAnalysisService().BuildVehicleFuelAnalysis(data, "v");
+        Assert.Equal(800m, summary.TotalCost);
+        Assert.Equal(20m, summary.TotalLiters);
+        Assert.Empty(summary.ConsumptionSegments);
+        Assert.Contains(summary.Warnings, warning => warning.Id == "fuel-analysis-cost-bad" && warning.FuelEntryId == "bad");
+        Assert.Contains(summary.Warnings, warning => warning.Id == "fuel-analysis-amount-bad" && warning.FuelEntryId == "bad");
+    }
+
+    [Theory]
+    [InlineData("2\u00a0500,- Kč")]
+    [InlineData("2\u202f500.-")]
+    [InlineData("CZK 2500")]
+    [InlineData("2.500,00 EUR")]
+    [InlineData("£2,500.00")]
+    [InlineData("2500,00")]
+    [InlineData("2500.00")]
+    public void Legacy_currency_and_grouping_remain_readable(string price)
+    {
+        Assert.True(VehimapValueParser.TryParseMoney(price, out var amount));
+        Assert.Equal(2500m, amount);
     }
 
     [Fact]

@@ -1537,6 +1537,8 @@ public partial class MainWindow : Window
         finally
         {
             _activeWorkspaceWindow = previousWorkspaceWindow;
+            // Release shared workspace subscriptions before the next dialog can be opened.
+            dialog.DataContext = null;
             RequestFocus(_viewModel.HasPendingEdits ? _viewModel.GetPendingEditFocusTarget() : returnFocusTarget);
         }
     }

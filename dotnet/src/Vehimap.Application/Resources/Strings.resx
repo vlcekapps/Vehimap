@@ -637,7 +637,7 @@ Vehicle: {2}
   <data name="RecordWorkspace.SearchSummary.Filtered.Other" xml:space="preserve"><value>Search “{0}” found {1} documents.</value></data>
   <data name="RecordItem.ProviderPart" xml:space="preserve"><value>, provider {0}</value></data>
   <data name="RecordItem.NotePart" xml:space="preserve"><value>, note {0}</value></data>
-  <data name="RecordItem.AccessibleLabel" xml:space="preserve"><value>{0}, {1}{2}, validity {3}, mode {4}, attachment state {5}{6}</value></data>
+  <data name="RecordItem.AccessibleLabel" xml:space="preserve"><value>{0}, {1}{2}, validity {3}, price {7}, mode {4}, attachment state {5}{6}</value></data>
   <data name="RecordAttachmentAction.CopyPathFailed" xml:space="preserve"><value>Document path could not be copied.</value></data>
   <data name="RecordAttachmentAction.FileOpened" xml:space="preserve"><value>Document attachment has been opened: {0}.</value></data>
   <data name="RecordAttachmentAction.FileOpenFailed" xml:space="preserve"><value>Document attachment could not be opened.</value></data>

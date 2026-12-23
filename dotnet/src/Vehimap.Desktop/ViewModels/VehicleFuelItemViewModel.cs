@@ -15,6 +15,11 @@ public sealed record VehicleFuelItemViewModel(
     string Station,
     string Note)
 {
+    internal DateOnly? SortDate { get; init; }
+    internal int? OdometerKm { get; init; }
+    internal decimal? VolumeLiters { get; init; }
+    internal decimal? CostAmount { get; init; }
+
     public string AccessibleLabel =>
         DesktopLocalization.Localizer.Format(
             "FuelItem.AccessibleLabel",

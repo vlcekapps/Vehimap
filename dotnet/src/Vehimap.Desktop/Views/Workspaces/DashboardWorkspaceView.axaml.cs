@@ -53,21 +53,16 @@ public partial class DashboardWorkspaceView : WorkspaceViewBase<DashboardWorkspa
 
     private async Task OpenDashboardMaintenanceCompletionDialogAsync()
     {
-        if (ViewModel is null)
+        if (ActiveDialogOwner is not { } owner || ViewModel is not { } workspace)
         {
             return;
         }
 
-        var dialogViewModel = ViewModel.BuildDashboardMaintenanceCompletionDialogViewModel();
+        var dialogViewModel = workspace.BuildDashboardMaintenanceCompletionDialogViewModel();
         if (dialogViewModel is null)
         {
-            ViewModel.SetDashboardMaintenanceStatus(
+            workspace.SetDashboardMaintenanceStatus(
                 DesktopLocalization.Localizer.GetString("DashboardWorkspace.Status.SelectMaintenancePlan"));
-            return;
-        }
-
-        if (TopLevel.GetTopLevel(this) is not Window owner)
-        {
             return;
         }
 
@@ -77,12 +72,12 @@ public partial class DashboardWorkspaceView : WorkspaceViewBase<DashboardWorkspa
         };
 
         var result = await dialog.ShowDialog<MaintenanceCompletionDialogResult?>(owner);
-        if (result is null)
+        if (result is null || !ReferenceEquals(workspace, ViewModel))
         {
             return;
         }
 
-        var message = await ViewModel.ApplyDashboardMaintenanceCompletionAsync(result);
-        ViewModel.SetDashboardMaintenanceStatus(message);
+        var message = await workspace.ApplyDashboardMaintenanceCompletionAsync(result);
+        workspace.SetDashboardMaintenanceStatus(message);
     }
 }

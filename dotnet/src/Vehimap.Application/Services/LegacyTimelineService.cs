@@ -340,7 +340,7 @@ public sealed class LegacyTimelineService : ITimelineService
                 nextOdometerText = FormatDistance(unitFormatService, culturePreferences, unitPreferences, nextOdometer);
                 if (currentOdometer.HasValue)
                 {
-                    var remainingKm = nextOdometer - currentOdometer.Value;
+                    var remainingKm = RemainingServiceDistance(intervalKm, lastServiceOdometer, currentOdometer.Value);
                     if (remainingKm < 0)
                     {
                         odometerStatus = LF(localizer, "Timeline.Status.OverDistanceLimit", FormatDistance(unitFormatService, culturePreferences, unitPreferences, Math.Abs(remainingKm)));
@@ -437,6 +437,10 @@ public sealed class LegacyTimelineService : ITimelineService
             ? value
             : 30;
     }
+
+    // A service may be recorded without a matching history entry. Older readings cannot extend the interval.
+    public static long RemainingServiceDistance(int intervalKm, int lastServiceOdometer, int currentOdometer) =>
+        (long)lastServiceOdometer + intervalKm - Math.Max(lastServiceOdometer, currentOdometer);
 
     public static int? GetCurrentOdometer(VehimapDataSet dataSet, string vehicleId)
     {

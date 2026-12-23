@@ -6,8 +6,15 @@ namespace Vehimap.Application.Services;
 
 public static class VehimapValueParser
 {
-    private const string CzechCrownsTextMarker = "k\u010D";
-    private const string CzechCrownsCodeMarker = "czk";
+    private static readonly string[] MoneyMarkers =
+    [
+        AppCurrencyFormatService.CzechCrowns, AppCurrencyFormatService.UsDollars,
+        AppCurrencyFormatService.Euros, AppCurrencyFormatService.BritishPounds,
+        AppCurrencyFormatService.GetCurrencySymbol(AppCurrencyFormatService.CzechCrowns),
+        AppCurrencyFormatService.GetCurrencySymbol(AppCurrencyFormatService.UsDollars),
+        AppCurrencyFormatService.GetCurrencySymbol(AppCurrencyFormatService.Euros),
+        AppCurrencyFormatService.GetCurrencySymbol(AppCurrencyFormatService.BritishPounds)
+    ];
 
     private static readonly string[] EventDateFormats =
     [
@@ -88,69 +95,61 @@ public static class VehimapValueParser
     private static bool TryParseDecimalCore(string? text, out decimal value, bool stripCommonMoneyMarkers)
     {
         value = 0m;
-        var clean = (text ?? string.Empty).Trim().ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(clean))
-        {
-            return false;
-        }
+        if (string.IsNullOrWhiteSpace(text)) return false;
 
+        // Only accept a known currency at the edge, never merge digits across arbitrary text.
+        var input = text.Trim();
         if (stripCommonMoneyMarkers)
         {
-            clean = clean
-                .Replace(CzechCrownsTextMarker, string.Empty, StringComparison.Ordinal)
-                .Replace(CzechCrownsCodeMarker, string.Empty, StringComparison.Ordinal);
-        }
-
-        clean = clean
-            .Replace("\u00A0", string.Empty, StringComparison.Ordinal)
-            .Replace(" ", string.Empty, StringComparison.Ordinal)
-            .Replace(",-", string.Empty, StringComparison.Ordinal)
-            .Replace(".-", string.Empty, StringComparison.Ordinal);
-
-        clean = string.Concat(clean.Where(ch => char.IsDigit(ch) || ch is ',' or '.' or '-'));
-        if (string.IsNullOrWhiteSpace(clean) || clean == "-")
-        {
-            return false;
-        }
-
-        if (clean.Contains(',') && clean.Contains('.'))
-        {
-            var lastComma = clean.LastIndexOf(',');
-            var lastDot = clean.LastIndexOf('.');
-            if (lastComma > lastDot)
+            foreach (var marker in MoneyMarkers)
             {
-                clean = clean.Replace(".", string.Empty, StringComparison.Ordinal)
-                    .Replace(',', '.');
+                if (input.StartsWith(marker, StringComparison.OrdinalIgnoreCase))
+                    input = input[marker.Length..].TrimStart();
+                else if (input.EndsWith(marker, StringComparison.OrdinalIgnoreCase))
+                    input = input[..^marker.Length].TrimEnd();
+                else
+                    continue;
+                break;
             }
-            else
-            {
-                clean = clean.Replace(",", string.Empty, StringComparison.Ordinal);
-            }
-        }
-        else if (clean.Contains(','))
-        {
-            clean = clean.Replace(',', '.');
+
+            if (input.EndsWith(",-", StringComparison.Ordinal) || input.EndsWith(".-", StringComparison.Ordinal))
+                input = input[..^2];
         }
 
-        if (!decimal.TryParse(clean, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value))
+        if (input.Length == 0) return false;
+        var unsigned = input[0] is '-' or '+' ? input.AsSpan(1) : input.AsSpan();
+        var point = unsigned.LastIndexOfAny('.', ',');
+        // One separator denotes decimals. When both occur, the last is the decimal mark.
+        var integer = point < 0 ? unsigned : unsigned[..point];
+        var fraction = point < 0 ? default : unsigned[(point + 1)..];
+        if (point >= 0 && (fraction.IsEmpty || fraction.ContainsAnyExceptInRange('0', '9'))) return false;
+
+        char? group = null;
+        var digits = 0;
+        foreach (var ch in integer)
         {
-            var lastDot = clean.LastIndexOf('.');
-            if (lastDot <= 0 || lastDot >= clean.Length - 1)
+            if (char.IsAsciiDigit(ch))
             {
+                digits++;
+                continue;
+            }
+
+            var separator = ch is '\u00A0' or '\u202F' ? ' ' : ch;
+            if (separator is not (' ' or '.' or ',') || (point >= 0 && separator == unsigned[point])
+                || (group is null ? digits is < 1 or > 3 : separator != group || digits != 3))
                 return false;
-            }
-
-            var integerPart = clean[..lastDot].Replace(".", string.Empty, StringComparison.Ordinal);
-            var decimalPart = clean[(lastDot + 1)..];
-            clean = $"{integerPart}.{decimalPart}";
-
-            if (!decimal.TryParse(clean, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value))
-            {
-                return false;
-            }
+            group = separator;
+            digits = 0;
         }
 
-        return true;
+        if (group.HasValue && digits != 3) return false;
+        if (group is char grouping)
+        {
+            input = input.Replace('\u00A0', ' ').Replace('\u202F', ' ')
+                .Replace(grouping.ToString(), string.Empty, StringComparison.Ordinal);
+        }
+        return decimal.TryParse(input.Replace(',', '.'), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture, out value);
     }
 
     public static bool TryParseOdometer(string? text, out int value)

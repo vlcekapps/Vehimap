@@ -88,16 +88,16 @@
                     AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.AddHistoryName}"
                     AutomationProperties.AutomationId="MaintenanceCompletionAddHistoryCheckBox" />
 
-          <TextBlock Grid.Row="5" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.HistoryCost}" />
-          <TextBox x:Name="MaintenanceCompletionHistoryCostBox"
+          <TextBlock IsVisible="{Binding AddHistory}" Grid.Row="5" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.HistoryCost}" />
+          <TextBox IsVisible="{Binding AddHistory}" x:Name="MaintenanceCompletionHistoryCostBox"
                    Grid.Row="6"
                    Margin="0,6,0,0"
                    Text="{Binding HistoryCost}"
                    AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.HistoryCostName}"
                    AutomationProperties.AutomationId="MaintenanceCompletionHistoryCostBox" />
 
-          <TextBlock Grid.Row="7" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.HistoryNote}" />
-          <TextBox x:Name="MaintenanceCompletionHistoryNoteBox"
+          <TextBlock IsVisible="{Binding AddHistory}" Grid.Row="7" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.HistoryNote}" />
+          <TextBox IsVisible="{Binding AddHistory}" x:Name="MaintenanceCompletionHistoryNoteBox"
                    Grid.Row="8"
                    Margin="0,6,0,0"
                    Height="90"

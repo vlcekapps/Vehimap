@@ -96,6 +96,7 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
                 && date <= periodEnd
                 && VehimapValueParser.TryParseMoney(entry.TotalCost, out var amount))
             {
+                row.HasCost = true;
                 row.FuelCost = AnalysisMath.Add(row.FuelCost, amount);
             }
         }
@@ -121,6 +122,7 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
                 && date <= periodEnd
                 && VehimapValueParser.TryParseMoney(entry.Cost, out var amount))
             {
+                row.HasCost = true;
                 row.HistoryCost = AnalysisMath.Add(row.HistoryCost, amount);
             }
         }
@@ -138,6 +140,7 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
                 && date <= periodEnd
                 && VehimapValueParser.TryParseMoney(entry.Price, out var amount))
             {
+                row.HasCost = true;
                 row.RecordCost = AnalysisMath.Add(row.RecordCost, amount);
             }
         }
@@ -151,10 +154,13 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
         var totalCost = AnalysisMath.Sum(rows, item => item.TotalCost);
         long? totalDistance = rows.Any(item => item.DistanceKm.HasValue)
             ? rows.Sum(item => (long)item.DistanceKm.GetValueOrDefault()) : null;
-        var totalCostPerKm = AnalysisMath.Divide(totalCost, totalDistance);
         var activeVehicles = vehicleRows.Values.Count(item => !item.IsInactive);
-        var activeWithoutCost = vehicleRows.Values.Count(item => !item.IsInactive && item.TotalCost <= 0m);
-        var unavailableCostPerKm = rows.Count(item => !item.TotalCost.HasValue || item.TotalCost > 0m && !item.CostPerKm.HasValue);
+        var activeWithoutCost = vehicleRows.Values.Count(item => !item.IsInactive && !item.HasCost);
+        var unavailableCostPerKm = rows.Count(item => vehicleRows[item.VehicleId].HasCost && !item.CostPerKm.HasValue);
+        // Never divide fleet spending by another vehicle's distance, or count unpriced trips as free.
+        var totalCostPerKm = unavailableCostPerKm == 0 && !rows.Any(item => item.DistanceKm > 0 && !item.CostPerKm.HasValue)
+            ? AnalysisMath.Divide(totalCost, totalDistance)
+            : null;
 
         return new CostAnalysisSummary(
             BuildPeriodLabel(periodStart, periodEnd),
@@ -190,51 +196,20 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
                 break;
             }
         }
-
-        int? distanceKm = null;
-        decimal? costPerKm = null;
-        string status;
-
-        if (total <= 0m && !row.IsInactive)
+        int? distanceKm = !hasRegression && orderedSamples.Count >= 2
+            ? orderedSamples[^1].Odometer - orderedSamples[0].Odometer
+            : null;
+        var costPerKm = row.HasCost ? AnalysisMath.Divide(total, distanceKm) : null;
+        var status = L((row.HasCost, total, hasRegression, distanceKm, costPerKm) switch
         {
-            status = L("CostAnalysis.Status.NoCost");
-        }
-        else if (hasRegression)
-        {
-            status = L("CostAnalysis.Status.OdometerRegression");
-        }
-        else if (orderedSamples.Count < 2)
-        {
-            status = total > 0m
-                ? L("CostAnalysis.Status.MissingDistanceWithCost")
-                : L("CostAnalysis.Status.NoDistance");
-        }
-        else
-        {
-            var first = orderedSamples.First().Odometer;
-            var last = orderedSamples.Last().Odometer;
-            distanceKm = Math.Max(0, last - first);
-            if (distanceKm > 0)
-            {
-                costPerKm = AnalysisMath.Divide(total, distanceKm);
-                status = L("CostAnalysis.Status.Ok");
-            }
-            else
-            {
-                status = total > 0m
-                    ? L("CostAnalysis.Status.ZeroDistanceWithCost")
-                    : L("CostAnalysis.Status.NoMovement");
-            }
-        }
-
-        if (!total.HasValue)
-        {
-            status = L("CostAnalysis.Status.OutOfRange");
-        }
-        else if (row.IsInactive && total <= 0m)
-        {
-            status = L("CostAnalysis.Status.Inactive");
-        }
+            (false, _, _, _, _) => row.IsInactive ? "CostAnalysis.Status.Inactive" : "CostAnalysis.Status.NoCost",
+            (_, null, _, _, _) => "CostAnalysis.Status.OutOfRange",
+            (_, _, true, _, _) => "CostAnalysis.Status.OdometerRegression",
+            (_, _, _, null, _) => "CostAnalysis.Status.MissingDistanceWithCost",
+            (_, _, _, 0, _) => "CostAnalysis.Status.ZeroDistanceWithCost",
+            (_, _, _, _, null) => "CostAnalysis.Status.OutOfRange",
+            _ => "CostAnalysis.Status.Ok"
+        });
 
         return new VehicleCostBreakdown(
             row.Vehicle.Id,
@@ -280,6 +255,8 @@ public sealed class LegacyCostAnalysisService : ICostAnalysisService
         public Vehicle Vehicle { get; }
 
         public bool IsInactive { get; }
+
+        public bool HasCost { get; set; }
 
         public decimal? FuelCost { get; set; } = 0m;
 

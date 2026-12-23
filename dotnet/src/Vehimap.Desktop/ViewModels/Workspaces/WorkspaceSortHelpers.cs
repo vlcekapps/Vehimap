@@ -1,14 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-using System.Globalization;
-using Vehimap.Application.Models;
-using Vehimap.Application.Services;
 using Vehimap.Desktop.Localization;
 
 namespace Vehimap.Desktop.ViewModels.Workspaces;
 
 internal static class WorkspaceSortHelpers
 {
-    private static readonly AppDateFormatService DateFormatService = new();
     internal const string DateSortKey = "date";
     internal const string TypeSortKey = "type";
     internal const string OdometerSortKey = "odometer";
@@ -176,10 +172,10 @@ internal static class WorkspaceSortHelpers
         return NormalizeSortKey(selectedOption, HistorySortOptions, DateSortOption) switch
         {
             TypeSortKey => OrderByText(items, descending, item => item.EventType, item => item.Date),
-            OdometerSortKey => OrderByNumber(items, descending, item => TryParseOdometer(item.Odometer), item => item.Date),
-            CostSortKey => OrderByMoney(items, descending, item => TryParseMoney(item.Cost), item => item.Date),
+            OdometerSortKey => OrderByValue(items, descending, item => item.OdometerKm, item => item.Date),
+            CostSortKey => OrderByValue(items, descending, item => item.CostAmount, item => item.Date),
             NoteSortKey => OrderByText(items, descending, item => item.Note, item => item.Date),
-            _ => OrderByDate(items, descending, item => TryParseDate(item.Date), item => item.EventType)
+            _ => OrderByValue(items, descending, item => item.SortDate, item => item.EventType)
         };
     }
 
@@ -193,11 +189,11 @@ internal static class WorkspaceSortHelpers
             FuelTypeSortKey => OrderByText(items, descending, item => item.FuelType, item => item.Date),
             FuelDetailSortKey => OrderByText(items, descending, item => item.FuelDetail, item => item.Date),
             FuelStationSortKey => OrderByText(items, descending, item => item.Station, item => item.Date),
-            FuelVolumeSortKey => OrderByMoney(items, descending, item => TryParseMoney(item.FuelAmount), item => item.Date),
-            TotalCostSortKey => OrderByMoney(items, descending, item => TryParseMoney(item.TotalCost), item => item.Date),
-            OdometerSortKey => OrderByNumber(items, descending, item => TryParseOdometer(item.Odometer), item => item.Date),
+            FuelVolumeSortKey => OrderByValue(items, descending, item => item.VolumeLiters, item => item.Date),
+            TotalCostSortKey => OrderByValue(items, descending, item => item.CostAmount, item => item.Date),
+            OdometerSortKey => OrderByValue(items, descending, item => item.OdometerKm, item => item.Date),
             TankStateSortKey => OrderByText(items, descending, item => item.TankState, item => item.Date),
-            _ => OrderByDate(items, descending, item => TryParseDate(item.Date), item => item.FuelType)
+            _ => OrderByValue(items, descending, item => item.SortDate, item => item.FuelType)
         };
     }
 
@@ -212,7 +208,7 @@ internal static class WorkspaceSortHelpers
             StatusSortKey => OrderByText(items, descending, item => item.Status, item => item.DueDate),
             RepeatModeSortKey => OrderByText(items, descending, item => item.RepeatMode, item => item.DueDate),
             NoteSortKey => OrderByText(items, descending, item => item.Note, item => item.DueDate),
-            _ => OrderByDate(items, descending, item => TryParseDate(item.DueDate), item => item.Title)
+            _ => OrderByValue(items, descending, item => item.DueDateValue, item => item.Title)
         };
     }
 
@@ -223,8 +219,8 @@ internal static class WorkspaceSortHelpers
     {
         return NormalizeSortKey(selectedOption, MaintenanceSortOptions, TitleSortOption) switch
         {
-            IntervalSortKey => OrderByNumber(items, descending, item => TryParseFirstNumber(item.Interval), item => item.Title),
-            LastServiceSortKey => OrderByDate(items, descending, item => TryParseMaintenanceLastService(item.LastService), item => item.Title),
+            IntervalSortKey => OrderByInterval(items, descending),
+            LastServiceSortKey => OrderByValue(items, descending, item => item.LastServiceDate, item => item.Title),
             StatusSortKey => OrderByText(items, descending, item => item.Status, item => item.Title),
             NoteSortKey => OrderByText(items, descending, item => item.Note, item => item.Title),
             _ => OrderByText(items, descending, item => item.Title, item => item.Status)
@@ -241,10 +237,10 @@ internal static class WorkspaceSortHelpers
             TitleSortKey => OrderByText(items, descending, item => item.Title, item => item.Validity),
             TypeSortKey => OrderByText(items, descending, item => item.RecordType, item => item.Validity),
             ProviderSortKey => OrderByText(items, descending, item => item.Provider, item => item.Validity),
-            CostSortKey => OrderByMoney(items, descending, item => TryParseMoney(item.Price), item => item.Validity),
+            CostSortKey => OrderByValue(items, descending, item => item.PriceAmount, item => item.Validity),
             AttachmentModeSortKey => OrderByText(items, descending, item => item.AttachmentMode, item => item.Validity),
             AttachmentStateSortKey => OrderByText(items, descending, item => item.AttachmentState, item => item.Validity),
-            _ => OrderByDate(items, descending, item => TryParseRecordValidity(item.Validity), item => item.Title)
+            _ => OrderByValue(items, descending, item => item.ValidityDate, item => item.Title)
         };
     }
 
@@ -259,7 +255,7 @@ internal static class WorkspaceSortHelpers
             VehicleSortKey => OrderByText(items, descending, item => item.VehicleName, item => item.Date),
             TitleSortKey => OrderByText(items, descending, item => item.Title, item => item.Date),
             StatusSortKey => OrderByText(items, descending, item => item.Status, item => item.Date),
-            _ => OrderByDate(items, descending, item => TryParseDate(item.Date), item => item.VehicleName)
+            _ => OrderByValue(items, descending, item => item.SortDate, item => item.VehicleName)
         };
     }
 
@@ -305,49 +301,27 @@ internal static class WorkspaceSortHelpers
                 .ThenBy(secondarySelector, StringComparer.CurrentCultureIgnoreCase);
     }
 
-    private static IEnumerable<T> OrderByDate<T>(
+    // Never parse localized display text (including rounded miles and gallons) for ordering.
+    private static IEnumerable<T> OrderByValue<T, TValue>(
         IEnumerable<T> items,
         bool descending,
-        Func<T, DateOnly?> keySelector,
-        Func<T, string> secondarySelector)
+        Func<T, TValue?> keySelector,
+        Func<T, string> secondarySelector) where TValue : struct
     {
-        return descending
-            ? items.OrderByDescending(item => keySelector(item).HasValue)
-                .ThenByDescending(item => keySelector(item) ?? DateOnly.MinValue)
-                .ThenBy(secondarySelector, StringComparer.CurrentCultureIgnoreCase)
-            : items.OrderBy(item => keySelector(item).HasValue ? 0 : 1)
-                .ThenBy(item => keySelector(item) ?? DateOnly.MaxValue)
-                .ThenBy(secondarySelector, StringComparer.CurrentCultureIgnoreCase);
+        var ordered = items.OrderBy(item => !keySelector(item).HasValue);
+        return (descending ? ordered.ThenByDescending(keySelector) : ordered.ThenBy(keySelector))
+            .ThenBy(secondarySelector, StringComparer.CurrentCultureIgnoreCase);
     }
 
-    private static IEnumerable<T> OrderByNumber<T>(
-        IEnumerable<T> items,
-        bool descending,
-        Func<T, int?> keySelector,
-        Func<T, string> secondarySelector)
+    private static IEnumerable<VehicleMaintenanceItemViewModel> OrderByInterval(
+        IEnumerable<VehicleMaintenanceItemViewModel> items, bool descending)
     {
-        return descending
-            ? items.OrderByDescending(item => keySelector(item).HasValue)
-                .ThenByDescending(item => keySelector(item) ?? int.MinValue)
-                .ThenBy(secondarySelector, StringComparer.CurrentCultureIgnoreCase)
-            : items.OrderBy(item => keySelector(item).HasValue ? 0 : 1)
-                .ThenBy(item => keySelector(item) ?? int.MaxValue)
-                .ThenBy(secondarySelector, StringComparer.CurrentCultureIgnoreCase);
-    }
-
-    private static IEnumerable<T> OrderByMoney<T>(
-        IEnumerable<T> items,
-        bool descending,
-        Func<T, decimal?> keySelector,
-        Func<T, string> secondarySelector)
-    {
-        return descending
-            ? items.OrderByDescending(item => keySelector(item).HasValue)
-                .ThenByDescending(item => keySelector(item) ?? decimal.MinValue)
-                .ThenBy(secondarySelector, StringComparer.CurrentCultureIgnoreCase)
-            : items.OrderBy(item => keySelector(item).HasValue ? 0 : 1)
-                .ThenBy(item => keySelector(item) ?? decimal.MaxValue)
-                .ThenBy(secondarySelector, StringComparer.CurrentCultureIgnoreCase);
+        // Distance and time are different quantities. Keep month-only plans in their own group.
+        var groups = items.OrderBy(item => item.IntervalKm.HasValue ? 0 : item.IntervalMonths.HasValue ? 1 : 2);
+        return (descending
+                ? groups.ThenByDescending(item => item.IntervalKm).ThenByDescending(item => item.IntervalMonths)
+                : groups.ThenBy(item => item.IntervalKm).ThenBy(item => item.IntervalMonths))
+            .ThenBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase);
     }
 
     private static IEnumerable<T> OrderBySeverity<T>(
@@ -400,57 +374,6 @@ internal static class WorkspaceSortHelpers
             "Audit.Severity.Info",
             "FuelAnalysis.Severity.Info",
             "Overview.DataIssue.Severity.Info");
-
-    private static DateOnly? TryParseDate(string? value)
-    {
-        return DateFormatService.TryParseDate(value, new AppCulturePreferences(CultureInfo.CurrentCulture.Name), out var eventDate)
-            || VehimapValueParser.TryParseMonthYear(value, out eventDate)
-            ? eventDate
-            : null;
-    }
-
-    private static DateOnly? TryParseRecordValidity(string? value)
-    {
-        var parts = (value ?? string.Empty)
-            .Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-
-        foreach (var prefix in new[] { "do ", "od " })
-        {
-            foreach (var part in parts)
-            {
-                if (part.StartsWith(prefix, StringComparison.CurrentCultureIgnoreCase)
-                    && VehimapValueParser.TryParseMonthYear(part[prefix.Length..], out var date))
-                {
-                    return date;
-                }
-            }
-        }
-
-        return TryParseDate(value);
-    }
-
-    private static DateOnly? TryParseMaintenanceLastService(string? value)
-    {
-        var datePart = (value ?? string.Empty).Split('|', 2, StringSplitOptions.TrimEntries)[0];
-        return TryParseDate(datePart);
-    }
-
-    private static int? TryParseOdometer(string? value) =>
-        VehimapValueParser.TryParseOdometer(value, out var parsed) ? parsed : null;
-
-    private static int? TryParseFirstNumber(string? value)
-    {
-        var token = (value ?? string.Empty)
-            .Split([' ', '/', '|'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .FirstOrDefault(item => item.Any(char.IsDigit));
-
-        return token is not null && int.TryParse(new string(token.Where(char.IsDigit).ToArray()), out var parsed)
-            ? parsed
-            : null;
-    }
-
-    private static decimal? TryParseMoney(string? value) =>
-        VehimapValueParser.TryParseMoney(value, out var parsed) ? parsed : null;
 
     private sealed record SortOptionDefinition(string Key, string ResourceKey);
 }

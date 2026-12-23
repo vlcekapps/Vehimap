@@ -397,6 +397,20 @@ tests on isolated copies, under `dotnet/artifacts/windows-ui/`:
   isolated Appium Windows runs passed Repairs 3/3 and Recovery 3/3 with no
   residual application process. No real user database or installed copy was used.
 
+## Period costs, ordering and maintenance completion (2026-12-23)
+
+- **Data integrity:** A price or quantity containing stray characters could turn into a different number. Check grouping and currency boundaries rather than dropping everything but digits. Keep legacy amounts such as `2 500,-` and `1,234.50 USD`. Invalid samples remain available for correction; fuel warnings identify the entry. A missing purchase cost makes the full-tank segment cost and rates unknown, not its measurable consumption. Fleet costs no longer use a partial distance denominator. A recorded zero is distinct from a missing cost. Totals remain totals of recorded numeric values, not estimates of omitted purchases.
+- **Presentation:** History and recent history now share one projection. Sort typed dates and numeric values, not the current culture's rendering of units, validity prefixes, thousands separators or rounded miles/gallons. Document rows include the price in the desktop and mobile accessible label. An initial full run caught a missing mobile formatting argument; the mobile regression now checks the amount and excludes internal attachment paths.
+- **Dialog safety:** Only the active host handles shared completion/template events. Closing a workspace window releases the data context. Disabling history skips its fields and validation without clearing a draft on re-enable. Earlier odometer samples cannot extend the plan's distance interval or replace a higher service reading on the next completion. No automatic rewriting of stored readings, schema change or new keyboard handlers.
+- **Regression coverage:** `LegacyCostAnalysisServiceTests`, `LegacyFuelAnalysisServiceTests`, `DesktopProjectionAndNavigationServiceTests`, `MobilePlatformFoundationTests`, `MainWindowViewModelEditingTests` and the Windows `Maintenance` profile. The corrected Release run passed 1,021 unit, 130 compatibility and 37 UI configuration tests; 74 opt-in UI scenarios were skipped by default. Storage gate: 118 compatibility and 49 unit tests.
+
+Windows nightly `2.0.0-nightly.local.20261223154006` passed installer checksum,
+metadata and published-license checks. Isolated Appium Windows runs passed
+without a leftover Vehimap process. Local evidence under `dotnet/artifacts/windows-ui/`:
+
+- Maintenance 1/1: `170bf34e47e04e548b591323291fb4d7/windows-ui.trx`. Date focus, odometer name with unit, history off/on, Tab and Shift+Tab, Escape to the original action. Persistence is covered separately by view-model tests.
+- Startup 1/1: `bc97f99622784b3c94d068c12fa94484/windows-ui.trx`. Vehicle list focus and startup controls. Neither run measures spoken feedback.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

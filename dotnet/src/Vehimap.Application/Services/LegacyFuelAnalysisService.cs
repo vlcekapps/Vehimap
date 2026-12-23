@@ -234,7 +234,6 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
         decimal? windowLiters = 0m;
         decimal? windowCost = 0m;
         var windowHasMissingLiters = false;
-        var windowHasMissingCost = false;
         var windowHasOdometerRegression = false;
         var hasAmbiguousOrder = false;
 
@@ -262,7 +261,6 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
                     windowLiters = 0m;
                     windowCost = 0m;
                     windowHasMissingLiters = false;
-                    windowHasMissingCost = false;
                     windowHasOdometerRegression = false;
                 }
 
@@ -278,14 +276,7 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
                 windowHasMissingLiters = true;
             }
 
-            if (sample.TotalCost.HasValue)
-            {
-                windowCost = AnalysisMath.Add(windowCost, sample.TotalCost);
-            }
-            else
-            {
-                windowHasMissingCost = true;
-            }
+            windowCost = AnalysisMath.Add(windowCost, sample.TotalCost);
 
             if (!sample.Entry.FullTank || !sample.Odometer.HasValue)
             {
@@ -313,8 +304,8 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
                         liters,
                         windowCost,
                         consumption,
-                        !windowHasMissingCost ? AnalysisMath.Divide(windowCost, liters) : null,
-                        !windowHasMissingCost ? AnalysisMath.Divide(windowCost, distance) : null));
+                        AnalysisMath.Divide(windowCost, liters),
+                        AnalysisMath.Divide(windowCost, distance)));
                 }
             }
             else if (distance <= 0)
@@ -332,7 +323,6 @@ public sealed class LegacyFuelAnalysisService : IFuelAnalysisService
             windowLiters = 0m;
             windowCost = 0m;
             windowHasMissingLiters = false;
-            windowHasMissingCost = false;
             windowHasOdometerRegression = false;
         }
 

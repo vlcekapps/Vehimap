@@ -219,18 +219,7 @@ public sealed partial class MainWindowViewModel
             .ThenBy(item => item.IsFuture ? item.Date.DayNumber : -item.Date.DayNumber)
             .ThenBy(item => item.VehicleName, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase)
-            .Select(item => new VehicleTimelineItemViewModel(
-                item.Kind,
-                item.KindLabel,
-                item.DateText,
-                item.Title,
-                item.Detail,
-                item.Status,
-                item.VehicleName,
-                item.VehicleId,
-                item.EntryId,
-                item.IsFuture,
-                item.Note))
+            .Select(CreateTimelineItemViewModel)
             .ToList();
     }
 

@@ -247,7 +247,7 @@ public sealed class LegacyServiceBookService : IServiceBookService
         {
             if (VehimapValueParser.TryParseOdometer(plan.LastServiceOdometer, out var lastServiceOdometer) && currentOdometer.HasValue)
             {
-                var remainingKm = ((long)lastServiceOdometer + intervalKm) - currentOdometer.Value;
+                var remainingKm = LegacyTimelineService.RemainingServiceDistance(intervalKm, lastServiceOdometer, currentOdometer.Value);
                 parts.Add(remainingKm switch
                 {
                     < 0 => LF("ServiceBook.Value.OverDistanceLimit", FormatDistance(Math.Abs(remainingKm))),

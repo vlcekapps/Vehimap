@@ -767,9 +767,7 @@ public sealed partial class MainWindowViewModel
         }
 
         var todayText = VehimapValueParser.FormatCanonicalEventDate(DateOnly.FromDateTime(DateTime.Today));
-        var currentOdometer = TryGetCurrentVehicleOdometer(SelectedVehicle.Id, out var odometer)
-            ? odometer.ToString(CultureInfo.InvariantCulture)
-            : plan.LastServiceOdometer;
+        var currentOdometer = GetCompletionOdometer(plan);
 
         var message = await ApplyMaintenanceCompletionAsync(new MaintenanceCompletionDialogResult(
             todayText,
@@ -789,9 +787,7 @@ public sealed partial class MainWindowViewModel
         }
 
         var completedDate = FormatDateForDisplay(DateOnly.FromDateTime(DateTime.Today));
-        var completedOdometer = TryGetCurrentVehicleOdometer(SelectedVehicle.Id, out var odometer)
-            ? odometer.ToString(CultureInfo.InvariantCulture)
-            : plan.LastServiceOdometer;
+        var completedOdometer = GetCompletionOdometer(plan);
 
         return new MaintenanceCompletionDialogViewModel(
             SelectedVehicle.Name,
@@ -838,10 +834,10 @@ public sealed partial class MainWindowViewModel
             return LO("MaintenanceCompletion.Validation.CompletedOdometerRequired");
         }
 
-        var historyCost = (completion.HistoryCost ?? string.Empty).Trim();
+        var historyCost = completion.AddHistory ? (completion.HistoryCost ?? string.Empty).Trim() : string.Empty;
         if (!string.IsNullOrWhiteSpace(historyCost))
         {
-            if (!VehimapValueParser.TryParseMoney(historyCost, out var parsedCost))
+            if (!VehimapValueParser.TryParseMoney(historyCost, out var parsedCost) || parsedCost < 0m)
             {
                 return LO("MaintenanceCompletion.Validation.HistoryCost");
             }
@@ -930,30 +926,17 @@ public sealed partial class MainWindowViewModel
         return _dataSet.MaintenancePlans.FirstOrDefault(item => string.Equals(item.Id, SelectedMaintenance.Id, StringComparison.Ordinal));
     }
 
-    private bool TryGetCurrentVehicleOdometer(string vehicleId, out int odometer)
+    private string GetCompletionOdometer(MaintenancePlan plan)
     {
-        odometer = 0;
-        var found = false;
-
-        foreach (var entry in _dataSet.HistoryEntries.Where(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal)))
+        // A service completed without a history entry can be newer than the last trip.
+        var current = LegacyTimelineService.GetCurrentOdometer(_dataSet, plan.VehicleId);
+        if (current.HasValue && (!VehimapValueParser.TryParseOdometer(plan.LastServiceOdometer, out var last)
+                                 || current.Value >= last))
         {
-            if (VehimapValueParser.TryParseOdometer(entry.Odometer, out var parsed) && (!found || parsed > odometer))
-            {
-                odometer = parsed;
-                found = true;
-            }
+            return current.Value.ToString(CultureInfo.InvariantCulture);
         }
 
-        foreach (var entry in _dataSet.FuelEntries.Where(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal)))
-        {
-            if (VehimapValueParser.TryParseOdometer(entry.Odometer, out var parsed) && (!found || parsed > odometer))
-            {
-                odometer = parsed;
-                found = true;
-            }
-        }
-
-        return found;
+        return plan.LastServiceOdometer;
     }
 
     private void UpsertHistoryEntry(VehicleHistoryEntry updatedEntry)

@@ -210,7 +210,7 @@ internal sealed class DesktopProjectionService
         var timingDrive = string.IsNullOrWhiteSpace(meta?.TimingDrive) ? L("Common.EmptyValue") : FormatTimingDrive(meta.TimingDrive);
         var transmission = string.IsNullOrWhiteSpace(meta?.Transmission) ? L("Common.EmptyValue") : FormatTransmission(meta.Transmission);
         var currentOdometer = LegacyTimelineService.GetCurrentOdometer(dataSet, vehicle.Id);
-        var recentHistory = BuildRecentVehicleHistory(dataSet, vehicle.Id);
+        var recentHistory = ProjectHistory(dataSet, vehicle.Id).Take(5).ToList();
         var evidenceSummaries = BuildVehicleEvidenceSummaryItems(
             dataSet,
             vehicle.Id,
@@ -246,25 +246,7 @@ internal sealed class DesktopProjectionService
 
     public DesktopListProjection<VehicleHistoryItemViewModel> BuildHistory(VehimapDataSet dataSet, string vehicleId)
     {
-        var items = dataSet.HistoryEntries
-            .Where(item => item.VehicleId == vehicleId)
-            .Select(item => new
-            {
-                Item = item,
-                HasDate = VehimapValueParser.TryParseEventDate(item.EventDate, out var parsedDate),
-                Date = parsedDate
-            })
-            .OrderByDescending(item => item.HasDate)
-            .ThenByDescending(item => item.Date)
-            .ThenBy(item => item.Item.EventType, StringComparer.CurrentCultureIgnoreCase)
-            .Select(item => new VehicleHistoryItemViewModel(
-                item.Item.Id,
-                item.HasDate ? FormatDate(item.Date) : FormatValue(item.Item.EventDate, L("Common.NoDate")),
-                FormatValue(item.Item.EventType, L("Projection.Value.NoType")),
-                FormatValue(item.Item.Odometer, L("Projection.Value.NoOdometer")),
-                FormatValue(item.Item.Cost, L("Projection.Value.NoPrice")),
-                FormatValue(item.Item.Note, L("Common.NoNote"))))
-            .ToList();
+        var items = ProjectHistory(dataSet, vehicleId).ToList();
 
         var summary = items.Count == 0
             ? L("History.Projection.Summary.Empty")
@@ -290,13 +272,19 @@ internal sealed class DesktopProjectionService
                 item.Item.Id,
                 item.HasDate ? FormatDate(item.Date) : FormatValue(item.Item.EntryDate, L("Common.NoDate")),
                 FormatKnownValue(item.Item.FuelType, L("Projection.Value.NoType"), FormatFuelType),
-                FormatFuelVolume(item.Item.Liters),
-                FormatCostValue(item.Item.TotalCost),
-                FormatOdometerValue(item.Item.Odometer),
+                FormatFuelVolume(item.Item.Liters, out var liters),
+                FormatCostValue(item.Item.TotalCost, out var cost),
+                FormatOdometerValue(item.Item.Odometer, out var odometer),
                 item.Item.FullTank ? L("Fuel.Projection.FullTank") : L("Fuel.Projection.PartialFuel"),
                 FormatValue(item.Item.FuelDetail, L("Projection.Value.NoFuelDetail")),
                 FormatValue(item.Item.Station, L("Projection.Value.NoStation")),
-                FormatValue(item.Item.Note, L("Common.NoNote"))))
+                FormatValue(item.Item.Note, L("Common.NoNote")))
+            {
+                SortDate = item.HasDate ? item.Date : null,
+                OdometerKm = odometer,
+                VolumeLiters = liters,
+                CostAmount = cost
+            })
             .ToList();
 
         var summary = items.Count == 0
@@ -418,7 +406,10 @@ internal sealed class DesktopProjectionService
                 item.HasDate ? FormatDate(item.Date) : FormatValue(item.Item.DueDate, L("Projection.Value.NoDueDate")),
                 BuildReminderStatus(item.Item, today),
                 FormatReminderRepeatMode(item.Item.RepeatMode),
-                FormatValue(item.Item.Note, L("Common.NoNote"))))
+                FormatValue(item.Item.Note, L("Common.NoNote")))
+            {
+                DueDateValue = item.HasDate ? item.Date : null
+            })
             .ToList();
 
         var summary = items.Count == 0
@@ -442,7 +433,12 @@ internal sealed class DesktopProjectionService
                 BuildMaintenanceInterval(item),
                 BuildMaintenanceLastService(item),
                 BuildMaintenanceStatus(item, today, currentOdometer),
-                FormatValue(item.Note, L("Common.NoNote"))))
+                FormatValue(item.Note, L("Common.NoNote")))
+            {
+                IntervalKm = TryParsePositiveInteger(item.IntervalKm, out var km) ? km : null,
+                IntervalMonths = TryParsePositiveInteger(item.IntervalMonths, out var months) ? months : null,
+                LastServiceDate = TryParseReminderDate(item.LastServiceDate, out var date) ? date : null
+            })
             .ToList();
 
         var summary = items.Count == 0
@@ -464,18 +460,7 @@ internal sealed class DesktopProjectionService
         var filteredItems = allItems
             .Where(item => MatchesTimelineFilter(item, selectedFilter))
             .Where(item => MatchesTimelineSearch(item, searchText))
-            .Select(item => new VehicleTimelineItemViewModel(
-                item.Kind,
-                item.KindLabel,
-                item.DateText,
-                item.Title,
-                item.Detail,
-                item.Status,
-                item.VehicleName,
-                item.VehicleId,
-                item.EntryId,
-                item.IsFuture,
-                item.Note))
+            .Select(VehicleTimelineItemViewModel.FromTimeline)
             .ToList();
 
         var futureCount = allItems.Count(item => item.IsFuture);
@@ -507,7 +492,8 @@ internal sealed class DesktopProjectionService
         var items = dataSet.Records
             .Where(item => item.VehicleId == vehicleId)
             .Select(item => BuildVehicleRecordItem(dataRoot, item, managedPathResolver))
-            .OrderBy(item => item.Validity, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(item => !item.ValidityDate.HasValue)
+            .ThenBy(item => item.ValidityDate)
             .ThenBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
@@ -530,18 +516,7 @@ internal sealed class DesktopProjectionService
             .ThenBy(item => item.KindLabel, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase)
             .Take(10)
-            .Select(item => new VehicleTimelineItemViewModel(
-                item.Kind,
-                item.KindLabel,
-                item.DateText,
-                item.Title,
-                item.Detail,
-                item.Status,
-                item.VehicleName,
-                item.VehicleId,
-                item.EntryId,
-                item.IsFuture,
-                item.Note))
+            .Select(VehicleTimelineItemViewModel.FromTimeline)
             .ToList();
 
         var summary = items.Count == 0
@@ -625,7 +600,7 @@ internal sealed class DesktopProjectionService
             FormatValue(record.Title, L("Projection.Value.NoTitle")),
             FormatValue(record.Provider, L("Projection.Value.NoProvider")),
             BuildRecordValidity(record),
-            FormatCostValue(record.Price),
+            FormatCostValue(record.Price, out var price),
             record.AttachmentMode == VehicleRecordAttachmentMode.Managed
                 ? L("Record.Projection.AttachmentMode.Managed")
                 : L("Record.Projection.AttachmentMode.External"),
@@ -633,7 +608,11 @@ internal sealed class DesktopProjectionService
             record.FilePath,
             resolvedPath,
             fileExists,
-            record.Note);
+            record.Note)
+        {
+            PriceAmount = price,
+            ValidityDate = VehimapValueParser.TryResolveRecordDate(record, out var date) ? date : null
+        };
     }
 
     private static string ResolveRecordPath(
@@ -675,7 +654,7 @@ internal sealed class DesktopProjectionService
             : L("Record.Projection.AttachmentState.ExternalMissing");
     }
 
-    private IReadOnlyList<VehicleHistoryItemViewModel> BuildRecentVehicleHistory(VehimapDataSet dataSet, string vehicleId) =>
+    private IEnumerable<VehicleHistoryItemViewModel> ProjectHistory(VehimapDataSet dataSet, string vehicleId) =>
         dataSet.HistoryEntries
             .Where(item => item.VehicleId == vehicleId)
             .Select(item => new
@@ -687,15 +666,18 @@ internal sealed class DesktopProjectionService
             .OrderByDescending(item => item.HasDate)
             .ThenByDescending(item => item.Date)
             .ThenBy(item => item.Item.EventType, StringComparer.CurrentCultureIgnoreCase)
-            .Take(5)
             .Select(item => new VehicleHistoryItemViewModel(
                 item.Item.Id,
-                FormatValue(item.Item.EventDate, L("Common.NoDate")),
+                item.HasDate ? FormatDate(item.Date) : FormatValue(item.Item.EventDate, L("Common.NoDate")),
                 FormatValue(item.Item.EventType, L("Projection.Value.NoType")),
-                FormatValue(item.Item.Odometer, L("Projection.Value.NoOdometer")),
-                FormatValue(item.Item.Cost, L("Projection.Value.NoPrice")),
-                FormatValue(item.Item.Note, L("Common.NoNote"))))
-            .ToList();
+                FormatOdometerValue(item.Item.Odometer, out var odometer),
+                FormatCostValue(item.Item.Cost, out var cost),
+                FormatValue(item.Item.Note, L("Common.NoNote")))
+            {
+                SortDate = item.HasDate ? item.Date : null,
+                OdometerKm = odometer,
+                CostAmount = cost
+            });
 
     private string BuildVehicleEvidenceSummary(VehimapDataSet dataSet, string vehicleId)
     {
@@ -1119,7 +1101,7 @@ internal sealed class DesktopProjectionService
         {
             if (VehimapValueParser.TryParseOdometer(plan.LastServiceOdometer, out var lastServiceOdometer) && currentOdometer.HasValue)
             {
-                var remainingKm = ((long)lastServiceOdometer + intervalKm) - currentOdometer.Value;
+                var remainingKm = LegacyTimelineService.RemainingServiceDistance(intervalKm, lastServiceOdometer, currentOdometer.Value);
                 if (remainingKm < 0)
                 {
                     parts.Add(LF("Maintenance.Status.OverDistanceLimit", FormatDistance(Math.Abs(remainingKm), decimalPlaces: 0)));
@@ -1247,34 +1229,30 @@ internal sealed class DesktopProjectionService
         return parts.Count == 0 ? L("VehicleList.Status.Ok") : string.Join(" | ", parts);
     }
 
-    private string FormatCostValue(string? value)
-    {
-        if (VehimapValueParser.TryParseMoney(value, out var parsed))
-        {
-            return FormatMoney(parsed);
-        }
+    private string FormatCostValue(string? value) => FormatCostValue(value, out _);
 
-        return FormatValue(value, L("Projection.Value.NoPrice"));
+    private string FormatCostValue(string? value, out decimal? amount)
+    {
+        amount = VehimapValueParser.TryParseMoney(value, out var parsed) ? parsed : null;
+        return amount.HasValue ? FormatMoney(amount) : FormatValue(value, L("Projection.Value.NoPrice"));
     }
 
-    private string FormatFuelVolume(string? value)
-    {
-        if (!VehimapValueParser.TryParseDecimalNumber(value, out var parsed))
-        {
-            return FormatValue(value, L("Projection.Value.NoQuantity"));
-        }
+    private string FormatFuelVolume(string? value) => FormatFuelVolume(value, out _);
 
-        return FormatVolume(parsed);
+    private string FormatFuelVolume(string? value, out decimal? liters)
+    {
+        liters = VehimapValueParser.TryParseDecimalNumber(value, out var parsed) ? parsed : null;
+        return liters.HasValue ? FormatVolume(liters.Value) : FormatValue(value, L("Projection.Value.NoQuantity"));
     }
 
-    private string FormatOdometerValue(string? value)
-    {
-        if (!VehimapValueParser.TryParseOdometer(value, out var parsed))
-        {
-            return FormatValue(value, L("Projection.Value.NoOdometer"));
-        }
+    private string FormatOdometerValue(string? value) => FormatOdometerValue(value, out _);
 
-        return FormatDistance(parsed, decimalPlaces: 0);
+    private string FormatOdometerValue(string? value, out int? kilometers)
+    {
+        kilometers = VehimapValueParser.TryParseOdometer(value, out var parsed) ? parsed : null;
+        return kilometers.HasValue
+            ? FormatDistance(kilometers.Value, decimalPlaces: 0)
+            : FormatValue(value, L("Projection.Value.NoOdometer"));
     }
 
     private string FormatCurrentOdometer(int? value) =>

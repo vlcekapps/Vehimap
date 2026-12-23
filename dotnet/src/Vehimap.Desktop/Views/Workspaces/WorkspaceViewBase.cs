@@ -22,6 +22,11 @@ public abstract class WorkspaceViewBase<TViewModel> : UserControl, IWorkspaceVie
 
     protected TViewModel? ViewModel => _viewModel;
 
+    // The shell and a separate workspace share the same VM events. The command can
+    // switch tabs before requesting a dialog, so check the window, not the tab.
+    protected Window? ActiveDialogOwner =>
+        TopLevel.GetTopLevel(this) is Window { IsActive: true } owner ? owner : null;
+
     public bool AllowEditing
     {
         get => _allowEditing;

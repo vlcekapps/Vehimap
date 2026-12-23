@@ -100,6 +100,7 @@ public sealed class DesktopAccessibilityLabelTests
 
         Assert.Equal(item.AccessibleLabel, item.ToString());
         Assert.Contains("Kooperativa", item.AccessibleLabel);
+        Assert.Contains(item.Price, item.AccessibleLabel);
         Assert.Contains("Povinné ručení", item.AccessibleLabel);
         Assert.DoesNotContain(nameof(VehicleRecordItemViewModel), item.AccessibleLabel);
     }
@@ -660,6 +661,12 @@ public sealed class DesktopAccessibilityLabelTests
         Assert.Contains("AutomationProperties.AutomationId=\"MaintenanceCompletionAddHistoryCheckBox\"", maintenanceCompletionXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"MaintenanceCompletionHistoryCostBox\"", maintenanceCompletionXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"MaintenanceCompletionHistoryNoteBox\"", maintenanceCompletionXaml);
+        foreach (var id in new[] { "MaintenanceCompletionHistoryCostBox", "MaintenanceCompletionHistoryNoteBox" })
+        {
+            var field = System.Xml.Linq.XDocument.Parse(maintenanceCompletionXaml).Descendants()
+                .Single(element => (string?)element.Attribute("AutomationProperties.AutomationId") == id);
+            Assert.Equal("{Binding AddHistory}", (string?)field.Attribute("IsVisible"));
+        }
         Assert.Contains("AutomationProperties.AutomationId=\"SaveMaintenanceCompletionButton\"", maintenanceCompletionXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"CancelMaintenanceCompletionButton\"", maintenanceCompletionXaml);
         Assert.Contains("xmlns:i18n=\"using:Vehimap.Desktop.Localization\"", maintenanceCompletionXaml);

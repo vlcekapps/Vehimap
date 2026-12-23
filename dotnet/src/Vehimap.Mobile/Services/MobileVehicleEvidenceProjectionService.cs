@@ -220,7 +220,8 @@ internal sealed class MobileVehicleEvidenceProjectionService
                         validity,
                         attachmentMode,
                         attachmentState,
-                        notePart),
+                        notePart,
+                        price),
                     itemType,
                     attachmentState,
                     BuildRecordDetailLines(

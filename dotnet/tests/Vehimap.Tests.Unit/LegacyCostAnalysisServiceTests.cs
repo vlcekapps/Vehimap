@@ -11,6 +11,61 @@ namespace Vehimap.Tests.Unit;
 public sealed class LegacyCostAnalysisServiceTests
 {
     [Fact]
+    public void Fleet_rate_is_not_computed_from_costs_and_mileage_of_different_vehicles()
+    {
+        var car = new Vehicle("a", "One", "", "", "", "", "", "", "", "", "", "");
+        var data = new VehimapDataSet
+        {
+            Vehicles = [car, car with { Id = "b", Name = "Two" }],
+            HistoryEntries =
+            [
+                new("h1", "a", "1.1.2026", "Service", "100", "100", ""),
+                new("h2", "a", "2.1.2026", "Service", "200", "", ""),
+                new("h3", "b", "1.1.2026", "Service", "100", "200", "")
+            ]
+        };
+        var service = new LegacyCostAnalysisService();
+        var end = new DateOnly(2026, 2, 1);
+        var partial = service.BuildYearToDateSummary(data, end);
+        Assert.Equal(300m, partial.TotalCost);
+        Assert.Equal(100, partial.DistanceKm);
+        Assert.Equal(1m, partial.Vehicles.Single(row => row.VehicleId == "a").CostPerKm);
+        Assert.Equal(1, partial.CostPerKmUnavailableCount);
+        Assert.Null(partial.CostPerKm);
+        Assert.Null(partial.CostPerKmDifference);
+
+        data.HistoryEntries.Add(new("h4", "b", "2.1.2026", "Service", "150", "", ""));
+        var complete = service.BuildYearToDateSummary(data, end);
+        Assert.Equal(2m, complete.CostPerKm);
+        Assert.Equal(0, complete.CostPerKmUnavailableCount);
+
+        data.HistoryEntries[3] = data.HistoryEntries[3] with { Odometer = "90" };
+        Assert.Null(service.BuildYearToDateSummary(data, end).CostPerKm);
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("0", true)]
+    public void Distance_is_independent_of_cost_and_explicit_zero_is_not_missing(string price, bool hasPrice)
+    {
+        var data = new VehimapDataSet
+        {
+            Vehicles = [new("v", "One", "", "", "", "", "", "", "", "", "", "")],
+            FuelEntries =
+            [
+                new("1", "v", "1.1.2026", "100", "10", price, true, "", ""),
+                new("2", "v", "2.1.2026", "200", "10", "", true, "", "")
+            ]
+        };
+
+        var summary = new LegacyCostAnalysisService().BuildYearToDateSummary(data, new DateOnly(2026, 2, 1));
+        Assert.Equal(100, summary.DistanceKm);
+        Assert.Equal(hasPrice ? 0 : 1, summary.ActiveWithoutCostCount);
+        Assert.Equal(hasPrice ? 0m : (decimal?)null, summary.CostPerKm);
+        Assert.Equal(summary.CostPerKm, Assert.Single(summary.Vehicles).CostPerKm);
+    }
+
+    [Fact]
     public void BuildYearToDateSummary_calculates_costs_distance_and_cost_per_km()
     {
         var today = new DateOnly(2026, 4, 1);

@@ -81,6 +81,15 @@ public sealed partial class MaintenanceCompletionDialogViewModel : ObservableObj
 
     public string? ErrorFocusTarget { get; private set; }
 
+    partial void OnAddHistoryChanged(bool value)
+    {
+        if (!value && ErrorFocusTarget == "MaintenanceCompletionHistoryCostBox")
+        {
+            ErrorMessage = string.Empty;
+            ErrorFocusTarget = null;
+        }
+    }
+
     public bool TryBuildResult(out MaintenanceCompletionDialogResult? result)
     {
         ErrorMessage = string.Empty;
@@ -112,7 +121,7 @@ public sealed partial class MaintenanceCompletionDialogViewModel : ObservableObj
             return false;
         }
 
-        var historyCostText = (HistoryCost ?? string.Empty).Trim();
+        var historyCostText = AddHistory ? (HistoryCost ?? string.Empty).Trim() : string.Empty;
         var normalizedCost = string.Empty;
         if (!string.IsNullOrWhiteSpace(historyCostText))
         {
@@ -130,7 +139,7 @@ public sealed partial class MaintenanceCompletionDialogViewModel : ObservableObj
             normalizedOdometer,
             AddHistory,
             normalizedCost,
-            (HistoryNote ?? string.Empty).Trim());
+            AddHistory ? (HistoryNote ?? string.Empty).Trim() : string.Empty);
         return true;
     }
 

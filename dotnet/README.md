@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Řazení, náklady a dokončení údržby
+
+Řazení v evidencích používá původní hodnoty, nikoli texty s jednotkami. Plány údržby s intervalem podle vzdálenosti se řadí odděleně od čistě časových. U dokladů rozhoduje konec platnosti, případně začátek. Při neúplných údajích zůstávají dostupné součty evidovaných nákladů a naměřená vzdálenost, ne zavádějící cena za jednotku vzdálenosti celé flotily.
+
+Živý test `dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Maintenance` používá izolovanou kopii Windows nightly a Appium. Kontroluje samostatné okno údržby, přístupné názvy s jednotkami, průchod formulářem se zápisem do historie i bez něj a návrat po Escape. Podrobnosti viz [audit před betou](docs/PRE-BETA-AUDIT.md).
+
 ## Doklady a potvrzení odstranění před betou
 
 Čtení cest k přílohám sdílí `RecordAttachmentPolicy`. Neplatný odkaz nesmí přerušit sestavení auditu ani vyhledávání. Při zápisu a importu zůstává povinná přísná kontrola spravovaných cest. Pravidla pro místní soubory a limity popisuje [IMPORT-SAFETY.md](docs/IMPORT-SAFETY.md).

@@ -11,6 +11,10 @@ public sealed record VehicleMaintenanceItemViewModel(
     string Status,
     string Note)
 {
+    internal int? IntervalKm { get; init; }
+    internal int? IntervalMonths { get; init; }
+    internal DateOnly? LastServiceDate { get; init; }
+
     public string AccessibleLabel =>
         DesktopLocalization.Localizer.Format("MaintenanceItem.AccessibleLabel", Title, Interval, LastService, Status, Note);
 

@@ -478,6 +478,8 @@ public sealed class MobilePlatformFoundationTests
             Assert.Contains("Liability insurance", recordItem.SecondaryText, StringComparison.Ordinal);
             Assert.Contains("Pojišťovna U lesa", recordItem.SecondaryText, StringComparison.Ordinal);
             Assert.Contains("$1,250.50", recordItem.TertiaryText, StringComparison.Ordinal);
+            Assert.Contains("price $1,250.50", recordItem.AccessibleLabel, StringComparison.Ordinal);
+            Assert.DoesNotContain("attachments/", recordItem.AccessibleLabel, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("File available", recordItem.ItemStatus, StringComparison.Ordinal);
             Assert.Contains("Uživatelská poznámka k dokladu", recordItem.AccessibleLabel, StringComparison.Ordinal);
             Assert.DoesNotContain(

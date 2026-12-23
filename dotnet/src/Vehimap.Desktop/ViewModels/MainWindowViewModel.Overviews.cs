@@ -455,21 +455,12 @@ public sealed partial class MainWindowViewModel
         return summary;
     }
 
-    private static VehicleTimelineItemViewModel CreateTimelineItemViewModel(VehicleTimelineItem item) => new(
-        item.Kind,
-        item.KindLabel,
-        item.DateText,
-        item.Title,
-        item.Detail,
-        item.Status,
-        item.VehicleName,
-        item.VehicleId,
-        item.EntryId,
-        item.IsFuture,
-        item.Note);
+    private static VehicleTimelineItemViewModel CreateTimelineItemViewModel(VehicleTimelineItem item) =>
+        VehicleTimelineItemViewModel.FromTimeline(item);
 
     private static string BuildOverviewVehicleDetail(Vehicle vehicle) =>
-        string.Join(" | ", new[] { vehicle.Plate, vehicle.MakeModel, vehicle.Category }
+        string.Join(" | ", new[] { vehicle.Plate, vehicle.MakeModel,
+            LegacyKnownValueDisplayService.FormatCategory(vehicle.Category, DesktopLocalization.Localizer) }
             .Where(part => !string.IsNullOrWhiteSpace(part)));
 
     private void OpenOverviewTimelineItem(VehicleTimelineItemViewModel item)

@@ -576,6 +576,88 @@ public sealed class DesktopProjectionAndNavigationServiceTests
         Assert.DoesNotContain(" km", item.Status, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("cs-CZ", "space", "comma", "km", "l", "CZK", "1 002 km", "1 234,50 Kč", "01.02.2026")]
+    [InlineData("en-US", "comma", "dot", "mi", "us_gal", "USD", "623 mi", "$1,234.50", "2/1/2026")]
+    public void Workspaces_sort_canonical_values_and_expose_localized_history_and_receipt_amounts(
+        string language, string group, string point, string distance, string volume, string currency,
+        string expectedOdometer, string expectedPrice, string expectedDate)
+    {
+        var culture = CultureInfo.GetCultureInfo(language);
+        var service = new DesktopProjectionService(new ResourceAppLocalizer(culture), culture);
+        service.ApplySupportedSettings(CreateSettings(language, group, point, distance, volume, currency));
+        var today = new DateOnly(2026, 1, 1);
+        var data = new VehimapDataSet
+        {
+            HistoryEntries =
+            [
+                new("b", "v", "02.01.2026", "B", "1003", "2000", ""),
+                new("a", "v", "01.02.2026", "A", "1002", "1234.50", "Original"),
+                new("c", "v", "", "C", "", "", "")
+            ],
+            FuelEntries =
+            [
+                new("b", "v", "02.01.2026", "1003", "10.01", "2000", true, "", ""),
+                new("a", "v", "01.02.2026", "1002", "10", "1234.50", true, "", ""),
+                new("c", "v", "", "", "", "", false, "", "")
+            ],
+            Records =
+            [
+                new("b", "v", "", "A", "", "01/2025", "01/2027", "2000", VehicleRecordAttachmentMode.External, "", ""),
+                new("a", "v", "", "B", "", "12/2026", "", "1234.50", VehicleRecordAttachmentMode.External, "", ""),
+                new("c", "v", "", "C", "", "", "", "", VehicleRecordAttachmentMode.External, "", "")
+            ],
+            MaintenancePlans =
+            [
+                new("b", "v", "A", "10000", "", "02.01.2026", "0", true, ""),
+                new("a", "v", "B", "9000", "", "01.02.2026", "0", true, ""),
+                new("c", "v", "C", "", "12", "", "", true, "")
+            ],
+            Reminders =
+            [
+                new("a", "v", "A", "01.02.2026", "", "", ""),
+                new("b", "v", "B", "02.01.2026", "", "", "")
+            ]
+        };
+        var history = service.BuildHistory(data, "v").Items;
+        var vehicle = new VehicleListItemViewModel("v", "Test", "", "", "", "", "", "", "", "", "");
+        var recent = service.BuildVehicleDetail(data, vehicle).RecentHistory.First();
+        Assert.Equal(history.First(), recent);
+        Assert.Contains(expectedDate, recent.AccessibleLabel);
+        Assert.Contains(expectedOdometer, recent.AccessibleLabel);
+        Assert.Contains(expectedPrice, recent.AccessibleLabel);
+        Assert.Contains("Original", recent.AccessibleLabel);
+        var fuel = service.BuildFuel(data, "v").Items;
+        if (language == "en-US")
+        {
+            Assert.Equal(fuel[0].Odometer, fuel[1].Odometer);
+            Assert.Equal(fuel[0].FuelAmount, fuel[1].FuelAmount);
+        }
+        var records = service.BuildRecords(null, data, "v", _ => "").Items;
+        Assert.Contains(expectedPrice, records.First().AccessibleLabel);
+        var maintenance = service.BuildMaintenance(data, "v", today).Items;
+        var reminders = service.BuildReminders(data, "v", today).Items;
+        foreach (var desc in new[] { false, true })
+        {
+            var order = desc ? new[] { "b", "a", "c" } : ["a", "b", "c"];
+            var dates = desc ? new[] { "a", "b", "c" } : ["b", "a", "c"];
+            Assert.Equal(order, WorkspaceSortHelpers.SortHistory(history, WorkspaceSortHelpers.OdometerSortOption, desc).Select(x => x.Id));
+            Assert.Equal(order, WorkspaceSortHelpers.SortHistory(history, WorkspaceSortHelpers.CostSortOption, desc).Select(x => x.Id));
+            Assert.Equal(dates, WorkspaceSortHelpers.SortHistory(history, WorkspaceSortHelpers.DateSortOption, desc).Select(x => x.Id));
+            foreach (var option in WorkspaceSortHelpers.FuelSortOptions.Where(x => x.Value is
+                WorkspaceSortHelpers.FuelVolumeSortKey or WorkspaceSortHelpers.OdometerSortKey or WorkspaceSortHelpers.TotalCostSortKey))
+            {
+                Assert.Equal(order, WorkspaceSortHelpers.SortFuel(fuel, option, desc).Select(x => x.Id));
+            }
+            Assert.Equal(order, WorkspaceSortHelpers.SortRecords(records, WorkspaceSortHelpers.ValiditySortOption, desc).Select(x => x.Id));
+            Assert.Equal(order, WorkspaceSortHelpers.SortRecords(records, WorkspaceSortHelpers.CostSortOption, desc).Select(x => x.Id));
+            Assert.Equal(order, WorkspaceSortHelpers.SortMaintenance(maintenance, WorkspaceSortHelpers.IntervalSortOption, desc).Select(x => x.Id));
+            var last = WorkspaceSortHelpers.MaintenanceSortOptions.Single(x => x.Value == WorkspaceSortHelpers.LastServiceSortKey);
+            Assert.Equal(dates, WorkspaceSortHelpers.SortMaintenance(maintenance, last, desc).Select(x => x.Id));
+            Assert.Equal(dates.Take(2), WorkspaceSortHelpers.SortReminders(reminders, WorkspaceSortHelpers.DueDateSortOption, desc).Select(x => x.Id));
+        }
+    }
+
     [Fact]
     public void Projection_service_formats_full_dates_for_selected_ui_language()
     {

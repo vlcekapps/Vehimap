@@ -637,7 +637,7 @@ Vozidlo: {2}
   <data name="RecordWorkspace.SearchSummary.Filtered.Other" xml:space="preserve"><value>Hledání „{0}“ našlo {1} dokladů.</value></data>
   <data name="RecordItem.ProviderPart" xml:space="preserve"><value>, poskytovatel {0}</value></data>
   <data name="RecordItem.NotePart" xml:space="preserve"><value>, poznámka {0}</value></data>
-  <data name="RecordItem.AccessibleLabel" xml:space="preserve"><value>{0}, {1}{2}, platnost {3}, režim {4}, stav přílohy {5}{6}</value></data>
+  <data name="RecordItem.AccessibleLabel" xml:space="preserve"><value>{0}, {1}{2}, platnost {3}, cena {7}, režim {4}, stav přílohy {5}{6}</value></data>
   <data name="RecordAttachmentAction.CopyPathFailed" xml:space="preserve"><value>Cestu dokladu se nepodařilo zkopírovat.</value></data>
   <data name="RecordAttachmentAction.FileOpened" xml:space="preserve"><value>Příloha dokladu byla otevřena: {0}.</value></data>
   <data name="RecordAttachmentAction.FileOpenFailed" xml:space="preserve"><value>Přílohu dokladu se nepodařilo otevřít.</value></data>

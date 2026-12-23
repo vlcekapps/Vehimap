@@ -71,21 +71,16 @@ public partial class MaintenanceWorkspaceView : WorkspaceViewBase<MaintenanceWor
 
     private async Task OpenMaintenanceTemplatesDialogAsync()
     {
-        if (ViewModel is null)
+        if (ActiveDialogOwner is not { } owner || ViewModel is not { } workspace)
         {
             return;
         }
 
-        var preview = ViewModel.BuildMaintenanceTemplatePreview();
+        var preview = workspace.BuildMaintenanceTemplatePreview();
         if (preview.TotalMissingCount == 0)
         {
-            ViewModel.SetMaintenanceTemplateStatus(
+            workspace.SetMaintenanceTemplateStatus(
                 DesktopLocalization.Localizer.GetString("MaintenanceWorkspace.Status.NoMissingTemplates"));
-            return;
-        }
-
-        if (TopLevel.GetTopLevel(this) is not Window owner)
-        {
             return;
         }
 
@@ -93,18 +88,18 @@ public partial class MaintenanceWorkspaceView : WorkspaceViewBase<MaintenanceWor
         {
             DataContext = VehicleStarterBundleDialogViewModel.CreateMaintenanceTemplates(
                 preview,
-                ViewModel.CurrentCulturePreferences,
-                ViewModel.CurrentUnitPreferences)
+                workspace.CurrentCulturePreferences,
+                workspace.CurrentUnitPreferences)
         };
 
         var result = await dialog.ShowDialog<VehicleStarterBundleDialogResult?>(owner);
-        if (result is null)
+        if (result is null || !ReferenceEquals(workspace, ViewModel))
         {
             return;
         }
 
-        var message = await ViewModel.ApplyMaintenanceTemplatesAsync(result.SelectedItems);
-        ViewModel.SetMaintenanceTemplateStatus(message);
+        var message = await workspace.ApplyMaintenanceTemplatesAsync(result.SelectedItems);
+        workspace.SetMaintenanceTemplateStatus(message);
     }
 
     private async void OnMaintenanceCompletionRequested(object? sender, EventArgs e)
@@ -114,21 +109,16 @@ public partial class MaintenanceWorkspaceView : WorkspaceViewBase<MaintenanceWor
 
     private async Task OpenMaintenanceCompletionDialogAsync()
     {
-        if (ViewModel is null)
+        if (ActiveDialogOwner is not { } owner || ViewModel is not { } workspace)
         {
             return;
         }
 
-        var dialogViewModel = ViewModel.BuildMaintenanceCompletionDialogViewModel();
+        var dialogViewModel = workspace.BuildMaintenanceCompletionDialogViewModel();
         if (dialogViewModel is null)
         {
-            ViewModel.SetMaintenanceStatus(
+            workspace.SetMaintenanceStatus(
                 DesktopLocalization.Localizer.GetString("MaintenanceWorkspace.Status.SelectMaintenancePlan"));
-            return;
-        }
-
-        if (TopLevel.GetTopLevel(this) is not Window owner)
-        {
             return;
         }
 
@@ -138,12 +128,12 @@ public partial class MaintenanceWorkspaceView : WorkspaceViewBase<MaintenanceWor
         };
 
         var result = await dialog.ShowDialog<MaintenanceCompletionDialogResult?>(owner);
-        if (result is null)
+        if (result is null || !ReferenceEquals(workspace, ViewModel))
         {
             return;
         }
 
-        var message = await ViewModel.ApplyMaintenanceCompletionAsync(result);
-        ViewModel.SetMaintenanceStatus(message);
+        var message = await workspace.ApplyMaintenanceCompletionAsync(result);
+        workspace.SetMaintenanceStatus(message);
     }
 }

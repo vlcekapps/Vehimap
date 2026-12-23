@@ -59,6 +59,7 @@
                 <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding RecordType}" />
                 <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Provider}" />
                 <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Validity}" />
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Price}" TextWrapping="Wrap" />
                 <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding AttachmentMode}" />
                 <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding AttachmentState}" TextWrapping="Wrap" />
               </StackPanel>
