@@ -472,6 +472,10 @@ public sealed partial class MainWindowViewModel
         return ShellStatus;
     }
 
+    // Repair reminders belong in the audit/dashboard, never in desktop notifications or their activation targets.
+    private IEnumerable<AuditItemViewModel> NotificationAuditItems =>
+        AuditItems.Where(item => item.EntityKind != ApplicationEntityKinds.Repair);
+
     internal DesktopBackgroundSnapshot BuildBackgroundSnapshot()
     {
         var attentionTimelineItems = BuildBackgroundAttentionItems();
@@ -502,14 +506,13 @@ public sealed partial class MainWindowViewModel
         {
             return new DesktopBackgroundSnapshot(
                 string.Join(Environment.NewLine, toolTipLines),
-                $"timeline|{attentionTimelineItems.Count}|{firstAttention.VehicleId}|{firstAttention.Kind}|{firstAttention.EntryId}|{firstAttention.Date}",
+                FormattableString.Invariant($"timeline|{attentionTimelineItems.Count}|{firstAttention.VehicleId}|{firstAttention.Kind}|{firstAttention.EntryId}|{firstAttention.SortDate:yyyy-MM-dd}"),
                 FormatPlural("AppShell.Background.NotificationTimelineTitle", attentionTimelineItems.Count, attentionTimelineItems.Count),
                 LFO("AppShell.Background.NotificationTimelineMessage", firstAttention.VehicleName, firstAttention.Title, firstAttention.Date, firstAttention.Status),
                 true);
         }
 
-        // Repair reminders belong in the audit/dashboard, never in desktop notifications.
-        var notificationAuditItems = AuditItems.Where(item => item.EntityKind != ApplicationEntityKinds.Repair).ToList();
+        var notificationAuditItems = NotificationAuditItems.ToList();
         if (notificationAuditItems.Count > 0)
         {
             var firstAudit = notificationAuditItems[0];
@@ -533,7 +536,7 @@ public sealed partial class MainWindowViewModel
     {
         return _timelineService.BuildFleetDeadlines(_dataSet, DateOnly.FromDateTime(DateTime.Today))
             .Values.SelectMany(items => items)
-            .Where(item => IsTimelineStatusAttention(item.Status))
+            .Where(item => item.Attention != DeadlineAttention.None)
             .OrderBy(item => item.IsFuture ? 1 : 0)
             .ThenBy(item => item.IsFuture ? item.Date.DayNumber : -item.Date.DayNumber)
             .ThenBy(item => item.VehicleName, StringComparer.CurrentCultureIgnoreCase)

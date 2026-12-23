@@ -1667,7 +1667,8 @@ public sealed class I18nFoundationTests
         Assert.Contains("SmartAdvisor.Status.Empty", service);
         Assert.Contains("SmartAdvisor.Detail.FuelAnalysis", service);
         Assert.Contains("SmartAdvisor.Title.CostPerDistanceUnavailable", service);
-        Assert.Contains("Timeline.Status.OverDistanceLimit", service);
+        Assert.Contains("timeline.Attention", service);
+        Assert.DoesNotContain("ContainsLocalizedStatus", service);
         Assert.DoesNotContain("SmartAdvisor.Title.CostPerKmUnavailable", service);
         Assert.DoesNotContain("Po limitu", service);
         Assert.DoesNotContain("Over distance limit", service);
@@ -1765,7 +1766,8 @@ public sealed class I18nFoundationTests
         Assert.Contains("GlobalSearch.Attachment.Managed", service);
         Assert.Contains("FormatDistanceFromKilometers", service);
         Assert.Contains("FormatFuelVolume", service);
-        Assert.Contains("LocalizedResourceValueMatcher.Matches", service);
+        Assert.Contains("DeadlineAttention.None", service);
+        Assert.DoesNotContain("Timeline.Status.NoAlert", service);
         Assert.DoesNotContain("NeutralTimelineStatusCs", service);
         Assert.DoesNotContain("NeutralTimelineStatusEn", service);
         Assert.DoesNotContain("FormatFuelLiters", service);
@@ -1838,12 +1840,12 @@ public sealed class I18nFoundationTests
         Assert.Contains("QuickActions.Status.NearestTechnical", quickActionsViewModel);
         Assert.Contains("QuickActions.Status.ReviewRecordOpened", quickActionsViewModel);
         Assert.Contains("QuickActions.Status.OpenedBackgroundTimeline", quickActionsViewModel);
-        Assert.Contains("Timeline.Status.NoAlert", quickActionsViewModel);
-        Assert.Contains("LocalizedCompatibilityAliases.MatchesAnyResource", quickActionsViewModel);
+        Assert.Contains("item.Attention != DeadlineAttention.None", quickActionsViewModel);
+        Assert.DoesNotContain("Timeline.Status.NoAlert", quickActionsViewModel);
         Assert.DoesNotContain("QuickActionNoAlertLegacy", quickActionsViewModel);
         Assert.Contains("Overview.Filter.GreenCards", overviewFilterOptions);
         Assert.Contains("Overview.MissingGreen.Title", quickActionsViewModel);
-        Assert.Contains("IsTimelineStatusAttention(item.Status)", appShellViewModel);
+        Assert.Contains("item.Attention != DeadlineAttention.None", appShellViewModel);
         Assert.Contains("WorkspaceStatus.TimelineRefreshed", workspaceStateViewModel);
         Assert.Contains("WorkspaceStatus.SmartAdvisorOpenedEntity", workspaceStateViewModel);
         Assert.DoesNotMatch(CzechDiacriticsRegex(), quickActionsViewModel);

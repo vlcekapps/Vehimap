@@ -11,6 +11,51 @@ namespace Vehimap.Tests.Unit;
 public sealed class LegacyTimelineServiceTests
 {
     [Fact]
+    public void Missing_or_invalid_reminder_preferences_match_settings_at_day_30_and_31()
+    {
+        var data = new VehimapDataSet
+        {
+            Vehicles = [new Vehicle("v", "Test", "", "", "", "", "", "", "", "31.01.2028", "", "01/2028")]
+        };
+        data.Settings.SetValue("notifications", "technical_reminder_days", "-5");
+        var service = new LegacyTimelineService();
+        var today = new DateOnly(2028, 1, 1);
+
+        Assert.All(service.BuildFleetDeadlines(data, today.AddDays(-1))["v"], item =>
+        {
+            Assert.Equal(DeadlineAttention.None, item.Attention);
+            Assert.Empty(item.Status);
+        });
+        Assert.All(service.BuildFleetDeadlines(data, today)["v"], item => Assert.Equal(DeadlineAttention.Upcoming, item.Attention));
+        Assert.All(service.BuildFleetDeadlines(data, today.AddDays(30))["v"], item => Assert.Equal(DeadlineAttention.DueNow, item.Attention));
+        Assert.All(service.BuildFleetDeadlines(data, today.AddDays(31))["v"], item => Assert.Equal(DeadlineAttention.Overdue, item.Attention));
+    }
+
+    [Fact]
+    public void Calendar_deadline_and_distance_alert_are_independent_and_export_uses_selected_units()
+    {
+        var data = new VehimapDataSet
+        {
+            Vehicles = [new Vehicle("v", "Test", "", "", "", "", "", "", "", "", "", "")],
+            HistoryEntries = [new VehicleHistoryEntry("h", "v", "01.01.2027", "Service", "1609", "", "")],
+            MaintenancePlans = [new MaintenancePlan("p", "v", "Oil", "609", "12", "01.01.2027", "1000", true, "")]
+        };
+        data.Settings.SetValue("app", "language", "en-US");
+        data.Settings.SetValue("app", "distance_unit", "mi");
+        data.Settings.SetValue("app", "thousands_separator", "none");
+        var localizer = new ResourceAppLocalizer(CultureInfo.GetCultureInfo("en-US"));
+        var service = new LegacyTimelineService(localizer);
+        var today = new DateOnly(2027, 4, 1);
+        var due = Assert.Single(service.BuildFleetDeadlines(data, today)["v"]);
+        Assert.Equal(DeadlineAttention.DueNow, due.Attention);
+        Assert.Equal("Service now", due.Status);
+        Assert.True(due.IsFuture);
+        var calendar = new LegacyCalendarExportService(service, localizer).BuildUpcomingCalendar(data, today, DateTimeOffset.UnixEpoch);
+        Assert.Contains("1000 mi", Assert.Single(calendar.Items).Description);
+        Assert.Contains("DTSTART;VALUE=DATE:20280101", calendar.IcsContent);
+    }
+
+    [Fact]
     public void BuildVehicleTimeline_combines_multiple_sources_and_sorts_future_before_past()
     {
         var today = new DateOnly(2026, 4, 1);

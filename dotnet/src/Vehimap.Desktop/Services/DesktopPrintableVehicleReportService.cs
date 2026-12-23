@@ -173,19 +173,14 @@ internal sealed class DesktopPrintableVehicleReportService
         AddTimelineStatusPart(parts, timelineItems, "technical", localizer.GetString("PrintableReport.Status.Technical"));
         AddTimelineStatusPart(parts, timelineItems, "green", localizer.GetString("PrintableReport.Status.GreenCard"));
         AddTimelineStatusPart(parts, timelineItems, "custom", localizer.GetString("PrintableReport.Status.Reminder"));
+        AddTimelineStatusPart(parts, timelineItems, "record", localizer.GetString("Timeline.Kind.Record"));
         AddTimelineStatusPart(parts, timelineItems, "maintenance", localizer.GetString("PrintableReport.Status.Maintenance"));
         return string.Join(" | ", parts);
     }
 
     private static void AddTimelineStatusPart(List<string> parts, IReadOnlyList<VehicleTimelineItem> timelineItems, string kind, string label)
     {
-        var relevantStatus = timelineItems
-            .Where(item => string.Equals(item.Kind, kind, StringComparison.Ordinal))
-            .Select(item => item.Status)
-            .Where(status => !string.IsNullOrWhiteSpace(status) && !IsNoAlertStatus(status))
-            .OrderBy(GetStatusPriority)
-            .ThenBy(status => status, StringComparer.CurrentCultureIgnoreCase)
-            .FirstOrDefault();
+        var relevantStatus = VehicleTimelineItem.MostUrgent(timelineItems, kind)?.Status;
 
         if (!string.IsNullOrWhiteSpace(relevantStatus))
         {
@@ -193,40 +188,6 @@ internal sealed class DesktopPrintableVehicleReportService
         }
     }
 
-    private static int GetStatusPriority(string status)
-    {
-        if (ContainsResourceStatus(status,
-                "Timeline.Status.Overdue",
-                "Timeline.Status.OverDistanceLimit",
-                "Maintenance.Status.Overdue",
-                "Maintenance.Status.OverDistanceLimit",
-                "Reminder.Status.Overdue"))
-        {
-            return 0;
-        }
-
-        if (MatchesResourceStatus(status,
-                "Timeline.Status.Today",
-                "Reminder.Status.Today",
-                "Maintenance.Status.Today",
-                "Maintenance.Status.Now"))
-        {
-            return 1;
-        }
-
-        if (StartsWithResourceStatusPrefix(status,
-                "Timeline.Status.DaysLeft",
-                "Timeline.Status.WithinDistance",
-                "Maintenance.Status.InDays",
-                "Maintenance.Status.InOneDay",
-                "Maintenance.Status.InDistance",
-                "Reminder.Status.InDays"))
-        {
-            return 2;
-        }
-
-        return 3;
-    }
 
     private static int BuildDueSortKey(string? dueText)
     {
@@ -238,39 +199,6 @@ internal sealed class DesktopPrintableVehicleReportService
         return dueDate.DayNumber;
     }
 
-    private static bool IsNoAlertStatus(string status) =>
-        MatchesResourceStatus(status, "Timeline.Status.NoAlert");
-
-    private static bool MatchesResourceStatus(string status, params string[] keys) =>
-        ResourceStatusValues(keys)
-            .Any(value => string.Equals(status, value, StringComparison.OrdinalIgnoreCase));
-
-    private static bool ContainsResourceStatus(string status, params string[] keys) =>
-        ResourceStatusValues(keys)
-            .Any(value => !string.IsNullOrWhiteSpace(value) && status.Contains(value, StringComparison.OrdinalIgnoreCase));
-
-    private static bool StartsWithResourceStatusPrefix(string status, params string[] keys) =>
-        ResourceStatusValues(keys)
-            .Select(GetTemplatePrefix)
-            .Where(prefix => !string.IsNullOrWhiteSpace(prefix))
-            .Any(prefix => status.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
-
-    private static IEnumerable<string> ResourceStatusValues(IEnumerable<string> keys)
-    {
-        foreach (var key in keys)
-        {
-            yield return EnglishStatusLocalizer.GetString(key);
-            yield return CzechStatusLocalizer.GetString(key);
-        }
-    }
-
-    private static string GetTemplatePrefix(string value)
-    {
-        var placeholderIndex = value.IndexOf("{0}", StringComparison.Ordinal);
-        return placeholderIndex < 0
-            ? value
-            : value[..placeholderIndex];
-    }
 
     private static string FormatCategory(string? value, IAppLocalizer localizer) =>
         LegacyKnownValueDisplayService.FormatCategory(value, localizer);
@@ -278,11 +206,6 @@ internal sealed class DesktopPrintableVehicleReportService
     private static string FormatVehicleState(string? value, IAppLocalizer localizer) =>
         LegacyKnownValueDisplayService.FormatVehicleState(value, localizer);
 
-    private static readonly IAppLocalizer EnglishStatusLocalizer =
-        new ResourceAppLocalizer(CultureInfo.GetCultureInfo(AppCultureService.EnglishLanguage));
-
-    private static readonly IAppLocalizer CzechStatusLocalizer =
-        new ResourceAppLocalizer(CultureInfo.GetCultureInfo(AppCultureService.CzechLanguage));
 
     private string L(string key) => _localizer.GetString(key);
 

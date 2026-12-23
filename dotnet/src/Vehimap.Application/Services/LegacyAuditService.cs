@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-using System.Globalization;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Models;
 using Vehimap.Domain.Enums;
@@ -114,9 +113,7 @@ public sealed class LegacyAuditService : IAuditService
                     L("Audit.Message.MissingAttachment")));
             }
 
-            if (VehimapValueParser.TryParseMonthYear(record.ValidFrom, out var validFrom)
-                && VehimapValueParser.TryParseMonthYear(record.ValidTo, out var validTo)
-                && validFrom > validTo)
+            if (VehicleDateService.HasInvalidRange(record.ValidFrom, record.ValidTo))
             {
                 items.Add(new AuditItem(
                     AuditSeverity.Error,
@@ -160,7 +157,7 @@ public sealed class LegacyAuditService : IAuditService
 
         AddHistoryAuditItems(items, vehiclesById, dataSet.HistoryEntries);
         AddFuelAuditItems(items, vehiclesById, dataSet.FuelEntries);
-        AddMaintenanceAuditItems(items, vehiclesById, dataSet.MaintenancePlans, dataSet.HistoryEntries, dataSet.FuelEntries);
+        AddMaintenanceAuditItems(items, vehiclesById, dataSet);
 
         items.AddRange(new VehicleRepairService(_localizer).BuildAudit(dataSet, DateOnly.FromDateTime(DateTime.Today)));
         return items
@@ -260,60 +257,41 @@ public sealed class LegacyAuditService : IAuditService
     private void AddMaintenanceAuditItems(
         List<AuditItem> items,
         IReadOnlyDictionary<string, Vehicle> vehiclesById,
-        IEnumerable<MaintenancePlan> maintenancePlans,
-        IEnumerable<VehicleHistoryEntry> historyEntries,
-        IEnumerable<FuelEntry> fuelEntries)
+        VehimapDataSet dataSet)
     {
-        var currentOdometers = BuildCurrentOdometerLookup(historyEntries, fuelEntries);
+        if (dataSet.MaintenancePlans.Count == 0) return;
 
-        foreach (var plan in maintenancePlans)
+        var settings = new DesktopSupportedSettingsService().Read(dataSet.Settings);
+        var formatter = new LegacyTimelineService(_localizer);
+        formatter.ApplySupportedSettings(settings);
+        var currentOdometers = LegacyTimelineService.BuildCurrentOdometerLookup(dataSet);
+        foreach (var plan in dataSet.MaintenancePlans)
         {
-            if (!plan.IsActive || !VehimapValueParser.TryParseOdometer(plan.IntervalKm, out _))
-            {
-                continue;
-            }
+            var current = currentOdometers.GetValueOrDefault(plan.VehicleId);
+            var distance = LegacyTimelineService.EvaluateServiceDistance(plan, current, settings.MaintenanceReminderKm);
+            if (distance.Attention == DeadlineAttention.None) continue;
 
-            if (currentOdometers.ContainsKey(plan.VehicleId))
-            {
-                continue;
-            }
+            // Dated plans already have a timeline alert. Do not invent a date for mileage-only plans.
+            var missing = distance.Attention == DeadlineAttention.MissingReading;
+            if (!missing && LegacyTimelineService.TryGetServiceDate(plan, out _)) continue;
 
-            var vehicle = vehiclesById.GetValueOrDefault(plan.VehicleId);
-            var vehicleName = vehicle?.Name ?? L("Common.UnknownVehicle");
+            var title = string.IsNullOrWhiteSpace(plan.Title) ? L("Timeline.Value.ServiceTask") : plan.Title;
+            var detail = missing && !current.HasValue
+                ? L("Audit.Message.MaintenanceMissingUsableOdometer")
+                : formatter.FormatDistanceStatus(distance);
             items.Add(new AuditItem(
                 AuditSeverity.Warning,
                 L("Audit.Category.Maintenance"),
                 plan.VehicleId,
-                vehicleName,
+                vehiclesById.GetValueOrDefault(plan.VehicleId)?.Name ?? L("Common.UnknownVehicle"),
                 EntityMaintenance,
                 plan.Id,
-                L("Audit.Title.MissingUsableOdometer"),
-                L("Audit.Message.MaintenanceMissingUsableOdometer")));
-        }
-    }
-
-    private static Dictionary<string, int> BuildCurrentOdometerLookup(IEnumerable<VehicleHistoryEntry> historyEntries, IEnumerable<FuelEntry> fuelEntries)
-    {
-        var latestByVehicle = new Dictionary<string, (DateOnly Date, int Odometer)>(StringComparer.Ordinal);
-
-        foreach (var sample in historyEntries.Select(entry => new OdometerSample(entry.VehicleId, entry.Id, EntityHistory, entry.EventDate, entry.Odometer))
-                     .Concat(fuelEntries.Select(entry => new OdometerSample(entry.VehicleId, entry.Id, EntityFuel, entry.EntryDate, entry.Odometer))))
-        {
-            if (!VehimapValueParser.TryParseEventDate(sample.DateText, out var sampleDate)
-                || !VehimapValueParser.TryParseOdometer(sample.OdometerText, out var odometer))
+                missing ? L("Audit.Title.MissingUsableOdometer") : LF("Audit.Title.MaintenanceDistance", title),
+                missing ? LF("Audit.Message.MaintenanceReading", title, detail) : detail)
             {
-                continue;
-            }
-
-            if (!latestByVehicle.TryGetValue(sample.VehicleId, out var current)
-                || sampleDate > current.Date
-                || (sampleDate == current.Date && odometer > current.Odometer))
-            {
-                latestByVehicle[sample.VehicleId] = (sampleDate, odometer);
-            }
+                DistanceAttention = distance.Attention
+            });
         }
-
-        return latestByVehicle.ToDictionary(item => item.Key, item => item.Value.Odometer, StringComparer.Ordinal);
     }
 
     private void AddOdometerRegressionAuditItems(
@@ -393,8 +371,7 @@ public sealed class LegacyAuditService : IAuditService
             ? (meta.State ?? string.Empty).Trim()
             : string.Empty;
 
-        return state.Equals("Archiv", StringComparison.OrdinalIgnoreCase)
-               || state.Equals("Odstaveno", StringComparison.OrdinalIgnoreCase);
+        return LegacyKnownValueDisplayService.IsInactiveVehicleState(state);
     }
 
     private string ResolveRecordPath(VehimapDataRoot dataRoot, VehicleRecord record) =>

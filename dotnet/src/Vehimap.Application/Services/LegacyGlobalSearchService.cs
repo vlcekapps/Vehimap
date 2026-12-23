@@ -301,7 +301,7 @@ public sealed class LegacyGlobalSearchService : IGlobalSearchService
             var meta = vehicle is null ? null : metaByVehicleId.GetValueOrDefault(vehicle.Id);
             var timeline = GetVehicleTimeline(timelineByVehicleId, plan.VehicleId);
             var timelineItem = FindTimelineItem(timeline, "maintenance", plan.Id);
-            var timelineStatus = FormatSearchableTimelineStatus(timelineItem?.Status);
+            var timelineStatus = FormatSearchableTimelineStatus(timelineItem);
             var title = ValueOrFallback(plan.Title, L("GlobalSearch.Value.ServiceTask"));
             var summary = JoinParts(
                 BuildMaintenanceInterval(plan),
@@ -402,7 +402,7 @@ public sealed class LegacyGlobalSearchService : IGlobalSearchService
             .. (includeTimelineStatus
                 ? timelineItems
                     .Where(IsVehicleStatusTimelineItem)
-                    .SelectMany(item => new string?[] { item.KindLabel, item.Title, item.Detail, FormatSearchableTimelineStatus(item.Status) })
+                    .SelectMany(item => new string?[] { item.KindLabel, item.Title, item.Detail, FormatSearchableTimelineStatus(item) })
                 : [])
         ];
     }
@@ -412,11 +412,11 @@ public sealed class LegacyGlobalSearchService : IGlobalSearchService
             string.Equals(item.Kind, kind, StringComparison.Ordinal)
             && string.Equals(item.EntryId, entryId, StringComparison.Ordinal));
 
-    private string FindTimelineStatus(IReadOnlyList<VehicleTimelineItem> timelineItems, string kind, string entryId) =>
-        FormatSearchableTimelineStatus(FindTimelineItem(timelineItems, kind, entryId)?.Status);
+    private static string FindTimelineStatus(IReadOnlyList<VehicleTimelineItem> timelineItems, string kind, string entryId) =>
+        FormatSearchableTimelineStatus(FindTimelineItem(timelineItems, kind, entryId));
 
-    private string FormatSearchableTimelineStatus(string? status) =>
-        IsAttentionStatus(status) ? status ?? string.Empty : string.Empty;
+    private static string FormatSearchableTimelineStatus(VehicleTimelineItem? item) =>
+        item is { Attention: not DeadlineAttention.None } ? item.Status : string.Empty;
 
     private string BuildVehicleAttentionStatusText(IReadOnlyList<VehicleTimelineItem> timelineItems)
     {
@@ -424,16 +424,14 @@ public sealed class LegacyGlobalSearchService : IGlobalSearchService
         AddTimelineStatusPart(parts, timelineItems, "technical", L("GlobalSearch.Attention.TechnicalInspection"));
         AddTimelineStatusPart(parts, timelineItems, "green", L("GlobalSearch.Attention.GreenCard"));
         AddTimelineStatusPart(parts, timelineItems, "custom", L("GlobalSearch.Entity.Reminder"));
+        AddTimelineStatusPart(parts, timelineItems, "record", L("GlobalSearch.Entity.Record"));
         AddTimelineStatusPart(parts, timelineItems, "maintenance", L("GlobalSearch.Entity.Maintenance"));
         return string.Join(" | ", parts);
     }
 
     private void AddTimelineStatusPart(List<string> parts, IReadOnlyList<VehicleTimelineItem> timelineItems, string kind, string label)
     {
-        var status = timelineItems
-            .Where(item => string.Equals(item.Kind, kind, StringComparison.Ordinal))
-            .Select(item => item.Status)
-            .FirstOrDefault(IsAttentionStatus);
+        var status = VehicleTimelineItem.MostUrgent(timelineItems, kind)?.Status;
 
         if (!string.IsNullOrWhiteSpace(status))
         {
@@ -442,11 +440,7 @@ public sealed class LegacyGlobalSearchService : IGlobalSearchService
     }
 
     private static bool IsVehicleStatusTimelineItem(VehicleTimelineItem item) =>
-        item.Kind is "technical" or "green" or "custom" or "maintenance";
-
-    private bool IsAttentionStatus(string? status) =>
-        !string.IsNullOrWhiteSpace(status)
-        && !LocalizedResourceValueMatcher.Matches(_localizer, status, "Timeline.Status.NoAlert");
+        item.Kind is "technical" or "green" or "custom" or "record" or "maintenance";
 
     private static IReadOnlyList<string?> BuildSearchTexts(IReadOnlyList<string?> vehicleSearchTexts, params string?[] entrySearchTexts)
     {

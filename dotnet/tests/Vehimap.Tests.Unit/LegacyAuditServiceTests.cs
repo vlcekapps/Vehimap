@@ -2,6 +2,7 @@
 using System.Globalization;
 using Vehimap.Application;
 using Vehimap.Application.Abstractions;
+using Vehimap.Application.Models;
 using Vehimap.Application.Services;
 using Vehimap.Domain.Enums;
 using Vehimap.Domain.Models;
@@ -11,6 +12,52 @@ namespace Vehimap.Tests.Unit;
 
 public sealed class LegacyAuditServiceTests
 {
+    [Theory]
+    [InlineData("9000", null)]
+    [InlineData("14899", null)]
+    [InlineData("14900", "Within 100 km")]
+    [InlineData("15000", "Service now")]
+    [InlineData("15001", "Over distance limit by 1 km")]
+    public void Distance_only_maintenance_respects_threshold_without_fabricating_a_calendar_entry(string reading, string? expected)
+    {
+        var localizer = new ResourceAppLocalizer(CultureInfo.GetCultureInfo("en-US"));
+        var data = new VehimapDataSet
+        {
+            Vehicles = [new Vehicle("v", "Test", "", "", "", "ABC", "", "", "", "01.01.2099", "", "")],
+            FuelEntries = [new FuelEntry("f", "v", "05.04.2027", reading, "25", "40", true, "", "")],
+            MaintenancePlans =
+            [
+                new MaintenancePlan("active", "v", "Filtr", "5000", "", "", "10000", true, ""),
+                new MaintenancePlan("off", "v", "Off", "10", "", "", "100", false, "")
+            ]
+        };
+        data.Settings.SetValue("notifications", "maintenance_reminder_km", "100");
+        data.Settings.SetValue("app", "distance_unit", "km");
+        var today = new DateOnly(2027, 4, 5);
+        var service = new LegacyAuditService(new TestAttachmentService(), localizer);
+        var audit = service.BuildAudit(new VehimapDataRoot("test", "data", true), data);
+        var calendar = new LegacyCalendarExportService().BuildUpcomingCalendar(data, today, DateTimeOffset.UnixEpoch);
+        Assert.Equal(1, calendar.SkippedMaintenanceCount);
+        Assert.DoesNotContain(calendar.Items, item => item.Kind == "maintenance");
+        if (expected is null)
+        {
+            Assert.Empty(audit);
+            return;
+        }
+
+        var warning = Assert.Single(audit);
+        Assert.Equal("active", warning.EntityId);
+        Assert.Contains("Filtr", warning.Title);
+        Assert.Equal(expected, warning.Message);
+        var advisor = new LegacySmartAdvisorService(new LegacyTimelineService(localizer), new LegacyFuelAnalysisService(localizer), localizer);
+        var recommendation = Assert.Single(advisor.BuildSmartAdvisor(data, audit, null, today).Items, item => item.EntityId == "active");
+        Assert.Equal(ApplicationEntityKinds.Maintenance, recommendation.EntityKind);
+        Assert.Null(recommendation.DueDate);
+
+        data.MaintenancePlans[0] = data.MaintenancePlans[0] with { IntervalMonths = "12", LastServiceDate = "01.04.2027" };
+        Assert.Empty(service.BuildAudit(new VehimapDataRoot("test", "data", true), data));
+    }
+
     [Fact]
     public void BuildAudit_flags_missing_vehicle_fields_and_attachment_problems()
     {

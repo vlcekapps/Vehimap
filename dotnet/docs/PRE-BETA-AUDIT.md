@@ -411,6 +411,14 @@ without a leftover Vehimap process. Local evidence under `dotnet/artifacts/windo
 - Maintenance 1/1: `170bf34e47e04e548b591323291fb4d7/windows-ui.trx`. Date focus, odometer name with unit, history off/on, Tab and Shift+Tab, Escape to the original action. Persistence is covered separately by view-model tests.
 - Startup 1/1: `bc97f99622784b3c94d068c12fa94484/windows-ui.trx`. Vehicle list focus and startup controls. Neither run measures spoken feedback.
 
+## Deadline, notification and calendar follow-up (23 December 2026)
+
+- **Maintenance:** active plans without a calculable service date were missing from attention checks once a reading existed. The audit now carries their distance status and plan ID to the advisor, vehicle summary and notification target. Use the same highest usable reading, service baseline and configured threshold as the timeline. A plan with a date still uses its real calendar deadline, even when its distance is already exceeded. No invented calendar date or duplicate mileage warning for such plans.
+- **Consistency:** inspection and insurance fallback thresholds now use the same settings snapshot as the dialog. Due priority is data, not a translated phrase. An expired document is no longer hidden by an upcoming one in vehicle summaries, filtering, search or print. Non-default vehicle states are localized in the accessible summary.
+- **Notification activation:** the same audit selection excludes planned repairs both when announcing and when opening the item. The regression uses a silent repair sorted before a due service, verifies the selected plan and checks the requested list focus. The day key uses the actual date, not localized display text. This does not turn the notification into a permanent link to an earlier data snapshot.
+- **Calendar:** verify translated titles without changing identity, different imported IDs, Gregorian leap day under a Thai system calendar, selected units, and a single escaped copy of multiline notes. This covers the generated file, not synchronization or de-duplication by third-party calendar clients.
+- **Regression evidence:** Release solution passed 1,032 unit, 130 legacy compatibility and 37 UI configuration tests. The default run skipped 74 opt-in UI tests. The separate SQLite gate passed 118 compatibility and 49 unit cases. Tests include `LegacyAuditServiceTests`, `LegacyTimelineServiceTests`, `LegacyCalendarExportServiceTests`, `DesktopProjectionAndNavigationServiceTests` and `MainWindowViewModelVehicleListAndQuickActionsTests`. No schema change. Speech and native notification activation still need manual verification with assistive technology.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

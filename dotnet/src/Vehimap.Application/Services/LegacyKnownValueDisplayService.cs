@@ -82,6 +82,9 @@ public static class LegacyKnownValueDisplayService
     public static string FormatRecordType(string? value, IAppLocalizer localizer) =>
         FormatKnownValue(value, localizer, RecordTypeKeys);
 
+    public static bool IsInactiveVehicleState(string? value) =>
+        LocalizedResourceValueMatcher.MatchesKnownValue(value, "KnownValue.VehicleState.Archive", "KnownValue.VehicleState.OutOfService");
+
     public static string FormatVehicleState(string? value, IAppLocalizer localizer) =>
         FormatKnownValue(value, localizer, VehicleStateKeys);
 

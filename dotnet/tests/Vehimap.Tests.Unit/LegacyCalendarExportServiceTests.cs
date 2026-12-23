@@ -82,6 +82,64 @@ public sealed class LegacyCalendarExportServiceTests
     }
 
     [Fact]
+    public void Calendar_identity_and_dates_are_independent_of_ui_language_and_system_calendar()
+    {
+        var data = new VehimapDataSet
+        {
+            Vehicles = [new Vehicle("veh_1", "Milena", "", "", "", "", "", "", "", "29.02.2028", "", "02/2028")],
+            Reminders =
+            [
+                new VehicleReminder("a_b", "veh_1", "First", "29.02.2028", "0", "", ""),
+                new VehicleReminder("a-b", "veh_1", "Second", "29.02.2028", "0", "", "")
+            ]
+        };
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            var english = Export("en-US");
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
+            var czech = Export("cs-CZ");
+            Assert.Equal(4, czech.Items.Select(item => item.Uid).Distinct().Count());
+            Assert.Equal(english.Items.Select(item => item.Uid).Order(), czech.Items.Select(item => item.Uid).Order());
+            Assert.Equal(4, czech.Items.Select(item => item.Summary).Distinct().Count());
+            Assert.Equal(4, czech.IcsContent.Split("DTSTART;VALUE=DATE:20280229").Length - 1);
+            Assert.Equal(4, czech.IcsContent.Split("DTEND;VALUE=DATE:20280301").Length - 1);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+
+        Vehimap.Application.Models.CalendarExportResult Export(string language)
+        {
+            var localizer = new ResourceAppLocalizer(CultureInfo.GetCultureInfo(language));
+            return new LegacyCalendarExportService(new LegacyTimelineService(localizer), localizer)
+                .BuildUpcomingCalendar(data, new DateOnly(2028, 2, 1), DateTimeOffset.UnixEpoch);
+        }
+    }
+
+    [Fact]
+    public void Export_keeps_multiline_user_text_inside_one_event_and_includes_each_note_once()
+    {
+        const string note = "First line\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nLast line";
+        var data = new VehimapDataSet
+        {
+            Vehicles = [new Vehicle("veh", "Milena", "", "", "", "", "", "", "", "", "", "")],
+            Reminders = [new VehicleReminder("a", "veh", "Tyres\nATTACH:example", "15.05.2028", "0", "", note)],
+            Records = [new VehicleRecord("b", "veh", "Doklad", "Test", "Provider", "", "05/2028",
+                "", VehicleRecordAttachmentMode.External, "", note)]
+        };
+        var result = new LegacyCalendarExportService().BuildUpcomingCalendar(data, new DateOnly(2028, 5, 1), DateTimeOffset.UnixEpoch);
+        var unfolded = result.IcsContent.Replace("\r\n ", string.Empty, StringComparison.Ordinal);
+
+        Assert.Equal(2, unfolded.Split("\r\nBEGIN:VEVENT\r\n").Length - 1);
+        Assert.DoesNotContain("\r\nATTACH:", unfolded);
+        Assert.Contains("Provider", unfolded);
+        Assert.Equal(2, unfolded.Split("First line").Length - 1);
+        Assert.Equal(2, unfolded.Split("Last line").Length - 1);
+    }
+
+    [Fact]
     public void BuildUpcomingCalendar_uses_supplied_localizer_for_user_visible_calendar_text()
     {
         var today = new DateOnly(2026, 4, 1);

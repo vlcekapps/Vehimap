@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Termíny a upozornění před betou
+
+U aktivního plánu bez vypočitatelného data se nájezd kontroluje podle posledního servisu, intervalu a nejvyššího použitelného stavu tachometru z historie nebo tankování. Blížící se servis se zobrazí od nastavené vzdálenosti včetně. Dosažený limit znamená servis nyní, překročený limit patří také do filtru „Jen po termínu“. Chybějící údaj není překročený limit.
+
+Plány s datem se vyhodnocují na časové ose, plány pouze s nájezdem v auditu. Export ICS obsahuje jen skutečné budoucí nebo dnešní termíny. Upozornění vychází z údajů zadaných do aplikace, ne z živého odečtu tachometru. Ověření a omezení jsou v [auditu před betou](docs/PRE-BETA-AUDIT.md).
+
 ## Řazení, náklady a dokončení údržby
 
 Řazení v evidencích používá původní hodnoty, nikoli texty s jednotkami. Plány údržby s intervalem podle vzdálenosti se řadí odděleně od čistě časových. U dokladů rozhoduje konec platnosti, případně začátek. Při neúplných údajích zůstávají dostupné součty evidovaných nákladů a naměřená vzdálenost, ne zavádějící cena za jednotku vzdálenosti celé flotily.

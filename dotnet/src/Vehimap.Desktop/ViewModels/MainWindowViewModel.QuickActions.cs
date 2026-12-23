@@ -214,7 +214,7 @@ public sealed partial class MainWindowViewModel
         return _timelineService.BuildFleetDeadlines(_dataSet, DateOnly.FromDateTime(DateTime.Today))
             .Values.SelectMany(items => items)
             .Where(item => string.Equals(item.Kind, kind, StringComparison.Ordinal))
-            .Where(item => IsTimelineStatusAttention(item.Status))
+            .Where(item => item.Attention != DeadlineAttention.None)
             .OrderBy(item => item.IsFuture ? 1 : 0)
             .ThenBy(item => item.IsFuture ? item.Date.DayNumber : -item.Date.DayNumber)
             .ThenBy(item => item.VehicleName, StringComparer.CurrentCultureIgnoreCase)
@@ -238,7 +238,7 @@ public sealed partial class MainWindowViewModel
             return true;
         }
 
-        if (AuditItems.FirstOrDefault() is { } auditItem)
+        if (NotificationAuditItems.FirstOrDefault() is { } auditItem)
         {
             ShellStatus = LFO("QuickActions.Status.OpenedBackgroundAudit", auditItem.VehicleName, auditItem.Title);
             SelectVehicleAndOpenEntity(auditItem.VehicleId, auditItem.EntityKind, auditItem.EntityId);
@@ -311,18 +311,6 @@ public sealed partial class MainWindowViewModel
         ShellStatus = FormatPlural("QuickActions.Status.MissingGreenCardsOpened", missingCount, missingCount);
     }
 
-    private static bool IsTimelineStatusAttention(string? status)
-    {
-        if (string.IsNullOrWhiteSpace(status))
-        {
-            return false;
-        }
-
-        var normalizedStatus = status.Trim();
-        return !LocalizedCompatibilityAliases.MatchesAnyResource(
-            normalizedStatus,
-            "Timeline.Status.NoAlert");
-    }
 
     private bool HasAnyGreenCardConfigured() =>
         _dataSet.Vehicles.Any(vehicle => !string.IsNullOrWhiteSpace(vehicle.GreenCardTo));
@@ -370,7 +358,7 @@ public sealed partial class MainWindowViewModel
 
     private bool HasQuickActionTarget(string kind) =>
         _timelineService.BuildFleetDeadlines(_dataSet, DateOnly.FromDateTime(DateTime.Today))
-            .Values.Any(items => items.Any(item => item.Kind == kind && IsTimelineStatusAttention(item.Status)));
+            .Values.Any(items => items.Any(item => item.Kind == kind && item.Attention != DeadlineAttention.None));
 
     internal TrayActionsDialogViewModel BuildTrayActionsDialogModel()
     {

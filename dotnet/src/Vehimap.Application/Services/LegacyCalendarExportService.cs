@@ -28,6 +28,9 @@ public sealed class LegacyCalendarExportService : ICalendarExportService
 
     public CalendarExportResult BuildUpcomingCalendar(VehimapDataSet dataSet, DateOnly today, DateTimeOffset generatedAtUtc)
     {
+        if (_timelineService is LegacyTimelineService timeline)
+            timeline.ApplySupportedSettings(new DesktopSupportedSettingsService().Read(dataSet.Settings));
+
         var items = new List<CalendarExportItem>();
 
         foreach (var deadlines in _timelineService.BuildFleetDeadlines(dataSet, today).Values)
@@ -45,7 +48,9 @@ public sealed class LegacyCalendarExportService : ICalendarExportService
                     entry.VehicleId,
                     entry.VehicleName,
                     entry.Date,
-                    LF("CalendarExport.Summary", entry.KindLabel, entry.VehicleName),
+                    LF("CalendarExport.Summary", entry.KindLabel, entry.Kind is "technical" or "green" || entry.KindLabel == entry.Title
+                        ? entry.VehicleName
+                        : LF("CalendarExport.VehicleAndTitle", entry.VehicleName, entry.Title)),
                     BuildDescription(entry),
                     BuildUid(entry)));
             }
@@ -59,15 +64,7 @@ public sealed class LegacyCalendarExportService : ICalendarExportService
 
         var skippedMaintenanceCount = dataSet.MaintenancePlans
             .Where(item => item.IsActive)
-            .Count(item => !LegacyTimelineService.TryBuildMaintenanceSchedule(
-                item,
-                null,
-                today,
-                LegacyTimelineService.GetMaintenanceReminderDays(dataSet.Settings),
-                LegacyTimelineService.GetMaintenanceReminderKm(dataSet.Settings),
-                out _,
-                out _,
-                out _));
+            .Count(item => !LegacyTimelineService.TryGetServiceDate(item, out _));
 
         return new CalendarExportResult(
             items,
@@ -93,9 +90,11 @@ public sealed class LegacyCalendarExportService : ICalendarExportService
             lines.Add(LF("CalendarExport.Description.Plate", entry.VehiclePlate));
         }
 
-        if (!string.IsNullOrWhiteSpace(entry.Detail))
+        var detail = entry.DetailWithoutNote ?? entry.Detail;
+
+        if (!string.IsNullOrWhiteSpace(detail))
         {
-            lines.Add(LF("CalendarExport.Description.Detail", entry.Detail));
+            lines.Add(LF("CalendarExport.Description.Detail", detail));
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Status))
@@ -113,30 +112,18 @@ public sealed class LegacyCalendarExportService : ICalendarExportService
 
     private static string BuildUid(VehicleTimelineItem entry)
     {
+        // Escape components independently. Preserve the old numeric_timestamp entry IDs
+        // while keeping literal hyphens, punctuation and case distinct for imported IDs.
+        var vehicleId = EncodeUidPart(entry.VehicleId);
         var stableId = string.IsNullOrWhiteSpace(entry.EntryId)
-            ? SanitizeUidPart($"{entry.Date:yyyyMMdd}-{entry.Title}")
-            : SanitizeUidPart(entry.EntryId);
+            ? entry.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture)
+            : EncodeUidPart(entry.EntryId).Replace('_', '-');
 
-        return $"vehimap-{entry.Kind}-{entry.VehicleId}-{stableId}@vlcekapps";
+        return $"vehimap-{entry.Kind}-{vehicleId}-{stableId}@vlcekapps";
     }
 
-    private static string SanitizeUidPart(string text)
-    {
-        var buffer = new StringBuilder();
-        foreach (var ch in text.ToLowerInvariant())
-        {
-            if (char.IsLetterOrDigit(ch))
-            {
-                buffer.Append(ch);
-            }
-            else if (buffer.Length == 0 || buffer[^1] != '-')
-            {
-                buffer.Append('-');
-            }
-        }
-
-        return buffer.ToString().Trim('-') is { Length: > 0 } value ? value : "item";
-    }
+    private static string EncodeUidPart(string value) =>
+        Uri.EscapeDataString(value).Replace("-", "%2D", StringComparison.Ordinal);
 
     private static string BuildIcsContent(IReadOnlyList<CalendarExportItem> items, DateTimeOffset generatedAtUtc)
     {
@@ -156,10 +143,10 @@ public sealed class LegacyCalendarExportService : ICalendarExportService
             lines.Add("BEGIN:VEVENT");
             lines.Add($"UID:{EscapeIcsText(item.Uid)}");
             lines.Add($"DTSTAMP:{dtStamp}");
-            lines.Add($"DTSTART;VALUE=DATE:{item.Date:yyyyMMdd}");
+            lines.Add(FormattableString.Invariant($"DTSTART;VALUE=DATE:{item.Date:yyyyMMdd}"));
             // A date-only event without DTEND lasts one day, including 9999-12-31.
             if (item.Date < DateOnly.MaxValue)
-                lines.Add($"DTEND;VALUE=DATE:{item.Date.AddDays(1):yyyyMMdd}");
+                lines.Add(FormattableString.Invariant($"DTEND;VALUE=DATE:{item.Date.AddDays(1):yyyyMMdd}"));
             lines.Add($"SUMMARY:{EscapeIcsText(item.Summary)}");
             lines.Add($"DESCRIPTION:{EscapeIcsText(item.Description)}");
             lines.Add("END:VEVENT");

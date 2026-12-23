@@ -7,7 +7,6 @@ using Vehimap.Application.Services;
 using Vehimap.Desktop.ViewModels;
 using Vehimap.Domain.Enums;
 using Vehimap.Domain.Models;
-using Vehimap.Storage.Legacy;
 
 namespace Vehimap.Desktop.Services;
 
@@ -75,9 +74,14 @@ internal sealed class DesktopProjectionService
     {
         var deadlines = timelineService.BuildFleetDeadlines(dataSet, today);
         var auditCounts = auditItems.CountBy(item => item.VehicleId, StringComparer.Ordinal).ToDictionary();
+        var distanceAlerts = auditItems
+            .Where(item => item.DistanceAttention >= DeadlineAttention.Upcoming)
+            .GroupBy(item => item.VehicleId, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.MaxBy(item => item.DistanceAttention), StringComparer.Ordinal);
         var filteredVehicles = dataSet.Vehicles
             .Where(vehicle => MatchesVehicleCategory(vehicle, filters.SelectedCategory))
-            .Where(vehicle => MatchesVehicleStatusFilter(vehicle, deadlines[vehicle.Id], filters.StatusFilter))
+            .Where(vehicle => MatchesVehicleStatusFilter(vehicle, deadlines[vehicle.Id],
+                distanceAlerts.GetValueOrDefault(vehicle.Id), filters.StatusFilter))
             .Where(vehicle => !filters.HideInactiveVehicles || !IsVehicleInactive(metaByVehicleId.GetValueOrDefault(vehicle.Id)))
             .Select(vehicle =>
             {
@@ -93,7 +97,8 @@ internal sealed class DesktopProjectionService
                     VehicleDateService.FormatForDisplay(vehicle.GreenCardTo, _culturePreferences),
                     FormatKnownOrEmpty(meta?.State, FormatVehicleState),
                     FormatKnownOrEmpty(meta?.Powertrain, FormatPowertrain),
-                    BuildVehicleStatusSummary(vehicle, meta, auditCounts.GetValueOrDefault(vehicle.Id), deadlines[vehicle.Id]));
+                    BuildVehicleStatusSummary(vehicle, meta, auditCounts.GetValueOrDefault(vehicle.Id),
+                        deadlines[vehicle.Id], distanceAlerts.GetValueOrDefault(vehicle.Id)));
                 return (vehicle, meta, projection);
             })
             .Where(item => MatchesVehicleSearch(item.vehicle, item.meta, item.projection.StatusSummary, filters.SearchText))
@@ -1187,33 +1192,28 @@ internal sealed class DesktopProjectionService
         Vehicle vehicle,
         VehicleMeta? meta,
         int attentionCount,
-        IReadOnlyList<VehicleTimelineItem> timelineItems)
+        IReadOnlyList<VehicleTimelineItem> timelineItems,
+        AuditItem? distanceAlert)
     {
         var parts = new List<string>();
-        var normalizedState = NormalizeVehicleState(meta?.State);
-        if (!string.IsNullOrWhiteSpace(normalizedState) && !string.Equals(normalizedState, L("Projection.Value.NormalOperation"), StringComparison.CurrentCulture))
+        var state = FormatVehicleState(meta?.State);
+        if (!string.IsNullOrWhiteSpace(state) && state != L("KnownValue.VehicleState.NormalOperation"))
         {
-            parts.Add(normalizedState);
+            parts.Add(state);
         }
 
-        if (TryGetTimelineAttention(timelineItems, "technical", out var technicalStatus))
-        {
-            parts.Add(LF("VehicleList.Status.Technical", technicalStatus));
-        }
+        AddStatus("technical", "VehicleList.Status.Technical");
+        AddStatus("green", "VehicleList.Status.GreenCard");
+        AddStatus("custom", "VehicleList.Status.Reminder");
+        AddStatus("record", "VehicleList.Status.Record");
+        AddStatus("maintenance", "VehicleList.Status.Maintenance");
+        if (distanceAlert is not null)
+            parts.Add($"{distanceAlert.Title}: {distanceAlert.Message}");
 
-        if (TryGetTimelineAttention(timelineItems, "green", out var greenCardStatus))
+        void AddStatus(string kind, string key)
         {
-            parts.Add(LF("VehicleList.Status.GreenCard", greenCardStatus));
-        }
-
-        if (TryGetTimelineAttention(timelineItems, "custom", out var reminderStatus))
-        {
-            parts.Add(LF("VehicleList.Status.Reminder", reminderStatus));
-        }
-
-        if (TryGetTimelineAttention(timelineItems, "maintenance", out var maintenanceStatus))
-        {
-            parts.Add(LF("VehicleList.Status.Maintenance", maintenanceStatus));
+            if (VehicleTimelineItem.MostUrgent(timelineItems, kind) is { } item)
+                parts.Add(LF(key, item.Status));
         }
 
         if (string.IsNullOrWhiteSpace(vehicle.GreenCardTo))
@@ -1592,16 +1592,18 @@ internal sealed class DesktopProjectionService
             && haystack.Contains(needle, StringComparison.CurrentCultureIgnoreCase));
     }
 
-    private bool MatchesVehicleStatusFilter(Vehicle vehicle, IReadOnlyList<VehicleTimelineItem> timelineItems, string? statusFilter)
+    private static bool MatchesVehicleStatusFilter(Vehicle vehicle, IReadOnlyList<VehicleTimelineItem> timelineItems,
+        AuditItem? distanceAlert, string? statusFilter)
     {
         if (MainWindowViewModel.IsAttentionVehicleStatusFilter(statusFilter))
         {
-            return HasVehicleAttention(timelineItems);
+            return distanceAlert is not null || timelineItems.Any(item => item.Attention != DeadlineAttention.None);
         }
 
         if (MainWindowViewModel.IsOverdueVehicleStatusFilter(statusFilter))
         {
-            return HasVehicleOverdueTerm(timelineItems);
+            return distanceAlert?.DistanceAttention == DeadlineAttention.OverDistance
+                || timelineItems.Any(item => item.Attention is DeadlineAttention.Overdue or DeadlineAttention.OverDistance);
         }
 
         if (MainWindowViewModel.IsMissingGreenCardVehicleStatusFilter(statusFilter))
@@ -1632,61 +1634,8 @@ internal sealed class DesktopProjectionService
         return statusFilter;
     }
 
-    private bool HasVehicleAttention(IReadOnlyList<VehicleTimelineItem> timelineItems)
-    {
-        return timelineItems.Any(item =>
-            IsVehicleStatusTimelineItem(item.Kind)
-            && !string.IsNullOrWhiteSpace(item.Status)
-            && !IsNoWarningStatus(item.Status));
-    }
-
-    private bool HasVehicleOverdueTerm(IReadOnlyList<VehicleTimelineItem> timelineItems)
-    {
-        return timelineItems.Any(item =>
-            IsVehicleStatusTimelineItem(item.Kind)
-            && !item.IsFuture
-            && !string.IsNullOrWhiteSpace(item.Status)
-            && IsOverdueStatus(item.Status));
-    }
-
-    private bool TryGetTimelineAttention(IReadOnlyList<VehicleTimelineItem> timelineItems, string kind, out string status)
-    {
-        status = timelineItems
-            .Where(item => string.Equals(item.Kind, kind, StringComparison.Ordinal))
-            .Select(item => item.Status)
-            .FirstOrDefault(item =>
-                !string.IsNullOrWhiteSpace(item)
-                && !IsNoWarningStatus(item))
-            ?? string.Empty;
-
-        return !string.IsNullOrWhiteSpace(status);
-    }
-
-    private bool IsNoWarningStatus(string status) =>
-        MatchesResourceStatus(
-            status,
-            "Projection.Value.NoWarning",
-            "Timeline.Status.NoAlert");
-
-    private bool IsOverdueStatus(string status) =>
-        ContainsResourceStatus(
-            status,
-            "Timeline.Status.Overdue",
-            "Reminder.Status.Overdue",
-            "Maintenance.Status.Overdue");
-
-    private static bool IsVehicleStatusTimelineItem(string kind) =>
-        kind is "technical" or "green" or "custom" or "maintenance";
-
-    private static bool IsVehicleInactive(VehicleMeta? meta)
-    {
-        var normalizedState = NormalizeVehicleState(meta?.State);
-        return string.Equals(normalizedState, LegacyKnownValues.VehicleStateArchive, StringComparison.CurrentCultureIgnoreCase)
-            || string.Equals(normalizedState, LegacyKnownValues.VehicleStateOutOfService, StringComparison.CurrentCultureIgnoreCase);
-    }
-
-    private static string NormalizeVehicleState(string? state) =>
-        string.IsNullOrWhiteSpace(state) ? LegacyKnownValues.VehicleStateNormalOperation : state.Trim();
+    private static bool IsVehicleInactive(VehicleMeta? meta) =>
+        LegacyKnownValueDisplayService.IsInactiveVehicleState(meta?.State);
 
     private string FormatCategory(string? value) =>
         LegacyKnownValueDisplayService.FormatCategory(value, _localizer);

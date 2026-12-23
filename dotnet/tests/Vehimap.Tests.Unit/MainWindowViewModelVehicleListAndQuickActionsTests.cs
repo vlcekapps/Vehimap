@@ -17,6 +17,47 @@ namespace Vehimap.Tests.Unit;
 public sealed class MainWindowViewModelVehicleListAndQuickActionsTests
 {
     [Fact]
+    public void Vehicle_filter_and_accessible_summary_prioritize_expired_documents_over_upcoming_ones()
+    {
+        var data = BuildQuietQuickActionDataSet();
+        var item = new VehicleRecord("doc1", "veh_quiet", "Doklad", "Test", "", "", "05/2028", "",
+            VehicleRecordAttachmentMode.External, "", "");
+        data.Records.Add(item);
+        data.Records.Add(item with { Id = "doc2", ValidTo = "04/2028" });
+        var localizer = new ResourceAppLocalizer(CultureInfo.GetCultureInfo("en-US"));
+        var result = new DesktopProjectionService(localizer).BuildVehicleList(data, new Dictionary<string, VehicleMeta>(),
+            [], new LegacyTimelineService(localizer),
+            new DesktopVehicleListFilters("", "all", "overdue", false), new DateOnly(2028, 5, 1));
+        var vehicle = Assert.Single(result.Items);
+        Assert.Contains("Document: Overdue", vehicle.AccessibleLabel);
+        Assert.DoesNotContain("Běžný provoz", vehicle.AccessibleLabel);
+    }
+
+    [Fact]
+    public async Task Distance_alert_opens_the_announced_plan_even_when_a_silent_repair_sorts_first()
+    {
+        var data = BuildQuietQuickActionDataSet();
+        data.Vehicles.Add(data.Vehicles[0] with { Id = "first", Name = "AAA" });
+        data.Repairs.Add(new VehicleRepair("repair", "first", "Door", "", "01.01.2020", "", 0,
+            VehicleRepair.Waiting, "", "", []));
+        data.HistoryEntries.Add(new VehicleHistoryEntry("hist", "veh_quiet", "01.01.2021", "Test", "12000", "", ""));
+        data.MaintenancePlans.Add(new MaintenancePlan("oil", "veh_quiet", "Motorový olej", "1000", "", "", "10000", true, ""));
+        var shell = CreateViewModel(data);
+        Assert.Equal("repair", shell.AuditWorkspace.AuditItems[0].EntityId);
+        var snapshot = shell.BuildBackgroundSnapshot();
+        Assert.True(snapshot.HasNotification);
+        Assert.Contains("Motorový olej", snapshot.NotificationMessage);
+        DesktopFocusTarget? focus = null;
+        shell.FocusRequested += target => focus = target;
+        Assert.True(await shell.OpenBackgroundNotificationAsync());
+        Assert.True(shell.IsMaintenanceTabSelected);
+        Assert.Equal("oil", shell.MaintenanceWorkspace.SelectedMaintenance?.Id);
+        Assert.Equal(DesktopFocusTarget.MaintenanceList, focus);
+        shell.SelectedVehicleStatusFilter = shell.VehicleStatusFilters.Single(option => option.Value == "overdue");
+        Assert.Equal("veh_quiet", Assert.Single(shell.Vehicles).Id);
+    }
+
+    [Fact]
     public void Projection_service_filters_vehicle_list_by_category_search_and_inactive_state()
     {
         var projectionService = new DesktopProjectionService();

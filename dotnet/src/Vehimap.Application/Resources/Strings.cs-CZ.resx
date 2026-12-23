@@ -3185,4 +3185,8 @@ Výsledek: {6}</value>
   <data name="RecordEditor.Validation.ExternalRequired" xml:space="preserve"><value>Zadejte cestu k externímu souboru nebo ponechte spravovanou kopii.</value></data>
   <data name="RecordEditor.Validation.TooLarge" xml:space="preserve"><value>Spravovaná příloha nesmí přesáhnout {0} MiB. Vyberte menší soubor nebo použijte externí cestu.</value></data>
   <data name="RecordEditor.FileDialog.Failed" xml:space="preserve"><value>Přílohu se nepodařilo vybrat. Zkuste to znovu nebo zadejte cestu k místnímu souboru.</value></data>
+  <data name="Audit.Title.MaintenanceDistance" xml:space="preserve"><value>Údržba podle nájezdu: {0}</value></data>
+  <data name="Audit.Message.MaintenanceReading" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="VehicleList.Status.Record" xml:space="preserve"><value>Doklad: {0}</value></data>
+  <data name="CalendarExport.VehicleAndTitle" xml:space="preserve"><value>{0}: {1}</value></data>
 </root>

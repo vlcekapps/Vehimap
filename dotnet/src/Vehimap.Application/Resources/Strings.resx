@@ -3185,4 +3185,8 @@ Resolution: {6}</value>
   <data name="RecordEditor.Validation.ExternalRequired" xml:space="preserve"><value>Enter the external file path or keep the managed copy.</value></data>
   <data name="RecordEditor.Validation.TooLarge" xml:space="preserve"><value>Managed attachments must not exceed {0} MiB. Select a smaller file or use an external path.</value></data>
   <data name="RecordEditor.FileDialog.Failed" xml:space="preserve"><value>Could not select the attachment. Try again or enter a local file path.</value></data>
+  <data name="Audit.Title.MaintenanceDistance" xml:space="preserve"><value>Service by distance: {0}</value></data>
+  <data name="Audit.Message.MaintenanceReading" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="VehicleList.Status.Record" xml:space="preserve"><value>Document: {0}</value></data>
+  <data name="CalendarExport.VehicleAndTitle" xml:space="preserve"><value>{0}: {1}</value></data>
 </root>

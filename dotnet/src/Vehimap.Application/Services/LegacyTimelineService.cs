@@ -47,6 +47,7 @@ public sealed class LegacyTimelineService : ITimelineService
 
     public IReadOnlyDictionary<string, IReadOnlyList<VehicleTimelineItem>> BuildFleetDeadlines(VehimapDataSet dataSet, DateOnly today)
     {
+        var settings = new DesktopSupportedSettingsService().Read(dataSet.Settings);
         var odometers = BuildCurrentOdometerLookup(dataSet);
         var reminders = dataSet.Reminders.ToLookup(item => item.VehicleId, StringComparer.Ordinal);
         var records = dataSet.Records.ToLookup(item => item.VehicleId, StringComparer.Ordinal);
@@ -55,7 +56,7 @@ public sealed class LegacyTimelineService : ITimelineService
         foreach (var vehicle in dataSet.Vehicles)
         {
             var items = new List<VehicleTimelineItem>();
-            AddDeadlines(items, vehicle, today, dataSet.Settings, odometers.GetValueOrDefault(vehicle.Id),
+            AddDeadlines(items, vehicle, today, settings, odometers.GetValueOrDefault(vehicle.Id),
                 reminders[vehicle.Id], records[vehicle.Id], plans[vehicle.Id]);
             result[vehicle.Id] = SortTimeline(items);
         }
@@ -120,7 +121,7 @@ public sealed class LegacyTimelineService : ITimelineService
                 date >= today));
         }
 
-        AddDeadlines(items, vehicle, today, dataSet.Settings, GetCurrentOdometer(dataSet, vehicleId),
+        AddDeadlines(items, vehicle, today, new DesktopSupportedSettingsService().Read(dataSet.Settings), GetCurrentOdometer(dataSet, vehicleId),
             dataSet.Reminders.Where(item => item.VehicleId == vehicleId),
             dataSet.Records.Where(item => item.VehicleId == vehicleId),
             dataSet.MaintenancePlans.Where(item => item.VehicleId == vehicleId));
@@ -128,7 +129,7 @@ public sealed class LegacyTimelineService : ITimelineService
     }
 
     private void AddDeadlines(List<VehicleTimelineItem> items, Vehicle vehicle, DateOnly today,
-        VehimapSettings settings, int? currentOdometer, IEnumerable<VehicleReminder> reminders,
+        DesktopSupportedSettingsSnapshot settings, int? currentOdometer, IEnumerable<VehicleReminder> reminders,
         IEnumerable<VehicleRecord> records, IEnumerable<MaintenancePlan> plans)
     {
         if (TryParseDueDate(vehicle.NextTk, out var technicalDate))
@@ -144,10 +145,10 @@ public sealed class LegacyTimelineService : ITimelineService
                 VehicleDateService.FormatForDisplay(vehicle.NextTk, _culturePreferences),
                 L("Timeline.Title.NextTechnicalInspection"),
                 BuildVehicleDetail(vehicle),
-                BuildExpirationStatusText(technicalDate, today, GetReminderDays(settings, "technical_reminder_days", 31)),
+                BuildExpirationStatusText(technicalDate, today, settings.TechnicalReminderDays, out var attention),
                 string.Empty,
                 string.Empty,
-                technicalDate >= today));
+                technicalDate >= today) { Attention = attention });
         }
 
         if (TryParseDueDate(vehicle.GreenCardTo, out var greenDate))
@@ -163,10 +164,10 @@ public sealed class LegacyTimelineService : ITimelineService
                 VehicleDateService.FormatForDisplay(vehicle.GreenCardTo, _culturePreferences),
                 L("Timeline.Title.GreenCardEnd"),
                 BuildVehicleDetail(vehicle),
-                BuildExpirationStatusText(greenDate, today, GetReminderDays(settings, "green_card_reminder_days", 31)),
+                BuildExpirationStatusText(greenDate, today, settings.GreenCardReminderDays, out var attention),
                 string.Empty,
                 string.Empty,
-                greenDate >= today));
+                greenDate >= today) { Attention = attention });
         }
 
         foreach (var reminder in reminders)
@@ -176,6 +177,7 @@ public sealed class LegacyTimelineService : ITimelineService
                 continue;
             }
 
+            var repeat = FormatReminderRepeatMode(reminder.RepeatMode);
             items.Add(new VehicleTimelineItem(
                 "custom",
                 L("Timeline.Kind.Reminder"),
@@ -186,11 +188,11 @@ public sealed class LegacyTimelineService : ITimelineService
                 dueDate,
                 FormatEventDate(dueDate),
                 ValueOrFallback(reminder.Title, L("Timeline.Kind.Reminder")),
-                JoinParts(FormatReminderRepeatMode(reminder.RepeatMode), reminder.Note),
-                BuildExpirationStatusText(dueDate, today, GetReminderDaysFromReminder(reminder)),
+                JoinParts(repeat, reminder.Note),
+                BuildExpirationStatusText(dueDate, today, GetReminderDaysFromReminder(reminder), out var attention),
                 reminder.Id,
                 reminder.Note,
-                dueDate >= today));
+                dueDate >= today) { Attention = attention, DetailWithoutNote = repeat });
         }
 
         foreach (var record in records)
@@ -208,23 +210,29 @@ public sealed class LegacyTimelineService : ITimelineService
                 vehicle.Plate,
                 vehicle.MakeModel,
                 dueDate,
-                record.ValidTo,
+                VehicleDateService.FormatForDisplay(record.ValidTo, _culturePreferences),
                 LF("Timeline.Title.Record", ValueOrFallback(FormatRecordType(record.RecordType), L("Timeline.Kind.Record")), ValueOrFallback(record.Title, L("Timeline.Value.Untitled"))),
                 JoinParts(record.Provider, record.Note),
-                BuildExpirationStatusText(dueDate, today, 30),
+                BuildExpirationStatusText(dueDate, today, 30, out var attention),
                 record.Id,
                 record.Note,
-                dueDate >= today));
+                dueDate >= today) { Attention = attention, DetailWithoutNote = record.Provider.Trim() });
         }
 
         foreach (var plan in plans)
         {
-            if (!plan.IsActive || !TryBuildMaintenanceScheduleLocalized(plan, currentOdometer, today,
-                GetMaintenanceReminderDays(settings), GetMaintenanceReminderKm(settings),
-                out var dueDate, out var nextServiceText, out var statusText))
+            if (!TryGetServiceDate(plan, out var dueDate))
             {
                 continue;
             }
+
+            var distance = EvaluateServiceDistance(plan, currentOdometer, settings.MaintenanceReminderKm);
+            var dateStatus = BuildExpirationStatusText(dueDate, today, settings.MaintenanceReminderDays, out var dateAttention);
+            var status = JoinParts(dateStatus, FormatDistanceStatus(distance));
+            var dateText = FormatEventDate(dueDate);
+            var nextServiceText = distance.NextKm is { } nextKm
+                ? LF("Timeline.Detail.DateAndOdometer", dateText, FormatDistance(nextKm))
+                : dateText;
 
             items.Add(new VehicleTimelineItem(
                 "maintenance",
@@ -234,13 +242,16 @@ public sealed class LegacyTimelineService : ITimelineService
                 vehicle.Plate,
                 vehicle.MakeModel,
                 dueDate,
-                FormatEventDate(dueDate),
+                dateText,
                 ValueOrFallback(plan.Title, L("Timeline.Value.ServiceTask")),
                 nextServiceText,
-                statusText,
+                status.Length == 0 ? L("Timeline.Status.NoAlert") : status,
                 plan.Id,
                 plan.Note,
-                dueDate >= today));
+                dueDate >= today)
+            {
+                Attention = dateAttention > distance.Attention ? dateAttention : distance.Attention
+            });
         }
     }
 
@@ -252,183 +263,69 @@ public sealed class LegacyTimelineService : ITimelineService
             .ThenBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
-    internal static bool TryBuildMaintenanceSchedule(
-        MaintenancePlan plan,
-        int? currentOdometer,
-        DateOnly today,
-        int reminderDays,
-        int reminderKm,
-        out DateOnly dueDate,
-        out string nextServiceText,
-        out string statusText)
-    {
-        var numberFormatService = new AppNumberFormatService();
-        var defaults = AppLocaleDefaultsService.GetCurrentCultureDefaults();
-        return TryBuildMaintenanceScheduleCore(
-            plan,
-            currentOdometer,
-            today,
-            reminderDays,
-            reminderKm,
-            CreateDefaultLocalizer(),
-            new AppUnitFormatService(numberFormatService),
-            new AppDateFormatService(),
-            defaults.ToCulturePreferences(),
-            defaults.ToUnitPreferences(),
-            out dueDate,
-            out nextServiceText,
-            out statusText);
-    }
-
-    private bool TryBuildMaintenanceScheduleLocalized(
-        MaintenancePlan plan,
-        int? currentOdometer,
-        DateOnly today,
-        int reminderDays,
-        int reminderKm,
-        out DateOnly dueDate,
-        out string nextServiceText,
-        out string statusText) =>
-        TryBuildMaintenanceScheduleCore(
-            plan,
-            currentOdometer,
-            today,
-            reminderDays,
-            reminderKm,
-            _localizer,
-            _unitFormatService,
-            _dateFormatService,
-            _culturePreferences,
-            _unitPreferences,
-            out dueDate,
-            out nextServiceText,
-            out statusText);
-
-    private static bool TryBuildMaintenanceScheduleCore(
-        MaintenancePlan plan,
-        int? currentOdometer,
-        DateOnly today,
-        int reminderDays,
-        int reminderKm,
-        IAppLocalizer localizer,
-        IAppUnitFormatService unitFormatService,
-        IAppDateFormatService dateFormatService,
-        AppCulturePreferences culturePreferences,
-        AppUnitPreferences unitPreferences,
-        out DateOnly dueDate,
-        out string nextServiceText,
-        out string statusText)
+    internal static bool TryGetServiceDate(MaintenancePlan plan, out DateOnly dueDate)
     {
         dueDate = default;
-        nextServiceText = string.Empty;
-        statusText = string.Empty;
-
-        if (!plan.IsActive || !TryParsePositiveInteger(plan.IntervalMonths, out var intervalMonths) || !VehimapValueParser.TryParseEventDate(plan.LastServiceDate, out var lastServiceDate))
-        {
-            return false;
-        }
-
-        if (!CalendarArithmetic.TryAddMonths(lastServiceDate, intervalMonths, out dueDate)) return false;
-
-        string? nextOdometerText = null;
-        string? odometerStatus = null;
-        if (TryParsePositiveInteger(plan.IntervalKm, out var intervalKm))
-        {
-            if (VehimapValueParser.TryParseOdometer(plan.LastServiceOdometer, out var lastServiceOdometer))
-            {
-                var nextOdometer = (long)lastServiceOdometer + intervalKm;
-                nextOdometerText = FormatDistance(unitFormatService, culturePreferences, unitPreferences, nextOdometer);
-                if (currentOdometer.HasValue)
-                {
-                    var remainingKm = RemainingServiceDistance(intervalKm, lastServiceOdometer, currentOdometer.Value);
-                    if (remainingKm < 0)
-                    {
-                        odometerStatus = LF(localizer, "Timeline.Status.OverDistanceLimit", FormatDistance(unitFormatService, culturePreferences, unitPreferences, Math.Abs(remainingKm)));
-                    }
-                    else if (remainingKm <= reminderKm)
-                    {
-                        odometerStatus = LF(localizer, "Timeline.Status.WithinDistance", FormatDistance(unitFormatService, culturePreferences, unitPreferences, remainingKm));
-                    }
-                }
-                else
-                {
-                    odometerStatus = L(localizer, "Timeline.Status.MissingCurrentOdometer");
-                }
-            }
-            else
-            {
-                odometerStatus = L(localizer, "Timeline.Status.MissingOdometerForCalculation");
-            }
-        }
-
-        var formattedDueDate = dateFormatService.FormatDate(dueDate, culturePreferences);
-        nextServiceText = nextOdometerText is null
-            ? formattedDueDate
-            : LF(localizer, "Timeline.Detail.DateAndOdometer", formattedDueDate, nextOdometerText);
-
-        var dateStatus = BuildExpirationStatusCore(dueDate, today, reminderDays, localizer, culturePreferences);
-        statusText = JoinParts(dateStatus, odometerStatus);
-        if (string.IsNullOrWhiteSpace(statusText))
-        {
-            statusText = L(localizer, "Timeline.Status.NoAlert");
-        }
-
-        return true;
+        return plan.IsActive && TryParsePositiveInteger(plan.IntervalMonths, out var months)
+            && VehimapValueParser.TryParseEventDate(plan.LastServiceDate, out var lastDate)
+            && CalendarArithmetic.TryAddMonths(lastDate, months, out dueDate);
     }
 
-    internal static int GetReminderDays(VehimapSettings settings, string key, int defaultValue)
+    internal readonly record struct ServiceDistance(DeadlineAttention Attention, long? NextKm, long RemainingKm);
+
+    internal static ServiceDistance EvaluateServiceDistance(MaintenancePlan plan, int? currentOdometer, int reminderKm)
     {
-        var raw = settings.GetValue("notifications", key, defaultValue.ToString(CultureInfo.InvariantCulture));
-        return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) && value >= 0 && value <= 3650
-            ? value
-            : defaultValue;
+        if (!plan.IsActive || !TryParsePositiveInteger(plan.IntervalKm, out var intervalKm))
+            return default;
+        if (!VehimapValueParser.TryParseOdometer(plan.LastServiceOdometer, out var last))
+            return new(DeadlineAttention.MissingReading, null, 0);
+
+        var next = (long)last + intervalKm;
+        if (!currentOdometer.HasValue)
+            return new(DeadlineAttention.MissingReading, next, 0);
+
+        var remaining = RemainingServiceDistance(intervalKm, last, currentOdometer.Value);
+        var attention = remaining switch
+        {
+            < 0 => DeadlineAttention.OverDistance,
+            0 => DeadlineAttention.DueNow,
+            _ when remaining <= reminderKm => DeadlineAttention.Upcoming,
+            _ => DeadlineAttention.None
+        };
+        return new(attention, next, remaining);
     }
 
-    internal static int GetMaintenanceReminderDays(VehimapSettings settings) => GetReminderDays(settings, "maintenance_reminder_days", 31);
+    internal string FormatDistanceStatus(ServiceDistance distance) =>
+        distance.Attention switch
+        {
+            DeadlineAttention.OverDistance => LF("Timeline.Status.OverDistanceLimit", FormatDistance(-distance.RemainingKm)),
+            DeadlineAttention.DueNow => L("Maintenance.Status.Now"),
+            DeadlineAttention.Upcoming => LF("Timeline.Status.WithinDistance", FormatDistance(distance.RemainingKm)),
+            DeadlineAttention.MissingReading => L(distance.NextKm.HasValue
+                ? "Timeline.Status.MissingCurrentOdometer" : "Timeline.Status.MissingOdometerForCalculation"),
+            _ => string.Empty
+        };
 
-    internal static int GetMaintenanceReminderKm(VehimapSettings settings)
-    {
-        var raw = settings.GetValue("notifications", "maintenance_reminder_km", "1000");
-        return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) && value is > 0 and <= 999999
-            ? value
-            : 1000;
-    }
-
-    internal static bool TryParseDueDate(string? text, out DateOnly date) =>
+    private static bool TryParseDueDate(string? text, out DateOnly date) =>
         VehicleDateService.TryGetDueDate(text, out date);
 
-    internal static string BuildExpirationStatus(DateOnly dueDate, DateOnly today, int reminderDays) =>
-        BuildExpirationStatusCore(
-            dueDate,
-            today,
-            reminderDays,
-            CreateDefaultLocalizer(),
-            AppLocaleDefaultsService.GetCurrentCultureDefaults().ToCulturePreferences());
-
-    private string BuildExpirationStatusText(DateOnly dueDate, DateOnly today, int reminderDays) =>
-        BuildExpirationStatusCore(dueDate, today, reminderDays, _localizer, _culturePreferences);
-
-    private static string BuildExpirationStatusCore(
-        DateOnly dueDate,
-        DateOnly today,
-        int reminderDays,
-        IAppLocalizer localizer,
-        AppCulturePreferences culturePreferences)
+    private string BuildExpirationStatusText(DateOnly dueDate, DateOnly today, int reminderDays, out DeadlineAttention attention)
     {
-        if (dueDate < today)
-        {
-            return L(localizer, "Timeline.Status.Overdue");
-        }
-
         var daysLeft = dueDate.DayNumber - today.DayNumber;
-        if (daysLeft <= reminderDays)
+        attention = daysLeft switch
         {
-            return daysLeft < 1
-                ? L(localizer, "Timeline.Status.Today")
-                : PluralizationService.Format(localizer, culturePreferences, "Timeline.Status.DaysLeft", daysLeft, daysLeft);
-        }
-
-        return string.Empty;
+            < 0 => DeadlineAttention.Overdue,
+            0 => DeadlineAttention.DueNow,
+            _ when daysLeft <= reminderDays => DeadlineAttention.Upcoming,
+            _ => DeadlineAttention.None
+        };
+        return attention switch
+        {
+            DeadlineAttention.Overdue => L("Timeline.Status.Overdue"),
+            DeadlineAttention.DueNow => L("Timeline.Status.Today"),
+            DeadlineAttention.Upcoming => PluralizationService.Format(_localizer, _culturePreferences, "Timeline.Status.DaysLeft", daysLeft, daysLeft),
+            _ => string.Empty
+        };
     }
 
     private static int GetReminderDaysFromReminder(VehicleReminder reminder)
@@ -458,7 +355,7 @@ public sealed class LegacyTimelineService : ITimelineService
         }
     }
 
-    private static Dictionary<string, int?> BuildCurrentOdometerLookup(VehimapDataSet dataSet)
+    internal static Dictionary<string, int?> BuildCurrentOdometerLookup(VehimapDataSet dataSet)
     {
         var result = new Dictionary<string, int?>(StringComparer.Ordinal);
 
@@ -566,23 +463,11 @@ public sealed class LegacyTimelineService : ITimelineService
         string.IsNullOrWhiteSpace(value) ? fallback : value;
 
     private string FormatDistance(decimal kilometers) =>
-        FormatDistance(_unitFormatService, _culturePreferences, _unitPreferences, kilometers);
+        _unitFormatService.FormatDistanceFromKilometers(kilometers, _culturePreferences, _unitPreferences, decimalPlaces: 0);
 
-    private static string FormatDistance(
-        IAppUnitFormatService unitFormatService,
-        AppCulturePreferences culturePreferences,
-        AppUnitPreferences unitPreferences,
-        decimal kilometers) =>
-        unitFormatService.FormatDistanceFromKilometers(kilometers, culturePreferences, unitPreferences, decimalPlaces: 0);
-
-    private static IAppLocalizer CreateDefaultLocalizer() =>
-        new ResourceAppLocalizer();
+    private static IAppLocalizer CreateDefaultLocalizer() => new ResourceAppLocalizer();
 
     private string L(string key) => _localizer.GetString(key);
 
     private string LF(string key, params object?[] args) => _localizer.Format(key, args);
-
-    private static string L(IAppLocalizer localizer, string key) => localizer.GetString(key);
-
-    private static string LF(IAppLocalizer localizer, string key, params object?[] args) => localizer.Format(key, args);
 }

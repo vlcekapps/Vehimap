@@ -15,4 +15,23 @@ public sealed record VehicleTimelineItem(
     string Status,
     string EntryId,
     string Note,
-    bool IsFuture);
+    bool IsFuture)
+{
+    public DeadlineAttention Attention { get; init; }
+    public string? DetailWithoutNote { get; init; }
+
+    public static VehicleTimelineItem? MostUrgent(IEnumerable<VehicleTimelineItem> items, string kind) =>
+        items.Where(item => item.Kind == kind && item.Attention != DeadlineAttention.None)
+            .MaxBy(item => item.Attention);
+}
+
+// Ordered for summaries. A distance limit does not change the actual calendar date.
+public enum DeadlineAttention
+{
+    None,
+    MissingReading,
+    Upcoming,
+    DueNow,
+    OverDistance,
+    Overdue
+}

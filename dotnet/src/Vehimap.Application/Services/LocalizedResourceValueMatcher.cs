@@ -12,6 +12,15 @@ public static class LocalizedResourceValueMatcher
     private static readonly IAppLocalizer CzechLocalizer =
         new ResourceAppLocalizer(CultureInfo.GetCultureInfo(AppCultureService.CzechLanguage));
 
+    internal static bool MatchesKnownValue(string? value, params string[] resourceKeys)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var normalized = value.Trim();
+        return resourceKeys.Any(key =>
+            normalized.Equals(CzechLocalizer.GetString(key), StringComparison.OrdinalIgnoreCase)
+            || normalized.Equals(EnglishLocalizer.GetString(key), StringComparison.OrdinalIgnoreCase));
+    }
+
     public static bool Matches(
         IAppLocalizer currentLocalizer,
         string? value,

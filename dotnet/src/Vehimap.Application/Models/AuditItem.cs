@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+using Vehimap.Application.Models;
+
 namespace Vehimap.Application;
 
 public sealed record AuditItem(
@@ -9,4 +11,7 @@ public sealed record AuditItem(
     string EntityKind,
     string EntityId,
     string Title,
-    string Message);
+    string Message)
+{
+    public DeadlineAttention DistanceAttention { get; init; }
+}

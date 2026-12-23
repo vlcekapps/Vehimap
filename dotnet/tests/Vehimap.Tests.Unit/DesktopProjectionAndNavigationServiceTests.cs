@@ -165,6 +165,8 @@ public sealed class DesktopProjectionAndNavigationServiceTests
         var vehicle = Assert.Single(vehicleList.Items);
         Assert.Equal("Passenger vehicles", vehicle.Category);
         Assert.Equal("Veteran", vehicle.State);
+        Assert.Contains("Veteran", vehicle.StatusSummary);
+        Assert.DoesNotContain("Veterán", vehicle.AccessibleLabel);
         Assert.Equal("Gasoline", vehicle.Powertrain);
         Assert.Equal("No license plate", vehicle.Plate);
         Assert.Contains("license plate", vehicle.AccessibleLabel, StringComparison.Ordinal);

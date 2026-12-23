@@ -105,16 +105,12 @@ public sealed class LegacySmartAdvisorService : ISmartAdvisorService
         {
             foreach (var timeline in deadlines[vehicle.Id])
             {
-                if (!IsAdvisorTimelineKind(timeline.Kind) || string.IsNullOrWhiteSpace(timeline.Status))
-                {
+                if (timeline.Attention == DeadlineAttention.None)
                     continue;
-                }
 
-                var priority = BuildTimelinePriority(timeline.Status);
-                if (priority == SmartAdvisorPriority.Info)
-                {
-                    continue;
-                }
+                var priority = timeline.Attention == DeadlineAttention.Overdue
+                    ? SmartAdvisorPriority.Critical
+                    : SmartAdvisorPriority.Warning;
 
                 items.Add(new SmartAdvisorItem(
                     $"timeline-{timeline.VehicleId}-{timeline.Kind}-{timeline.EntryId}-{timeline.Date:yyyyMMdd}",
@@ -218,30 +214,6 @@ public sealed class LegacySmartAdvisorService : ISmartAdvisorService
         return SmartAdvisorCategory.Data;
     }
 
-    private static bool IsAdvisorTimelineKind(string kind) =>
-        kind is "technical" or "green" or "custom" or "maintenance" or "record";
-
-    private SmartAdvisorPriority BuildTimelinePriority(string status)
-    {
-        if (ContainsLocalizedStatus(status, "Timeline.Status.Overdue"))
-        {
-            return SmartAdvisorPriority.Critical;
-        }
-
-        if (ContainsLocalizedStatus(
-            status,
-            "Timeline.Status.Today",
-            "Timeline.Status.DaysLeft",
-            "Timeline.Status.WithinDistance",
-            "Timeline.Status.OverDistanceLimit",
-            "Timeline.Status.MissingCurrentOdometer",
-            "Timeline.Status.MissingOdometerForCalculation"))
-        {
-            return SmartAdvisorPriority.Warning;
-        }
-
-        return SmartAdvisorPriority.Info;
-    }
 
     private static string BuildTimelineEntityKind(string kind) =>
         kind switch
@@ -302,40 +274,6 @@ public sealed class LegacySmartAdvisorService : ISmartAdvisorService
     private static string ValueOrFallback(string? value, string fallback) =>
         string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
 
-    private static bool ContainsAny(string value, params string[] expectedValues)
-    {
-        foreach (var expectedValue in expectedValues)
-        {
-            if (value.Contains(expectedValue, StringComparison.CurrentCultureIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private bool ContainsLocalizedStatus(string value, params string[] resourceKeys)
-    {
-        foreach (var resourceKey in resourceKeys)
-        {
-            var needle = GetLocalizedStatusNeedle(resourceKey);
-            if (!string.IsNullOrWhiteSpace(needle)
-                && value.Contains(needle, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private string GetLocalizedStatusNeedle(string resourceKey)
-    {
-        var value = L(resourceKey);
-        var placeholderIndex = value.IndexOf("{0}", StringComparison.Ordinal);
-        return placeholderIndex >= 0 ? value[..placeholderIndex] : value;
-    }
 
     private string L(string key) => _localizer.GetString(key);
 
