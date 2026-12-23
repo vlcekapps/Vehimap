@@ -53,10 +53,33 @@ public sealed partial class HistoryWorkspaceViewModel : WorkspaceViewModelBase
 
     // This is an entry shortcut, not a persisted classification of user-authored history.
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorHelpText))]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorFieldsName))]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorDateLabel))]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorDateName))]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorOdometerName))]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorOdometerHelp))]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorCostLabel))]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorCostName))]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorNoteLabel))]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorNoteName))]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorSaveName))]
+    [NotifyPropertyChangedFor(nameof(HistoryEditorCancelName))]
     [NotifyPropertyChangedFor(nameof(HistoryEditorTypeLabel))]
     [NotifyPropertyChangedFor(nameof(HistoryEditorTypeName))]
     [NotifyPropertyChangedFor(nameof(HistoryEditorTypeExample))]
     private bool isRecordingUnplannedRepair;
+
+    public string HistoryEditorHelpText => L(IsRecordingUnplannedRepair ? "UnplannedRepair.HelpText" : "HistoryEditor.HelpText");
+    public string HistoryEditorFieldsName => L(IsRecordingUnplannedRepair ? "UnplannedRepair.FieldsName" : "HistoryEditor.FieldsName");
+    public string HistoryEditorDateLabel => L(IsRecordingUnplannedRepair ? "UnplannedRepair.DateLabel" : "HistoryEditor.DateLabel");
+    public string HistoryEditorDateName => L(IsRecordingUnplannedRepair ? "UnplannedRepair.DateName" : "HistoryEditor.DateName");
+    public string HistoryEditorCostLabel => L(IsRecordingUnplannedRepair ? "UnplannedRepair.CostLabel" : "HistoryEditor.CostLabel");
+    public string HistoryEditorCostName => L(IsRecordingUnplannedRepair ? "UnplannedRepair.CostName" : "HistoryEditor.CostName");
+    public string HistoryEditorNoteLabel => L(IsRecordingUnplannedRepair ? "UnplannedRepair.NoteLabel" : "HistoryEditor.NoteLabel");
+    public string HistoryEditorNoteName => L(IsRecordingUnplannedRepair ? "UnplannedRepair.NoteName" : "HistoryEditor.NoteName");
+    public string HistoryEditorSaveName => L(IsRecordingUnplannedRepair ? "UnplannedRepair.SaveName" : "HistoryEditor.SaveName");
+    public string HistoryEditorCancelName => L(IsRecordingUnplannedRepair ? "UnplannedRepair.CancelName" : "HistoryEditor.CancelName");
 
     public string HistoryEditorTypeLabel => L(IsRecordingUnplannedRepair ? "UnplannedRepair.DescriptionLabel" : "HistoryEditor.TypeLabel");
     public string HistoryEditorTypeName => L(IsRecordingUnplannedRepair ? "UnplannedRepair.DescriptionLabel" : "HistoryEditor.TypeName");
@@ -78,9 +101,11 @@ public sealed partial class HistoryWorkspaceViewModel : WorkspaceViewModelBase
 
     public string HistoryEditorOdometerLabel => LF("HistoryEditor.OdometerLabel", Root.CurrentDistanceUnitLabel);
 
-    public string HistoryEditorOdometerName => LF("HistoryEditor.OdometerName", Root.CurrentDistanceUnitLabel);
+    public string HistoryEditorOdometerName => LF(
+        IsRecordingUnplannedRepair ? "UnplannedRepair.OdometerName" : "HistoryEditor.OdometerName", Root.CurrentDistanceUnitLabel);
 
-    public string HistoryEditorOdometerHelp => LF("HistoryEditor.OdometerHelp", Root.CurrentDistanceUnitLabel);
+    public string HistoryEditorOdometerHelp => LF(
+        IsRecordingUnplannedRepair ? "UnplannedRepair.OdometerHelp" : "HistoryEditor.OdometerHelp", Root.CurrentDistanceUnitLabel);
 
     [ObservableProperty]
     private string historyEditorCost = string.Empty;

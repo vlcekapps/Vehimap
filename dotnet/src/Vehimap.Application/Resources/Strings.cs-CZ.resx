@@ -2983,11 +2983,28 @@ Navržená akce: {6}</value></data>
   <data name="Audit.Message.MonthPrecisionVehicleDate" xml:space="preserve"><value>Pole {0} obsahuje pouze měsíc a rok ({1}). V editoru vozidla doplňte den podle dokladu. U upozornění na konec platnosti se měsíc bez dne nadále počítá jako konec měsíce a upozornění může přijít pozdě.</value></data>
   <data name="UnplannedRepair.Title" xml:space="preserve"><value>Zaznamenat neplánovanou opravu</value></data>
   <data name="UnplannedRepair.Action" xml:space="preserve"><value>Neplánovaná oprava</value></data>
-  <data name="UnplannedRepair.CreatePrompt" xml:space="preserve"><value>Zaznamenejte již provedenou opravu. Zobrazí se v historii, nákladech a servisní knížce, aniž by založila nebo dokončila servisní plán.</value></data>
+  <data name="UnplannedRepair.CreatePrompt" xml:space="preserve"><value>Zadejte datum a popis provedené opravy.</value></data>
+  <data name="UnplannedRepair.HelpText" xml:space="preserve"><value>Ctrl+S uloží neplánovanou opravu. Escape nebo Zrušit zavře formulář bez uložení.</value></data>
+  <data name="UnplannedRepair.FieldsName" xml:space="preserve"><value>Údaje o neplánované opravě</value></data>
+  <data name="UnplannedRepair.DateLabel" xml:space="preserve"><value>Datum opravy</value></data>
+  <data name="UnplannedRepair.DateName" xml:space="preserve"><value>Datum neplánované opravy</value></data>
+  <data name="UnplannedRepair.OdometerName" xml:space="preserve"><value>Stav tachometru při neplánované opravě v {0}</value></data>
+  <data name="UnplannedRepair.OdometerHelp" xml:space="preserve"><value>Zadejte stav tachometru v době opravy v {0}, nebo pole nechte prázdné.</value></data>
+  <data name="UnplannedRepair.CostLabel" xml:space="preserve"><value>Cena opravy</value></data>
+  <data name="UnplannedRepair.CostName" xml:space="preserve"><value>Cena neplánované opravy</value></data>
+  <data name="UnplannedRepair.NoteLabel" xml:space="preserve"><value>Poznámka k opravě</value></data>
+  <data name="UnplannedRepair.NoteName" xml:space="preserve"><value>Poznámka k neplánované opravě</value></data>
+  <data name="UnplannedRepair.SaveName" xml:space="preserve"><value>Uložit neplánovanou opravu</value></data>
+  <data name="UnplannedRepair.CancelName" xml:space="preserve"><value>Zrušit zadávání neplánované opravy</value></data>
+  <data name="UnplannedRepair.DateRequired" xml:space="preserve"><value>Zadejte platné datum opravy, například {0}.</value></data>
+  <data name="UnplannedRepair.CostInvalid" xml:space="preserve"><value>Zadejte cenu opravy jako nezáporné číslo, například 2500, nebo pole nechte prázdné.</value></data>
+  <data name="UnplannedRepair.OdometerInvalid" xml:space="preserve"><value>Zadejte platný stav tachometru při opravě v {0}, nebo pole nechte prázdné.</value></data>
+  <data name="UnplannedRepair.SaveFailed" xml:space="preserve"><value>Neplánovanou opravu se nepodařilo uložit</value></data>
+  <data name="UnplannedRepair.PendingLabel" xml:space="preserve"><value>neplánovaná oprava</value></data>
   <data name="UnplannedRepair.DescriptionLabel" xml:space="preserve"><value>Provedená oprava</value></data>
   <data name="UnplannedRepair.DescriptionExample" xml:space="preserve"><value>Například výměna prasklé pružiny</value></data>
   <data name="UnplannedRepair.DescriptionRequired" xml:space="preserve"><value>Popište, jaká oprava byla provedena.</value></data>
-  <data name="UnplannedRepair.Created" xml:space="preserve"><value>Neplánovaná oprava byla uložena do historie. Servisní plány se nezměnily.</value></data>
+  <data name="UnplannedRepair.Created" xml:space="preserve"><value>Neplánovaná oprava byla uložena.</value></data>
   <data name="Repairs.Title" xml:space="preserve">
     <value>Závady a plánované opravy</value>
   </data>

@@ -14,7 +14,7 @@
         Title="{Binding HistoryEditorHeading}"
         AutomationProperties.Name="{Binding HistoryEditorHeading}"
         AutomationProperties.AutomationId="HistoryEditorWindow"
-        AutomationProperties.HelpText="{i18n:Loc HistoryEditor.HelpText}">
+        AutomationProperties.HelpText="{Binding HistoryEditorHelpText}">
   <Grid Classes="form-layout" RowDefinitions="Auto,Auto,*,Auto">
     <TextBlock FontSize="20"
                FontWeight="SemiBold"
@@ -35,17 +35,17 @@
     <ScrollViewer Grid.Row="2" Classes="form-fields" Focusable="False" IsTabStop="False"
                   VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
-                  AutomationProperties.Name="{i18n:Loc HistoryEditor.FieldsName}"
+                  AutomationProperties.Name="{Binding HistoryEditorFieldsName}"
                   AutomationProperties.AutomationId="HistoryEditorScrollViewer">
       <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-        <TextBlock x:Name="HistoryEditorDateLabel" FontWeight="SemiBold" Text="{i18n:Loc HistoryEditor.DateLabel}" />
+        <TextBlock x:Name="HistoryEditorDateLabel" FontWeight="SemiBold" Text="{Binding HistoryEditorDateLabel}" />
         <TextBox x:Name="HistoryEditorDateBox"
                  Grid.Row="1"
                  Margin="0,6,0,0"
                  Text="{Binding HistoryEditorDate}"
                  PlaceholderText="{Binding HistoryEditorDateExample}"
                  AutomationProperties.LabeledBy="{Binding #HistoryEditorDateLabel}"
-                 AutomationProperties.Name="{i18n:Loc HistoryEditor.DateName}"
+                 AutomationProperties.Name="{Binding HistoryEditorDateName}"
                  AutomationProperties.HelpText="{Binding HistoryEditorDateExample}"
                  AutomationProperties.AutomationId="HistoryEditorDateBox"
                  AutomationProperties.IsRequiredForForm="True" />
@@ -74,17 +74,17 @@
                      AutomationProperties.AutomationId="HistoryEditorOdometerBox" />
           </StackPanel>
         </Grid>
-        <TextBlock x:Name="HistoryEditorCostLabel" Grid.Row="3" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc HistoryEditor.CostLabel}" />
+        <TextBlock x:Name="HistoryEditorCostLabel" Grid.Row="3" Margin="0,14,0,0" FontWeight="SemiBold" Text="{Binding HistoryEditorCostLabel}" />
         <TextBox x:Name="HistoryEditorCostBox"
                  Grid.Row="4"
                  Margin="0,6,0,0"
                  Text="{Binding HistoryEditorCost}"
                  PlaceholderText="{i18n:Loc HistoryEditor.CostExample}"
                  AutomationProperties.LabeledBy="{Binding #HistoryEditorCostLabel}"
-                 AutomationProperties.Name="{i18n:Loc HistoryEditor.CostName}"
+                 AutomationProperties.Name="{Binding HistoryEditorCostName}"
                  AutomationProperties.HelpText="{i18n:Loc HistoryEditor.CostExample}"
                  AutomationProperties.AutomationId="HistoryEditorCostBox" />
-        <TextBlock x:Name="HistoryEditorNoteLabel" Grid.Row="5" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc HistoryEditor.NoteLabel}" />
+        <TextBlock x:Name="HistoryEditorNoteLabel" Grid.Row="5" Margin="0,14,0,0" FontWeight="SemiBold" Text="{Binding HistoryEditorNoteLabel}" />
         <TextBox Grid.Row="6"
                  Margin="0,6,0,0"
                  Height="120"
@@ -93,7 +93,7 @@
                  VerticalContentAlignment="Top"
                  Text="{Binding HistoryEditorNote}"
                  AutomationProperties.LabeledBy="{Binding #HistoryEditorNoteLabel}"
-                 AutomationProperties.Name="{i18n:Loc HistoryEditor.NoteName}"
+                 AutomationProperties.Name="{Binding HistoryEditorNoteName}"
                  AutomationProperties.AutomationId="HistoryEditorNoteBox" />
       </Grid>
     </ScrollViewer>
@@ -105,13 +105,13 @@
               Content="{i18n:Loc Common.Save}"
               IsEnabled="{Binding IsEditingHistory}"
               Click="OnSaveClick"
-              AutomationProperties.Name="{i18n:Loc HistoryEditor.SaveName}"
+              AutomationProperties.Name="{Binding HistoryEditorSaveName}"
               AutomationProperties.AutomationId="SaveHistoryButton" />
       <Button x:Name="CancelHistoryButton"
               MinWidth="110"
               Content="{i18n:Loc Common.Cancel}"
               Click="OnCancelClick"
-              AutomationProperties.Name="{i18n:Loc HistoryEditor.CancelName}"
+              AutomationProperties.Name="{Binding HistoryEditorCancelName}"
               AutomationProperties.AutomationId="CancelHistoryButton" />
     </StackPanel>
   </Grid>

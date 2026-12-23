@@ -8,6 +8,7 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 ## [Unreleased]
 
 ### Změněno
+- Při zadávání neplánované opravy už pole, nápověda, tlačítka ani chybové zprávy nemluví o historickém záznamu. Čtečka nyní oznámí například „Datum neplánované opravy“ a „Cena neplánované opravy“. Oprava platí pro češtinu i angličtinu.
 - Před odstraněním historie, tankování, připomínky, plánu údržby nebo dokladu se zobrazí vozidlo a vybraný záznam. Výchozí volbou je Zrušit. Při změně výběru se nic nesmaže.
 - Doklady nově odmítají síťové a neplatné cesty už před kontrolou souboru. U méně běžných typů souborů lze otevřít místní složku místo přímého spuštění přílohy.
 - Vymazání externí cesty nyní opravdu odpojí soubor bez smazání originálu. Spravovaná kopie má stejný limit 256 MiB na soubor jako zálohy. Chyba výběru nebo kopírování ponechá doklad otevřený pro opravu.

@@ -122,7 +122,9 @@ public sealed partial class MainWindowViewModel
 
         if (IsEditingHistory)
         {
-            labels.Add(LP("PendingEdits.Label.History"));
+            labels.Add(LP(HistoryWorkspace.IsRecordingUnplannedRepair
+                ? "UnplannedRepair.PendingLabel"
+                : "PendingEdits.Label.History"));
         }
 
         if (IsEditingFuel)

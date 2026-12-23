@@ -92,7 +92,9 @@ Desktopová nightly má vstup `Vozidlo -> Zaznamenat neplánovanou opravu` a tla
 
 Vzniká pouze jeden `VehicleHistoryEntry`, který již používají náklady a servisní knížka. Existující servisní plány ani jejich datum provedení se nemění. Pozdější úprava/odstranění probíhá v Historii; nevzniká zvláštní trvalá kategorie oprav ani nový datový formát. Případnou fakturu lze vést v Dokladech, ale stejnou cenu nezadávejte podruhé: nynější náklady sčítají ceny historie i dokladů. Nový dialog neukládá překlad jako uživatelský popis.
 
-Testy: `UnplannedRepairEditingTests.cs` ověřuje EN/CS, km/mi, cenu, SQLite restart, bezezměnné plány, validaci, zrušení a opakování po chybě zápisu. Živá Appium regrese `Unplanned_repair_dialog_saves_once_and_restores_focus_when_appium_is_available` pokrývá menu, kartu i samostatné okno Historie.
+Při zadávání opravy se podle režimu mění i viditelné popisky, názvy polí a akcí pro čtečku, nápověda, upozornění na rozpracované změny a validační i chybové zprávy. Běžné přidávání a úprava v Historii mají vlastní názvy.
+
+Testy: `UnplannedRepairEditingTests.cs` ověřuje skutečné popisky dialogu a názvy pro čtečky v češtině i angličtině, km/mi, cenu, SQLite restart, bezezměnné plány, validaci, zrušení a opakování po chybě zápisu. Živá Appium regrese `Unplanned_repair_dialog_saves_once_and_restores_focus_when_appium_is_available` kontroluje názvy polí i obou tlačítek při vstupu přes menu, kartu a samostatné okno Historie.
 
 Samostatně ji lze spustit přes `pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Repairs` z kořene repozitáře. Brána vyžaduje všechny tři živé scénáře bez přeskočení a po testu kontroluje, že nezůstal běžet Vehimap.
 

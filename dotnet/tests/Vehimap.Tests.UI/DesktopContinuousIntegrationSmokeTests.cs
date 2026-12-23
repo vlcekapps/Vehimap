@@ -905,7 +905,13 @@ public sealed class DesktopContinuousIntegrationSmokeTests
 
         session.WithinWindow("HistoryEditorWindow");
         Assert.Equal("Zaznamenat neplánovanou opravu", session.GetNameByAccessibilityId("HistoryEditorHeadingText"));
+        Assert.Equal("Datum neplánované opravy", session.GetNameByAccessibilityId("HistoryEditorDateBox"));
         Assert.Equal("Provedená oprava", session.GetNameByAccessibilityId("HistoryEditorTypeBox"));
+        Assert.Equal("Stav tachometru při neplánované opravě v km", session.GetNameByAccessibilityId("HistoryEditorOdometerBox"));
+        Assert.Equal("Cena neplánované opravy", session.GetNameByAccessibilityId("HistoryEditorCostBox"));
+        Assert.Equal("Poznámka k neplánované opravě", session.GetNameByAccessibilityId("HistoryEditorNoteBox"));
+        Assert.Equal("Uložit neplánovanou opravu", session.GetNameByAccessibilityId("SaveHistoryButton"));
+        Assert.Equal("Zrušit zadávání neplánované opravy", session.GetNameByAccessibilityId("CancelHistoryButton"));
         Assert.Equal("HistoryEditorDateBox", session.WaitForFocusedAutomationId(12, "HistoryEditorDateBox"));
         session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);
         Assert.Equal("CancelHistoryButton", session.WaitForFocusedAutomationId(12, "CancelHistoryButton"));

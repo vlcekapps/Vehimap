@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Services;
 using Vehimap.Desktop.ViewModels;
 using Vehimap.Desktop.Services;
+using Vehimap.Desktop.Views;
 using Vehimap.Domain.Models;
 using Vehimap.Storage.Sqlite;
 using Xunit;
@@ -42,6 +46,7 @@ public sealed partial class MainWindowViewModelEditingTests
         Assert.Equal(heading, editor.HistoryEditorHeading);
         Assert.Equal(label, editor.HistoryEditorTypeLabel);
         Assert.Equal(label, editor.HistoryEditorTypeName);
+        Assert.Equal(english ? "unplanned repair" : "neplánovaná oprava", viewModel.GetPendingEditLabel());
         Assert.Empty(editor.HistoryEditorType);
         Assert.False(editor.RecordUnplannedRepairCommand.CanExecute(null));
         Assert.False(viewModel.CreateMaintenanceCommand.CanExecute(null));
@@ -68,8 +73,8 @@ public sealed partial class MainWindowViewModelEditingTests
         Assert.Equal(saved.Id, editor.SelectedHistory?.Id);
         Assert.Equal(DesktopFocusTarget.RecordUnplannedRepairAction, targets.Last());
         Assert.Equal(english
-            ? "The unplanned repair was saved in history. Maintenance plans were not changed."
-            : "Neplánovaná oprava byla uložena do historie. Servisní plány se nezměnily.", editor.HistoryEditorStatus);
+            ? "The unplanned repair was saved."
+            : "Neplánovaná oprava byla uložena.", editor.HistoryEditorStatus);
 
         var analysis = new LegacyCostAnalysisService().BuildPeriodSummary(store.CurrentDataSet, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
         Assert.Equal(2500.5m, analysis.TotalCost);
@@ -81,6 +86,8 @@ public sealed partial class MainWindowViewModelEditingTests
         // Reopening is ordinary history editing, not a second repair record or a service-plan completion.
         viewModel.EditSelectedHistoryCommand.Execute(null);
         Assert.False(editor.IsRecordingUnplannedRepair);
+        Assert.Equal(english ? "History entry date" : "Datum historického záznamu", editor.HistoryEditorDateName);
+        Assert.Equal(english ? "History entry cost" : "Cena historického záznamu", editor.HistoryEditorCostName);
         Assert.Equal(saved.EventType, editor.HistoryEditorType);
         await viewModel.SaveHistoryCommand.ExecuteAsync(null);
         Assert.Equal(saved, Assert.Single(store.CurrentDataSet.HistoryEntries));
@@ -94,6 +101,61 @@ public sealed partial class MainWindowViewModelEditingTests
         Assert.Empty(Directory.GetFiles(root.DataPath, "*.tsv"));
         Assert.False(File.Exists(Path.Combine(root.DataPath, "settings.ini")));
     }
+
+    [Theory]
+    [InlineData("cs-CZ", "km")]
+    [InlineData("en-US", "mi")]
+    public Task Unplanned_repair_dialog_uses_repair_terms_for_visible_labels_and_automation(string language, string unit) =>
+        WithFormOwner(async owner =>
+        {
+            var data = BuildBaseDataSet();
+            var english = language == "en-US";
+            ConfigureNumberFormatAndUnits(data, language, "none", english ? "dot" : "comma", unit, "l");
+            var root = new VehimapDataRoot(_tempRoot, Directory.CreateDirectory(Path.Combine(_tempRoot, "data")).FullName, true);
+            var vm = CreateViewModel(root, new MutableStubLegacyDataStore(data));
+            vm.RecordUnplannedRepairCommand.Execute(null);
+            var window = new HistoryEditorWindow { DataContext = vm.HistoryWorkspace };
+            var result = window.ShowDialog<bool>(owner);
+            await SettleForm();
+
+            var controls = window.GetVisualDescendants().OfType<Control>().ToArray();
+            string? Name(string id) => AutomationProperties.GetName(
+                Assert.Single(controls, c => AutomationProperties.GetAutomationId(c) == id));
+            Assert.Equal(english ? "Repair date" : "Datum opravy", window.FindControl<TextBlock>("HistoryEditorDateLabel")!.Text);
+            Assert.Equal(english ? "Repair cost" : "Cena opravy", window.FindControl<TextBlock>("HistoryEditorCostLabel")!.Text);
+            Assert.Equal(english ? "Repair note" : "Poznámka k opravě", window.FindControl<TextBlock>("HistoryEditorNoteLabel")!.Text);
+            Assert.Equal(english ? "Unplanned repair date" : "Datum neplánované opravy", Name("HistoryEditorDateBox"));
+            Assert.Equal(english ? "Unplanned repair cost" : "Cena neplánované opravy", Name("HistoryEditorCostBox"));
+            Assert.Equal(english ? "Note about the unplanned repair" : "Poznámka k neplánované opravě", Name("HistoryEditorNoteBox"));
+            Assert.Equal(english ? "Odometer at the time of the unplanned repair in mi" : "Stav tachometru při neplánované opravě v km",
+                Name("HistoryEditorOdometerBox"));
+            Assert.Equal(english ? "Save unplanned repair" : "Uložit neplánovanou opravu", Name("SaveHistoryButton"));
+            Assert.Equal(english ? "Cancel recording the unplanned repair" : "Zrušit zadávání neplánované opravy", Name("CancelHistoryButton"));
+            Assert.Equal(english ? "Unplanned repair details" : "Údaje o neplánované opravě", Name("HistoryEditorScrollViewer"));
+            Assert.Contains("Ctrl+S", AutomationProperties.GetHelpText(window));
+            Assert.Contains("Escape", AutomationProperties.GetHelpText(window));
+
+            foreach (var control in controls.Prepend(window))
+            {
+                foreach (var text in new[] { AutomationProperties.GetName(control), AutomationProperties.GetHelpText(control) })
+                    Assert.DoesNotContain("histor", text ?? "", StringComparison.OrdinalIgnoreCase);
+            }
+
+            var editor = vm.HistoryWorkspace;
+            await vm.SaveHistoryCommand.ExecuteAsync(null);
+            Assert.Contains(english ? "repair date" : "datum opravy", editor.HistoryEditorStatus);
+            editor.HistoryEditorDate = english ? "9/9/2026" : "9.9.2026";
+            editor.HistoryEditorType = "Pružina";
+            editor.HistoryEditorOdometer = "invalid";
+            await vm.SaveHistoryCommand.ExecuteAsync(null);
+            Assert.Contains(english ? "repair in mi" : "opravě v km", editor.HistoryEditorStatus);
+            editor.HistoryEditorOdometer = "";
+            editor.HistoryEditorCost = "-1";
+            await vm.SaveHistoryCommand.ExecuteAsync(null);
+            Assert.Contains(english ? "repair cost" : "cenu opravy", editor.HistoryEditorStatus);
+            window.Close();
+            Assert.False(await result);
+        });
 
     [Theory]
     [InlineData("31.02.2026", "Pružina", "123", DesktopFocusTarget.HistoryEditorDate)]
@@ -119,8 +181,13 @@ public sealed partial class MainWindowViewModelEditingTests
         Assert.Equal(target, Assert.Single(targets));
         Assert.True(editor.IsEditingHistory);
         Assert.True(editor.IsRecordingUnplannedRepair);
-        if (target == DesktopFocusTarget.HistoryEditorType)
-            Assert.Equal("Popište, jaká oprava byla provedena.", editor.HistoryEditorStatus);
+        Assert.Contains(target switch
+        {
+            DesktopFocusTarget.HistoryEditorDate => "platné datum opravy",
+            DesktopFocusTarget.HistoryEditorType => "Popište, jaká oprava byla provedena.",
+            DesktopFocusTarget.HistoryEditorCost => "cenu opravy",
+            _ => throw new ArgumentOutOfRangeException(nameof(target))
+        }, editor.HistoryEditorStatus);
         Assert.Empty(store.CurrentDataSet.HistoryEntries);
     }
 
@@ -146,6 +213,8 @@ public sealed partial class MainWindowViewModelEditingTests
         viewModel.CreateHistoryCommand.Execute(null);
         Assert.Equal("Nový historický záznam", editor.HistoryEditorHeading);
         Assert.Equal("Typ historické události", editor.HistoryEditorTypeName);
+        Assert.Equal("Poznámka k historickému záznamu", editor.HistoryEditorNoteName);
+        Assert.Equal("Uložit historický záznam", editor.HistoryEditorSaveName);
         Assert.Empty(editor.HistoryEditorType);
         viewModel.CancelHistoryEditCommand.Execute(null);
         viewModel.SelectedVehicle = null;
@@ -170,6 +239,8 @@ public sealed partial class MainWindowViewModelEditingTests
         Assert.True(editor.IsEditingHistory);
         Assert.True(editor.IsRecordingUnplannedRepair);
         Assert.Equal("Oprava pružiny", editor.HistoryEditorType);
+        Assert.StartsWith("Neplánovanou opravu se nepodařilo uložit", editor.HistoryEditorStatus);
+        Assert.Equal("Cena neplánované opravy", editor.HistoryEditorCostName);
         Assert.Empty(store.CurrentDataSet.HistoryEntries);
         store.SaveException = null;
         await viewModel.SaveHistoryCommand.ExecuteAsync(null);

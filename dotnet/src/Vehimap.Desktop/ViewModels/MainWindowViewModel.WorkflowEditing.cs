@@ -260,6 +260,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        var wasUnplannedRepair = HistoryWorkspace.IsRecordingUnplannedRepair;
         var eventDateText = (HistoryEditorDate ?? string.Empty).Trim();
         var hasEventDate = TryNormalizeEditorDateToCanonical(eventDateText, allowEmpty: false, out var eventDate);
         var eventType = (HistoryEditorType ?? string.Empty).Trim();
@@ -270,14 +271,16 @@ public sealed partial class MainWindowViewModel
 
         if (!hasEventDate)
         {
-            HistoryEditorStatus = LWF("HistoryEditor.Validation.DateRequired", CurrentDateExample);
+            HistoryEditorStatus = LWF(wasUnplannedRepair
+                ? "UnplannedRepair.DateRequired"
+                : "HistoryEditor.Validation.DateRequired", CurrentDateExample);
             RequestFocus(DesktopFocusTarget.HistoryEditorDate);
             return;
         }
 
         if (eventType.Length == 0)
         {
-            HistoryEditorStatus = LO(HistoryWorkspace.IsRecordingUnplannedRepair
+            HistoryEditorStatus = LO(wasUnplannedRepair
                 ? "UnplannedRepair.DescriptionRequired"
                 : "HistoryEditor.Validation.TypeRequired");
             RequestFocus(DesktopFocusTarget.HistoryEditorType);
@@ -286,7 +289,9 @@ public sealed partial class MainWindowViewModel
 
         if (!TryNormalizeEditorDistanceToKilometers(odometerText, allowEmpty: true, out odometer))
         {
-            HistoryEditorStatus = LWF("HistoryEditor.Validation.OdometerInvalid", CurrentDistanceUnitLabel);
+            HistoryEditorStatus = LWF(wasUnplannedRepair
+                ? "UnplannedRepair.OdometerInvalid"
+                : "HistoryEditor.Validation.OdometerInvalid", CurrentDistanceUnitLabel);
             RequestFocus(DesktopFocusTarget.HistoryEditorOdometer);
             return;
         }
@@ -295,7 +300,9 @@ public sealed partial class MainWindowViewModel
         {
             if (!TryParseEditorDecimal(costText, out var parsedCost) || parsedCost < 0)
             {
-                HistoryEditorStatus = LO("HistoryEditor.Validation.CostInvalid");
+                HistoryEditorStatus = LO(wasUnplannedRepair
+                    ? "UnplannedRepair.CostInvalid"
+                    : "HistoryEditor.Validation.CostInvalid");
                 RequestFocus(DesktopFocusTarget.HistoryEditorCost);
                 return;
             }
@@ -313,7 +320,6 @@ public sealed partial class MainWindowViewModel
             cost,
             (HistoryEditorNote ?? string.Empty).Trim());
 
-        var wasUnplannedRepair = HistoryWorkspace.IsRecordingUnplannedRepair;
         var wasNew = _editingHistoryId is null;
         var rollbackDataSet = CloneDataSet(_dataSet);
         UpsertHistoryEntry(updatedEntry);
@@ -324,7 +330,7 @@ public sealed partial class MainWindowViewModel
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => HistoryEditorStatus = status,
                 failureFocus: DesktopFocusTarget.HistoryEditorDate,
-                failurePrefix: LO("HistoryEditor.Persistence.SaveFailed")))
+                failurePrefix: LO(wasUnplannedRepair ? "UnplannedRepair.SaveFailed" : "HistoryEditor.Persistence.SaveFailed")))
         {
             return;
         }

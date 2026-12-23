@@ -1191,9 +1191,9 @@ public sealed class I18nFoundationTests
         var recordEditor = File.ReadAllText(Path.Combine(root, "dotnet", "src", "Vehimap.Desktop", "Views", "RecordEditorWindow.axaml"));
 
         Assert.Contains("xmlns:i18n=\"using:Vehimap.Desktop.Localization\"", historyEditor);
-        Assert.Contains("HistoryEditor.HelpText", historyEditor);
-        Assert.Contains("HistoryEditor.DateLabel", historyEditor);
-        Assert.Contains("HistoryEditor.CancelName", historyEditor);
+        foreach (var binding in new[] { "HelpText", "FieldsName", "DateLabel", "DateName", "TypeLabel", "TypeName",
+                     "OdometerName", "OdometerHelp", "CostLabel", "CostName", "NoteLabel", "NoteName", "SaveName", "CancelName" })
+            Assert.Contains("{Binding HistoryEditor" + binding + "}", historyEditor);
         Assert.DoesNotMatch(CzechDiacriticsRegex(), historyEditor);
 
         Assert.Contains("xmlns:i18n=\"using:Vehimap.Desktop.Localization\"", fuelEditor);

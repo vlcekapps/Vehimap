@@ -2983,11 +2983,28 @@ Suggested action: {6}</value></data>
   <data name="Audit.Message.MonthPrecisionVehicleDate" xml:space="preserve"><value>{0} contains only a month and year ({1}). Add the day from the document in the vehicle editor. For expiry reminders, month-only dates are still treated as the end of the month and may warn too late.</value></data>
   <data name="UnplannedRepair.Title" xml:space="preserve"><value>Record an unplanned repair</value></data>
   <data name="UnplannedRepair.Action" xml:space="preserve"><value>Unplanned repair</value></data>
-  <data name="UnplannedRepair.CreatePrompt" xml:space="preserve"><value>Record a completed repair. It will appear in history, costs and the service book without creating or completing a maintenance plan.</value></data>
+  <data name="UnplannedRepair.CreatePrompt" xml:space="preserve"><value>Enter the date and description of the completed repair.</value></data>
+  <data name="UnplannedRepair.HelpText" xml:space="preserve"><value>Ctrl+S saves the unplanned repair. Escape or Cancel closes the form without saving.</value></data>
+  <data name="UnplannedRepair.FieldsName" xml:space="preserve"><value>Unplanned repair details</value></data>
+  <data name="UnplannedRepair.DateLabel" xml:space="preserve"><value>Repair date</value></data>
+  <data name="UnplannedRepair.DateName" xml:space="preserve"><value>Unplanned repair date</value></data>
+  <data name="UnplannedRepair.OdometerName" xml:space="preserve"><value>Odometer at the time of the unplanned repair in {0}</value></data>
+  <data name="UnplannedRepair.OdometerHelp" xml:space="preserve"><value>Enter the odometer reading at the time of the repair in {0}, or leave blank.</value></data>
+  <data name="UnplannedRepair.CostLabel" xml:space="preserve"><value>Repair cost</value></data>
+  <data name="UnplannedRepair.CostName" xml:space="preserve"><value>Unplanned repair cost</value></data>
+  <data name="UnplannedRepair.NoteLabel" xml:space="preserve"><value>Repair note</value></data>
+  <data name="UnplannedRepair.NoteName" xml:space="preserve"><value>Note about the unplanned repair</value></data>
+  <data name="UnplannedRepair.SaveName" xml:space="preserve"><value>Save unplanned repair</value></data>
+  <data name="UnplannedRepair.CancelName" xml:space="preserve"><value>Cancel recording the unplanned repair</value></data>
+  <data name="UnplannedRepair.DateRequired" xml:space="preserve"><value>Enter a valid repair date, for example {0}.</value></data>
+  <data name="UnplannedRepair.CostInvalid" xml:space="preserve"><value>Enter a repair cost of zero or more, for example 2500, or leave blank.</value></data>
+  <data name="UnplannedRepair.OdometerInvalid" xml:space="preserve"><value>Enter a valid odometer reading for the repair in {0}, or leave blank.</value></data>
+  <data name="UnplannedRepair.SaveFailed" xml:space="preserve"><value>Could not save the unplanned repair</value></data>
+  <data name="UnplannedRepair.PendingLabel" xml:space="preserve"><value>unplanned repair</value></data>
   <data name="UnplannedRepair.DescriptionLabel" xml:space="preserve"><value>Repair carried out</value></data>
   <data name="UnplannedRepair.DescriptionExample" xml:space="preserve"><value>For example, replacement of a broken spring</value></data>
   <data name="UnplannedRepair.DescriptionRequired" xml:space="preserve"><value>Describe the repair that was carried out.</value></data>
-  <data name="UnplannedRepair.Created" xml:space="preserve"><value>The unplanned repair was saved in history. Maintenance plans were not changed.</value></data>
+  <data name="UnplannedRepair.Created" xml:space="preserve"><value>The unplanned repair was saved.</value></data>
   <data name="Repairs.Title" xml:space="preserve">
     <value>Faults and planned repairs</value>
   </data>
