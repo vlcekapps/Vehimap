@@ -8,6 +8,7 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 ## [Unreleased]
 
 ### Změněno
+- Nedostupnost sestavovacích strojů pro Apple Silicon už neblokuje vydání nightly. Oba balíčky pro Mac vznikají na macOS Intel a před zveřejněním se v každém ZIPu ověřuje cílová architektura aplikace, aktualizátoru a běhového prostředí .NET.
 - Obnova neúplné zálohy vyžaduje samostatné potvrzení. Nouzová obnova dál vyžaduje úplnou zálohu. Pokud se mezitím změnil obsah databáze, běžná obnova ho nepřepíše.
 - Zálohy i balíčky vozidel zachovávají přílohy v podsložce `attachments/data/` i při shodě názvů souborů. Kontrola datové sady upozorní na nedostupné soubory i v existující složce.
 - Automatické zálohy se promazávají jen po úspěšné úplné záloze a jen podle vyhrazených názvů. Odkazy na jiné složky se nepoužívají pro promazávání ani pro kopírování při migraci.

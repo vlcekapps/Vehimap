@@ -473,7 +473,8 @@ CI workflow `.github/workflows/dotnet-desktop.yml` umi:
 
 - otestovat `.NET` vetev na Windows
 - publikovat self-contained desktop buildy pro Windows, Linux a macOS
-- na nativnich Linux/macOS runnerech overit spustitelny publish soubor a strukturu, metadata, SHA-256 a licencni obsah archivu pred uploadem
+- na Linuxu a macOS před nahráním ověřit právo spuštění, strukturu, metadata, SHA-256 a licenční obsah archivu
+- sestavit na `macos-15-intel` samostatné ZIPy pro Intel (`osx-x64`) i Apple Silicon (`osx-arm64`) bez čekání na volný ARM64 runner. `Test-DotnetArchiveSmoke.ps1` porovnává cílovou platformu s metadaty a hlavičkami Mach-O v archivu u aplikace, aktualizátoru a knihoven .NET. Kontrola nenahrazuje spuštění na skutečném Macu s Apple Silicon.
 - pred commitem update manifestu overit vsechny ctyri RID, ne jen Windows
 - zabalit je do verzovanych artefaktu:
   - `vehimap-desktop-stable-<verze>-win-x64-setup.exe`
@@ -485,7 +486,7 @@ CI workflow `.github/workflows/dotnet-desktop.yml` umi:
 - pridat ke kazdemu balicku `.sha256` a `.json` metadata
 - pri pushi tagu `dotnet-v<verze>` vytvorit publikovany GitHub release
 - pri pushi tagu `dotnet-beta-v<verze>` vytvorit prerelease pro beta kanal
-- pouze pri rucnim workflow dispatchi s kanalem `nightly` vytvorit/nahradit rolling nightly prerelease
+- podle denního plánu (02:17 UTC) nebo při ručním spuštění z `main` s kanálem `nightly` po úspěšných kontrolách nahradit průběžnou nightly
 - pro nightly pouzit unikatni efektivni verzi `<verze-ze-src/VERSION>-nightly.<run>.<attempt>`, aby updater poznal kazdy vyzadany novy instalator jako skutecne novejsi build
 - po release zapsat runtime-specific desktop manifesty do `update/`
 - zapsat i prechodove `latest-dotnet-preview-<rid>.ini` aliasy pro uz vydane preview buildy

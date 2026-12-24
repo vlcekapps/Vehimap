@@ -4,7 +4,9 @@ param(
     [string]$ArchivePath,
 
     [Parameter(Mandatory = $true)]
-    [string]$PackageMetadataPath
+    [string]$PackageMetadataPath,
+
+    [string]$ExpectedRuntimeIdentifier
 )
 
 Set-StrictMode -Version Latest
@@ -27,6 +29,35 @@ function Assert-ArchiveEntry {
     $normalizedExpected = Get-NormalizedArchiveEntry -Value $ExpectedEntry
     if ($Entries -notcontains $normalizedExpected) {
         throw "Archiv neobsahuje povinnou polozku '$normalizedExpected'."
+    }
+}
+
+function Assert-MacArchitecture {
+    param([System.IO.Compression.ZipArchive]$Zip, [string]$RuntimeIdentifier)
+
+    # Self-contained RID-specific .NET binaries: little-endian MH_MAGIC_64 and cpu_type_t.
+    $expectedHeader = switch ($RuntimeIdentifier) {
+        "osx-x64"   { "CF-FA-ED-FE-07-00-00-01" }
+        "osx-arm64" { "CF-FA-ED-FE-0C-00-00-01" }
+        default { throw "Unsupported macOS runtime '$RuntimeIdentifier'." }
+    }
+
+    foreach ($name in @("Vehimap", "Vehimap.Updater", "libhostfxr.dylib", "libhostpolicy.dylib", "libcoreclr.dylib")) {
+        $entry = $Zip.GetEntry("Vehimap.app/Contents/MacOS/$name")
+        if ($null -eq $entry) {
+            throw "Missing macOS binary '$name' for $RuntimeIdentifier."
+        }
+
+        $reader = [System.IO.BinaryReader]::new($entry.Open())
+        try {
+            $header = [BitConverter]::ToString($reader.ReadBytes(8))
+            if ($header -ne $expectedHeader) {
+                throw "Unexpected Mach-O header for '$name' in $RuntimeIdentifier package: $header."
+            }
+        }
+        finally {
+            $reader.Dispose()
+        }
     }
 }
 
@@ -63,6 +94,9 @@ if ($checksumLine -notmatch "^$actualSha256\s+$([regex]::Escape($archive.Name))$
 }
 
 $runtimeIdentifier = [string]$metadata.runtimeIdentifier
+if ($ExpectedRuntimeIdentifier -and $runtimeIdentifier -ne $ExpectedRuntimeIdentifier) {
+    throw "Expected $ExpectedRuntimeIdentifier archive, got $runtimeIdentifier."
+}
 $isWindowsHost = [System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT
 $entries = @()
 if ($runtimeIdentifier -like "linux-*") {
@@ -96,6 +130,7 @@ elseif ($runtimeIdentifier -like "osx-*") {
 
     $zip = [System.IO.Compression.ZipFile]::OpenRead($resolvedArchivePath)
     try {
+        Assert-MacArchitecture -Zip $zip -RuntimeIdentifier $runtimeIdentifier
         $entries = @($zip.Entries | ForEach-Object { Get-NormalizedArchiveEntry -Value $_.FullName })
         $desktopZipEntry = $zip.Entries |
             Where-Object { (Get-NormalizedArchiveEntry -Value $_.FullName) -eq "Vehimap.app/Contents/MacOS/Vehimap" } |

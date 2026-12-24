@@ -69,12 +69,16 @@ public sealed partial class DesktopReleaseWorkflowTests
     }
 
     [Fact]
-    public void Desktop_publication_pairs_each_mac_package_with_its_native_runner()
+    public void Desktop_publication_cross_publishes_both_mac_targets_without_waiting_for_an_arm_runner()
     {
         var workflow = NormalizeLineEndings(ReadWorkflow());
 
-        Assert.Contains("- os: macos-15-intel\n            rid: osx-x64", workflow, StringComparison.Ordinal);
-        Assert.Contains("- os: macos-15\n            rid: osx-arm64", workflow, StringComparison.Ordinal);
+        foreach (var rid in new[] { "osx-x64", "osx-arm64" })
+        {
+            Assert.Contains($"- os: macos-15-intel\n            rid: {rid}\n            artifact: vehimap-desktop-release-{rid}", workflow);
+        }
+        Assert.Contains("-r ${{ matrix.rid }} --self-contained true", workflow);
+        Assert.Contains("-ExpectedRuntimeIdentifier \"${{ matrix.rid }}\"", workflow);
     }
 
     [Fact]

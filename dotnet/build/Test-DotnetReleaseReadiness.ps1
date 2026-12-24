@@ -190,6 +190,7 @@ try {
     else {
         & (Join-Path $PSScriptRoot "Test-DotnetArchiveSmoke.ps1") `
             -ArchivePath $package.FullName `
+            -ExpectedRuntimeIdentifier $RuntimeIdentifier `
             -PackageMetadataPath $metadata.FullName
     }
 

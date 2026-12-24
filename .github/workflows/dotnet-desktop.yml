@@ -279,7 +279,9 @@ jobs:
           - os: macos-15-intel
             rid: osx-x64
             artifact: vehimap-desktop-release-osx-x64
-          - os: macos-15
+          # Cross-publish on macOS: ARM64 hosted runners have repeatedly timed
+          # out before checkout. Archive smoke verifies the target Mach-O CPU.
+          - os: macos-15-intel
             rid: osx-arm64
             artifact: vehimap-desktop-release-osx-arm64
     defaults:
@@ -332,7 +334,7 @@ jobs:
 
           $package = Get-Content -Raw -LiteralPath $metadata.FullName | ConvertFrom-Json
           $archivePath = Join-Path $metadata.DirectoryName $package.packageFile
-          ./build/Test-DotnetArchiveSmoke.ps1 -ArchivePath $archivePath -PackageMetadataPath $metadata.FullName
+          ./build/Test-DotnetArchiveSmoke.ps1 -ArchivePath $archivePath -PackageMetadataPath $metadata.FullName -ExpectedRuntimeIdentifier "${{ matrix.rid }}"
       - name: Upload packaged artifact
         uses: actions/upload-artifact@v7
         with:

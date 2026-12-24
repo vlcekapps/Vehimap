@@ -211,6 +211,57 @@ public sealed class DesktopReleasePackagingScriptTests : IDisposable
         Assert.Contains($"asset_sha256={expectedSha256}", updateManifest, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("osx-x64", null)]
+    [InlineData("osx-arm64", null)]
+    [InlineData("osx-arm64", "Vehimap")]
+    [InlineData("osx-x64", "Vehimap.Updater")]
+    [InlineData("osx-arm64", "libcoreclr.dylib")]
+    public async Task Mac_archive_smoke_checks_the_packaged_binaries_not_just_the_checksum(string rid, string? wrongCpuFile)
+    {
+        var powerShell = ResolvePowerShell();
+        Assert.NotNull(powerShell);
+        var archive = Path.Combine(_tempRoot, $"desktop-{rid}.zip");
+        const string prefix = "Vehimap.app/Contents/MacOS/";
+        using (var zip = ZipFile.Open(archive, ZipArchiveMode.Create))
+        {
+            zip.CreateEntry("Vehimap.app/Contents/Info.plist");
+            zip.CreateEntry(prefix + "LICENSE");
+            zip.CreateEntry(prefix + "THIRD-PARTY-NOTICES.md");
+            foreach (var name in new[] { "Vehimap", "Vehimap.Updater", "libhostfxr.dylib", "libhostpolicy.dylib", "libcoreclr.dylib" })
+            {
+                var entry = zip.CreateEntry(prefix + name);
+                entry.ExternalAttributes = 0x1ED << 16; // 0755
+                var arm = (rid == "osx-arm64") != (name == wrongCpuFile);
+                using var stream = entry.Open();
+                stream.Write(Convert.FromHexString(arm ? "CFFAEDFE0C000001" : "CFFAEDFE07000001"));
+            }
+        }
+
+        var sha256 = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(archive))).ToLowerInvariant();
+        var packageFile = Path.GetFileName(archive);
+        var metadata = Path.ChangeExtension(archive, ".json");
+        await File.WriteAllTextAsync(archive + ".sha256", $"{sha256}  {packageFile}");
+        await File.WriteAllTextAsync(metadata, JsonSerializer.Serialize(new
+        {
+            assetKind = "archive", runtimeIdentifier = rid, packageFile, packageSize = new FileInfo(archive).Length, sha256
+        }));
+
+        var result = await RunPowerShellAsync(powerShell,
+            Path.Combine(FindRepositoryRoot(), "dotnet", "build", "Test-DotnetArchiveSmoke.ps1"),
+            ("ArchivePath", archive), ("PackageMetadataPath", metadata), ("ExpectedRuntimeIdentifier", rid));
+        if (wrongCpuFile is null)
+        {
+            Assert.True(result.ExitCode == 0, result.CombinedOutput);
+            Assert.Contains($"Archive smoke OK: {rid}", result.CombinedOutput);
+        }
+        else
+        {
+            Assert.NotEqual(0, result.ExitCode);
+            Assert.Contains($"Unexpected Mach-O header for '{wrongCpuFile}'", result.CombinedOutput);
+        }
+    }
+
     [Fact]
     public async Task Package_script_and_archive_smoke_validate_linux_nightly_payload()
     {
