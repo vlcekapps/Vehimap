@@ -312,20 +312,31 @@ internal sealed class DesktopSessionController
 
     public async Task ApplySupportedSettingsAsync(DesktopSupportedSettingsSnapshot snapshot, CancellationToken cancellationToken = default)
     {
-        await _autostartService.SetEnabledAsync(snapshot.RunAtStartup, cancellationToken).ConfigureAwait(false);
-        await PersistSettingsMutationAsync(
+        var oldAutostart = CurrentSupportedSettings.RunAtStartup;
+        var changeAutostart = snapshot.RunAtStartup != oldAutostart;
+        if (changeAutostart)
+            await _autostartService.SetEnabledAsync(snapshot.RunAtStartup, cancellationToken);
+        try
+        {
+            await PersistSettingsMutationAsync(
                 settings =>
                 {
                     _supportedSettingsService.Apply(settings, snapshot);
                     ResetNotificationHistory(settings);
                 },
-                cancellationToken)
-            .ConfigureAwait(false);
+                cancellationToken);
+        }
+        catch
+        {
+            if (changeAutostart)
+                await _autostartService.SetEnabledAsync(oldAutostart, CancellationToken.None);
+            throw;
+        }
         CurrentSupportedSettings = snapshot;
         ApplySupportedSettings(CurrentSupportedSettings);
     }
 
-    public async Task<bool> ShouldShowAndRememberDueNotificationAsync(string notificationKey, DateOnly today, CancellationToken cancellationToken = default)
+    public bool IsDueNotificationNew(string notificationKey, DateOnly today)
     {
         if (DataRoot is null || string.IsNullOrWhiteSpace(notificationKey) || string.Equals(notificationKey, "none", StringComparison.Ordinal))
         {
@@ -335,11 +346,14 @@ internal sealed class DesktopSessionController
         var todayKey = today.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         var lastDay = DataSet.Settings.GetValue(NotificationsSection, DesktopLastAlertDayKey, string.Empty).Trim();
         var lastSignature = DataSet.Settings.GetValue(NotificationsSection, DesktopLastAlertSignatureKey, string.Empty).Trim();
-        if (string.Equals(lastDay, todayKey, StringComparison.Ordinal)
-            && string.Equals(lastSignature, notificationKey, StringComparison.Ordinal))
-        {
-            return false;
-        }
+        return !string.Equals(lastDay, todayKey, StringComparison.Ordinal)
+            || !string.Equals(lastSignature, notificationKey, StringComparison.Ordinal);
+    }
+
+    public async Task<bool> RememberDueNotificationAsync(string notificationKey, DateOnly today, CancellationToken cancellationToken = default)
+    {
+        if (!IsDueNotificationNew(notificationKey, today)) return false;
+        var todayKey = today.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
 
         try
         {
@@ -431,7 +445,7 @@ internal sealed class DesktopSessionController
             return new AutomaticBackupResult(false, false, string.Empty, LO("AutomaticBackup.Result.NotDue"));
         }
 
-        return await CreateAutomaticBackupAsync(cancellationToken).ConfigureAwait(false);
+        return await CreateAutomaticBackupAsync(cancellationToken);
     }
 
     public async Task<AutomaticBackupResult> CreateAutomaticBackupAsync(CancellationToken cancellationToken = default)
@@ -446,18 +460,9 @@ internal sealed class DesktopSessionController
             var now = DateTime.Now;
             var backupPath = BackupPathPolicy.NewAutomaticFile(DataRoot.DataPath, now);
             Directory.CreateDirectory(Path.GetDirectoryName(backupPath)!);
-            var exportResult = await _backupService.ExportAsync(backupPath, DataRoot, DataSet, cancellationToken).ConfigureAwait(false);
-            await PersistSettingsMutationAsync(
-                    settings =>
-                    {
-                        settings.SetValue("backups", "last_automatic_backup_stamp", now.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture));
-                        settings.SetValue("backups", "last_automatic_backup_path", backupPath);
-                    },
-                    cancellationToken)
-                .ConfigureAwait(false);
+            var source = DataSet;
+            var exportResult = await _backupService.ExportAsync(backupPath, DataRoot, source, cancellationToken);
             var message = LFO("AutomaticBackup.Result.Created", backupPath);
-            if (exportResult.MissingManagedAttachmentCount == 0 && !TrimAutomaticBackupFiles(backupPath))
-                message += " " + LO("AutomaticBackup.Result.RetentionFailed");
             if (exportResult.IncludedManagedAttachmentCount > 0)
             {
                 message += LP(
@@ -474,6 +479,24 @@ internal sealed class DesktopSessionController
                     exportResult.MissingManagedAttachmentCount);
             }
 
+            // The archive already exists. Never stamp a replacement dataset or trim
+            // previous backups if the bookkeeping write cannot be committed.
+            try
+            {
+                if (!ReferenceEquals(DataSet, source)) throw new DataStoreConflictException();
+                await PersistSettingsMutationAsync(settings =>
+                {
+                    settings.SetValue("backups", "last_automatic_backup_stamp", now.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture));
+                    settings.SetValue("backups", "last_automatic_backup_path", backupPath);
+                }, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                return new AutomaticBackupResult(true, true, backupPath,
+                    message + " " + LFO("AutomaticBackup.Result.MetadataFailed", UserFacingError(ex)));
+            }
+            if (exportResult.MissingManagedAttachmentCount == 0 && !TrimAutomaticBackupFiles(backupPath))
+                message += " " + LO("AutomaticBackup.Result.RetentionFailed");
             return new AutomaticBackupResult(true, false, backupPath, message);
         }
         catch (Exception ex)

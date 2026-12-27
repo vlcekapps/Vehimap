@@ -174,6 +174,8 @@ V desktopové nightly 2.0 se při běžné obnově zobrazí další potvrzení, 
 
 Pro vlastní zálohy používejte vlastní názvy. Názvy `Vehimap_auto_` s datem a časem ve složce `auto-backups` jsou vyhrazené pro automatické zálohy. Při chybějících přílohách může počet souborů dočasně překročit nastavený limit.
 
+Pokud Nightly ohlásí, že záloha vznikla, ale její čas a cestu se nepodařilo uložit, soubor najdete na cestě uvedené ve zprávě. Starší zálohy zůstávají na místě. V nastavení pak může být stále uvedena předchozí záloha.
+
 Pokud se v desktopové nightly 2.0 při startu zobrazí nabídka **Soubor -> Nouzová obnova ze zálohy**, databázi nelze přečíst. Vyberte poslední úplnou zálohu `.vehimapbak` včetně spravovaných příloh. Před potvrzením zkontrolujte soubor zálohy a cílovou složku. Obnova nahradí celou datovou sadu, nesloučí změny. Původní soubory najdete po úspěšné obnově v `data/import-backups/`. Pokud obnova selže, ponechte celou datovou složku beze změn a restartujte Vehimap.
 
 Nightly 2.0 při importu kontroluje bezpečnou velikost záloh a balíčků vozidel. Příliš velký či nebezpečný archiv odmítne s vysvětlením. Původní zálohu v takovém případě ponechte; přehled omezení najdete v [dokumentaci bezpečnosti importu](dotnet/docs/IMPORT-SAFETY.md).
@@ -181,6 +183,8 @@ Nightly 2.0 při importu kontroluje bezpečnou velikost záloh a balíčků vozi
 Pokud se Vehimap během importu vozidla nečekaně ukončí, znovu ho spusťte a zkontrolujte seznam vozidel. Balíček importujte znovu jen tehdy, když přidané vozidlo chybí. Pokud se kontrola dat nezdaří, ponechte celou datovou složku beze změny.
 
 ### Přístupnost
+
+Když je Vehimap Nightly na počítači skrytý na liště, spusťte ho znovu stejným zástupcem. Vrátíte se do běžící aplikace. Pokud máte otevřený editor nebo potvrzovací dialog, dostanete se přímo do něj.
 
 Vehimap je navržený jako keyboard-first aplikace. Důležité obrazovky mají klávesové ovládání, popsané prvky pro čtečky obrazovky a samostatné dialogy pro editaci záznamů.
 

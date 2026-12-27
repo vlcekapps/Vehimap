@@ -174,6 +174,44 @@ public sealed partial class SqliteStorageCompatibilityTests
     }
 
     [Fact]
+    public async Task Backup_uses_the_same_snapshot_for_the_database_and_managed_files()
+    {
+        var folder = Directory.CreateTempSubdirectory("vehimap-backup-snapshot-");
+        try
+        {
+            var root = CreateDataRoot(folder.FullName);
+            CopyFixtureDataTo(root.DataPath);
+            var live = await new LegacyVehimapDataStore().LoadAsync(root);
+            var original = live.Records.ToArray();
+            var backup = new SqliteBackupService(new AfterSaveStore(live.Records.Clear), new LegacyBackupService());
+            var path = Path.Combine(folder.FullName, "snapshot.vehimapbak");
+
+            var result = await backup.ExportAsync(path, root, live);
+            Assert.Empty(live.Records);
+            Assert.Equal(3, result.IncludedManagedAttachmentCount);
+            Assert.Equal(1, result.MissingManagedAttachmentCount);
+            var imported = await new SqliteBackupService().ImportAsync(path);
+            Assert.Equal(original, imported.Data.Records);
+            Assert.Equal(3, imported.Attachments.Count);
+        }
+        finally { folder.Delete(true); }
+    }
+
+    private sealed class AfterSaveStore(Action afterSave) : IVehimapDataStore
+    {
+        private readonly SqliteVehimapDataStore _store = new();
+
+        public Task<VehimapDataSet> LoadAsync(VehimapDataRoot root, CancellationToken token = default) =>
+            _store.LoadAsync(root, token);
+
+        public async Task SaveAsync(VehimapDataRoot root, VehimapDataSet data, CancellationToken token = default)
+        {
+            await _store.SaveAsync(root, data, token);
+            afterSave();
+        }
+    }
+
+    [Fact]
     public async Task Fixture_storage_gate_roundtrips_backups_and_vehicle_package()
     {
         var tempRoot = CreateTempRoot("vehimap-sqlite-fixture-gate");

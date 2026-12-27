@@ -472,6 +472,46 @@ in both shell and modal windows. Verify speech for the selected item, failed sav
 and saved-but-not-opened status with NVDA and Narrator, and read the generated
 tables in a browser. These checks are distinct from the automated tests.
 
+## Desktop startup and background work
+
+- **Activation:** the single-instance pipe is restricted to the current user.
+  A pending activation waits for window initialization. An activation callback
+  failure must not stop the next launch from reaching the current instance.
+  The desktop chooses visible vs. hidden startup before showing the window,
+  not during a later refresh. A detected tray failure restores the shell.
+- **Autostart:** each channel has a distinct entry, including the macOS agent
+  label. Check the command before claiming a shared legacy entry. Never
+  overwrite another target. Exercise enable/disable in a temporary directory,
+  including the same executable with different arguments and a legacy entry.
+- **Background work:** coalesce refresh requests. Skip stale data after a
+  failed load, retain daily alert suppression only after successful presentation,
+  and distinguish a completed archive from a failed settings write. Do not
+  prune previous archives on that failure.
+- **Backup consistency:** export the database and enumerate managed attachment
+  references from the same detached snapshot. A regression clears the live
+  records after writing the temporary database, then reopens the archive and
+  checks the original documents, three included files and one missing file.
+- **Manual acceptance:** using a disposable Windows profile, launch hidden,
+  immediately reopen, and check focus after the delayed refresh. Repeat with
+  a nested editor and a maximized shell. Check tray exit before the first
+  visible window, sleep/resume, sign-in with two channels and screen-reader
+  delivery of both native and fallback alerts. Native Linux tray availability
+  and macOS login behavior need their own desktop sessions.
+
+### Windows verification, 27 December 2026
+
+Release tests: 1,092 unit, 139 compatibility and 37 UI configuration tests
+passed; 74 opt-in UI cases skipped in that run. Storage gate: 127 compatibility
+and 82 targeted unit cases passed. Local win-x64 Nightly
+`2.0.0-nightly.local.20261227100333` passed packaging, checksum, metadata
+and license checks. The installer was not run.
+
+The initial Appium probe preceded server readiness and ran no scenarios.
+After waiting for a ready response, the isolated live Shell profile passed 5/5:
+visible startup controls, F10, ordinary tab order, workspace headings and
+accessible tray actions. No Vehimap process remained. Local evidence:
+`dotnet/artifacts/windows-ui/3cc279f1917a47c3aca43dfb323eff9b/windows-ui.trx`.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

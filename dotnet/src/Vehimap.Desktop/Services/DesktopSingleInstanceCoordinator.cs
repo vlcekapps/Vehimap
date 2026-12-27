@@ -15,7 +15,8 @@ internal sealed class DesktopSingleInstanceCoordinator : IDisposable
     private readonly CancellationTokenSource _cancellation = new();
     private readonly Task? _listenerTask;
     private Func<Task>? _activationRequested;
-    private int _pendingActivation;
+    private readonly object _activationLock = new();
+    private bool _pendingActivation;
     private bool _disposed;
 
     private DesktopSingleInstanceCoordinator(Mutex mutex, string pipeName, bool isPrimary)
@@ -50,16 +51,19 @@ internal sealed class DesktopSingleInstanceCoordinator : IDisposable
 
     public void SetActivationHandler(Func<Task> activationRequested)
     {
-        _activationRequested = activationRequested;
-        if (Interlocked.Exchange(ref _pendingActivation, 0) == 1)
+        lock (_activationLock)
         {
-            _ = InvokeActivationHandlerAsync();
+            if (_disposed) return;
+            _activationRequested = activationRequested;
+            if (!_pendingActivation) return;
+            _pendingActivation = false;
         }
+        _ = ActivateAsync(activationRequested);
     }
 
     public void ClearActivationHandler()
     {
-        _activationRequested = null;
+        lock (_activationLock) _activationRequested = null;
     }
 
     public Task<bool> TrySignalExistingInstanceAsync(CancellationToken cancellationToken = default) =>
@@ -78,7 +82,8 @@ internal sealed class DesktopSingleInstanceCoordinator : IDisposable
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                using var client = new NamedPipeClientStream(".", _pipeName, PipeDirection.Out, PipeOptions.Asynchronous);
+                using var client = new NamedPipeClientStream(".", _pipeName, PipeDirection.Out,
+                    PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 await client.ConnectAsync(200, cancellationToken).ConfigureAwait(false);
                 await using var writer = new StreamWriter(client, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), leaveOpen: false)
                 {
@@ -102,13 +107,12 @@ internal sealed class DesktopSingleInstanceCoordinator : IDisposable
 
     public void Dispose()
     {
-        if (_disposed)
+        lock (_activationLock)
         {
-            return;
+            if (_disposed) return;
+            _disposed = true;
+            _activationRequested = null;
         }
-
-        _disposed = true;
-        _activationRequested = null;
         _cancellation.Cancel();
         try
         {
@@ -179,16 +183,27 @@ internal sealed class DesktopSingleInstanceCoordinator : IDisposable
         }
     }
 
-    private async Task InvokeActivationHandlerAsync()
+    private Task InvokeActivationHandlerAsync()
     {
-        var handler = _activationRequested;
-        if (handler is null)
+        Func<Task>? handler;
+        lock (_activationLock)
         {
-            Interlocked.Exchange(ref _pendingActivation, 1);
-            return;
+            if (_disposed) return Task.CompletedTask;
+            handler = _activationRequested;
+            if (handler is null)
+            {
+                _pendingActivation = true;
+                return Task.CompletedTask;
+            }
         }
+        return ActivateAsync(handler);
+    }
 
-        await handler().ConfigureAwait(false);
+    private static async Task ActivateAsync(Func<Task> handler)
+    {
+        // A window can close while the signal is in flight. Keep listening for later launches.
+        try { await handler().ConfigureAwait(false); }
+        catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Window activation failed: {0}", ex.GetType().Name); }
     }
 
     private static string BuildSafeChannelToken(string releaseChannel)

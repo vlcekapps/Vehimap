@@ -34,7 +34,7 @@ public partial class NotificationWindow : Window
     private void OnNotificationOpened(object? sender, EventArgs e)
     {
         PositionNearScreenEdge();
-        DispatcherTimer.RunOnce(Close, TimeSpan.FromSeconds(8));
+        DispatcherTimer.RunOnce(() => { if (IsVisible) Close(); }, TimeSpan.FromSeconds(8));
     }
 
     private void PositionNearScreenEdge()

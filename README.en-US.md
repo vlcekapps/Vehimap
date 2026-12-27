@@ -174,6 +174,8 @@ In desktop nightly 2.0, a normal restore asks for a second confirmation if the b
 
 Give your manual backups distinct names. In `auto-backups`, names starting with `Vehimap_auto_` followed by a date and time are reserved for automatic backups. Missing attachments can temporarily increase the number of files beyond the configured limit.
 
+If Nightly reports that it created a backup but could not save its time and location, look for the file at the path in the message. Older backups are kept. Settings may still show the previous backup.
+
 If desktop nightly 2.0 offers **File -> Emergency restore from backup** at startup, the database could not be read. Select your latest complete `.vehimapbak` backup including managed attachments. Check the backup file and destination folder before confirming. This replaces the whole dataset rather than merging changes. After a successful restore, the original files remain in `data/import-backups/`. If the restore fails, leave the entire data folder intact and restart Vehimap.
 
 Nightly 2.0 checks safe size limits when importing backups and vehicle packages. An oversized or unsafe archive is rejected with an explanation. Keep the original backup in that case; the limits are listed in the [import safety documentation](dotnet/docs/IMPORT-SAFETY.md).
@@ -181,6 +183,8 @@ Nightly 2.0 checks safe size limits when importing backups and vehicle packages.
 If Vehimap closes unexpectedly during a vehicle import, restart it and check the vehicle list. Import the package again only if the new vehicle is missing. If the data check fails, leave the entire data folder intact.
 
 ### Accessibility
+
+If Vehimap Nightly is hidden in the system tray, launch it again using the same shortcut. This brings back the running app. If an editor or confirmation dialog is open, you return directly to that dialog.
 
 Vehimap is designed as a keyboard-first application. Important screens provide keyboard control, screen-reader-friendly labels, and separate dialogs for editing records.
 

@@ -38,19 +38,17 @@ internal sealed class AvaloniaTrayService : ITrayService
             return Task.CompletedTask;
         }
 
+        var icon = TryLoadIcon();
+        if (icon is null) return Task.CompletedTask;
+
         _trayIcon = new TrayIcon
         {
+            Icon = icon,
             ToolTipText = configuration.ToolTipText,
             IsVisible = true,
             Command = new AsyncRelayCommand(configuration.OpenTrayActionsAsync),
             Menu = BuildTrayMenu(configuration)
         };
-
-        var icon = TryLoadIcon();
-        if (icon is not null)
-        {
-            _trayIcon.Icon = icon;
-        }
 
         _trayIcons = [];
         _trayIcons.Add(_trayIcon);

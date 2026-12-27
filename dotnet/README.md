@@ -1,5 +1,13 @@
 # Vehimap Developer README
 
+## Spuštění a běh na pozadí před betou
+
+Automatické spuštění je samostatné pro každý kanál. Zástupce ve Windows, položka XDG v Linuxu a LaunchAgent v macOS patří konkrétnímu spouštěcímu příkazu. Původní společný název se ověřuje podle cíle včetně argumentů. Změna nesouvisejícího nastavení není požadavkem na změnu systému. Při chybě zápisu nastavení se aplikace pokusí obnovit původní stav automatického spuštění.
+
+První kontrola termínů používá již načtená data. Časovač, probuzení systému a uložení změn nesmějí spustit souběžné kontroly. Oznámení se eviduje podle místního dne a posledního obsahu teprve po předání systému nebo zobrazení náhradního okna. Nejde o potvrzení přečtení uživatelem.
+
+Regresní scénáře a ruční zkoušky před betou: [audit desktopu](docs/PRE-BETA-AUDIT.md#desktop-startup-and-background-work).
+
 ## Exporty před betou
 
 Dialogy pro soubory patří aktivnímu oknu. Při ukládání se kontroluje skutečná přípona, nikoli jen filtr dialogu. HTML, TSV, ICS, zálohy a balíčky vozidel používají dočasný soubor vedle cíle. Zápis do existujícího souboru jen pro čtení nebo přes odkaz je odmítnut. Kontrola změny velikosti a času zápisu omezuje kolize při souběžném exportu, nenahrazuje ale zámek souboru.

@@ -33,7 +33,7 @@ public sealed partial class MainWindowViewModelEditingTests
         Assert.True(vm.BlockActionDuringWrite());
         vm.ConfirmPendingEditsHandler = _ => Task.FromResult(true);
         Assert.False(await vm.ConfirmDiscardPendingEditsAsync("exit"));
-        Assert.False(await vm.ShouldShowAndRememberDueNotificationAsync("due-item"));
+        Assert.False(await vm.RememberDueNotificationAsync("due-item", new DateOnly(2026, 4, 2)));
         var automaticBackup = await vm.RunAutomaticBackupCheckAsync();
         Assert.False(automaticBackup.Created);
         Assert.False(automaticBackup.IsError);

@@ -68,6 +68,28 @@ public sealed class DesktopSingleInstanceCoordinatorTests
     }
 
     [Fact]
+    public async Task Failed_activation_does_not_break_the_next_request()
+    {
+        var channel = $"unit-{Guid.NewGuid():N}";
+        using var primary = DesktopSingleInstanceCoordinator.Acquire(channel);
+        using var secondary = DesktopSingleInstanceCoordinator.Acquire(channel);
+        var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var second = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        primary.SetActivationHandler(() =>
+        {
+            if (first.TrySetResult()) throw new InvalidOperationException();
+            second.TrySetResult();
+            return Task.CompletedTask;
+        });
+
+        var timeout = TimeSpan.FromSeconds(5);
+        Assert.True(await secondary.TrySignalExistingInstanceAsync(timeout));
+        await first.Task.WaitAsync(timeout);
+        Assert.True(await secondary.TrySignalExistingInstanceAsync(timeout));
+        await second.Task.WaitAsync(timeout);
+    }
+
+    [Fact]
     public async Task Activation_request_is_kept_until_handler_is_registered()
     {
         var channel = $"unit-{Guid.NewGuid():N}";

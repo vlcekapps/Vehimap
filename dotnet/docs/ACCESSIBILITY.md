@@ -328,6 +328,12 @@ Avalonia shell. New entries require a regression test.
   the standard Avalonia `TrayActionsWindow`. Keep the native tray menu short and do not
   add accessibility-only items inside it, because they are discovered only after the
   problematic menu-open step.
+- On a second launch or tray activation, prefer the innermost open modal dialog.
+  Do not switch tabs, hide a draft or steal focus from an active text field.
+  A startup timer must not hide a window explicitly opened during that delay.
+  If the native presenter fails, the fallback notification exposes its title
+  and message to automation and uses a polite live region without activation.
+  Check announcement timing and focus with NVDA and Narrator separately.
 - `ModalWorkspaceWindowHelpers.cs` and app-level dialogs: `Escape` closes modal windows
   only when it is safe for the current workflow.
 - `VehicleStarterBundleWindow.axaml.cs`: list keyboard shortcuts for selecting/clearing

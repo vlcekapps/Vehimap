@@ -8,6 +8,12 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 ## [Unreleased]
 
 ### Změněno
+
+- Při spuštění na pozadí už Vehimap dodatečně neschová okno, které jste mezitím otevřeli. Když se nepodaří připravit ikonu na liště nebo načíst data, zobrazí hlavní okno. Opětovné spuštění respektuje rozpracovaný dialog a zachová místo, kde píšete.
+- Stable, Beta a Nightly mají oddělené automatické spouštění po přihlášení. Změna jazyka či jiného nastavení už nepřepisuje zástupce. Původní společnou položku lze vypnout z instalace, které patří.
+- Po půlnoci lze opět připomenout stejný termín i bez restartu. Když systémové oznámení selže, Vehimap zkusí vlastní přístupné okno bez převzetí fokusu. Neúspěšný pokus už neblokuje další připomenutí.
+- Po neúspěšném načtení dat se ze starého přehledu nevytvářejí automatické zálohy ani upozornění. Pokud se záloha vytvoří, ale její údaje nelze uložit do nastavení, hlášení uvede cestu k souboru a starší zálohy zůstanou zachované.
+- Databáze a seznam příloh v záloze nově vycházejí ze stejného okamžiku, i když se během zálohování změní seznam dokladů.
 - Exporty přehledů, kalendáře, záloh a balíčků vozidel kontrolují příponu a původní soubor nahrazují až po dokončení zápisu. Při zjištěné změně cíle uživatele vyzvou k volbě jiného názvu.
 - Servisní knížka při pohybu klávesami Tab a Shift+Tab otevírá položku z právě vybrané části. Je-li prázdná, fokus přejde na export. HTML přehledy mají pojmenované tabulky a záhlaví sloupců.
 - Tiskový přehled už nevynechává vozidla bez kategorie nebo s mezerami kolem ní. Náklady používají lokalizovaná data tankování a historie. Export do TSV chrání text před vyhodnocením jako vzorec. Přehledy nákladů a servisní knížka nezveřejňují složky příloh.

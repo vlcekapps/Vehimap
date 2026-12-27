@@ -387,7 +387,7 @@ public sealed partial class MainWindowViewModel
 
         try
         {
-            await SaveSupportedSettingsAsync(current with { ShowDashboardOnLaunch = showDashboardOnLaunch }).ConfigureAwait(false);
+            await SaveSupportedSettingsAsync(current with { ShowDashboardOnLaunch = showDashboardOnLaunch }).ConfigureAwait(true);
             ShellStatus = showDashboardOnLaunch
                 ? LO("AppShell.Dashboard.ShowOnLaunchEnabled")
                 : LO("AppShell.Dashboard.ShowOnLaunchDisabled");
@@ -436,12 +436,13 @@ public sealed partial class MainWindowViewModel
         return result;
     }
 
-    internal Task<bool> ShouldShowAndRememberDueNotificationAsync(string notificationKey, CancellationToken cancellationToken = default)
-    {
-        return _session.IsLoaded && !IsWritingData
-            ? _session.ShouldShowAndRememberDueNotificationAsync(notificationKey, DateOnly.FromDateTime(DateTime.Today), cancellationToken)
+    internal bool IsDueNotificationNew(string key, DateOnly day) =>
+        !HasPendingEdits && string.IsNullOrEmpty(LoadError) && _session.IsDueNotificationNew(key, day);
+
+    internal Task<bool> RememberDueNotificationAsync(string key, DateOnly day, CancellationToken cancellationToken = default) =>
+        IsDueNotificationNew(key, day)
+            ? _session.RememberDueNotificationAsync(key, day, cancellationToken)
             : Task.FromResult(false);
-    }
 
     internal void ReloadForBackgroundMonitoring() =>
         Load(SelectedVehicle?.Id, SelectedVehicleTabIndex, applyLaunchTabPreference: false);

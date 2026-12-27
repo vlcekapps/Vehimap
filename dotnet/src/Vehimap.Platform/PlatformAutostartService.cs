@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
+using Vehimap.Application;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Services;
 
@@ -10,82 +11,113 @@ namespace Vehimap.Platform;
 
 public sealed class PlatformAutostartService : IAutostartService
 {
-    private const string WindowsShortcutName = "Vehimap Desktop.lnk";
-    private const string LinuxDesktopFileName = "vehimap-desktop.desktop";
-    private const string MacLaunchAgentFileName = "cz.vlcekapps.vehimap.desktop.plist";
-
+    private const string MacLabel = "cz.vlcekapps.vehimap.desktop";
     private readonly IAppLocalizer _localizer;
+    private readonly string _channel;
+    private readonly string? _directory;
+    private readonly LaunchCommand _command;
 
     public PlatformAutostartService(IAppLocalizer? localizer = null)
+        : this(AssemblyAppBuildInfoProvider.ResolveCurrentReleaseChannel(), null, ResolveLaunchCommand(), localizer)
     {
+    }
+
+    internal PlatformAutostartService(string channel, string? directory, LaunchCommand command, IAppLocalizer? localizer = null)
+    {
+        _channel = ReleaseChannelService.Normalize(channel);
+        _directory = directory;
+        _command = command;
         _localizer = localizer ?? new ResourceAppLocalizer();
     }
 
     public Task<bool> IsEnabledAsync(CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(File.Exists(GetAutostartEntryPath()));
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(OwnsEntry(false) || OwnsEntry(true));
     }
 
     public Task SetEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (enabled)
         {
-            EnableAutostart();
+            if (!OwnsEntry(false) && !OwnsEntry(true)) CreateEntry();
         }
         else
         {
-            DisableAutostart();
+            // The old filename was shared by all channels. Never remove another install's entry.
+            if (OwnsEntry(false)) File.Delete(EntryPath(false));
+            if (OwnsEntry(true)) File.Delete(EntryPath(true));
         }
 
         return Task.CompletedTask;
     }
 
-    private void EnableAutostart()
+    private bool OwnsEntry(bool legacy)
     {
-        var command = ResolveLaunchCommand();
+        var path = EntryPath(legacy);
+        var file = new FileInfo(path);
+        if (!file.Exists || file.Attributes.HasFlag(FileAttributes.ReparsePoint) || file.Length > 65536)
+            return false;
+
         if (OperatingSystem.IsWindows())
-        {
-            CreateWindowsShortcut(GetAutostartEntryPath(), command, _localizer);
-            return;
-        }
-
-        var entryPath = GetAutostartEntryPath();
-        Directory.CreateDirectory(Path.GetDirectoryName(entryPath)!);
-        var content = OperatingSystem.IsMacOS()
-            ? BuildMacLaunchAgentContent(command)
-            : BuildLinuxDesktopEntryContent(command, _localizer);
-        File.WriteAllText(entryPath, content, new UTF8Encoding(false));
-    }
-
-    private static void DisableAutostart()
-    {
-        var entryPath = GetAutostartEntryPath();
-        if (File.Exists(entryPath))
-        {
-            File.Delete(entryPath);
-        }
-    }
-
-    private static string GetAutostartEntryPath()
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), WindowsShortcutName);
-        }
-
+            return AccessWindowsShortcut(path, _command, _localizer, save: false);
         if (OperatingSystem.IsMacOS())
+            return File.ReadAllText(path) == BuildMacLaunchAgentContent(_command, legacy ? null : _channel);
+
+        // A language change may have changed Name/Comment since the entry was written.
+        var expected = "Exec=" + LinuxExec(_command);
+        return File.ReadLines(path).Where(line => line.StartsWith("Exec=", StringComparison.Ordinal))
+            .SequenceEqual([expected]);
+    }
+
+    private void CreateEntry()
+    {
+        var path = EntryPath(false);
+        var directory = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(directory);
+        var temporary = Path.Combine(directory, $"{Guid.NewGuid():N}.tmp{Path.GetExtension(path)}");
+        try
         {
-            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            return Path.Combine(home, "Library", "LaunchAgents", MacLaunchAgentFileName);
+            if (OperatingSystem.IsWindows())
+                AccessWindowsShortcut(temporary, _command, _localizer, save: true);
+            else
+                File.WriteAllText(temporary, OperatingSystem.IsMacOS()
+                    ? BuildMacLaunchAgentContent(_command, _channel)
+                    : BuildLinuxDesktopEntryContent(_command, _localizer, _channel), new UTF8Encoding(false));
+
+            File.Move(temporary, path, overwrite: false);
         }
+        finally
+        {
+            File.Delete(temporary);
+        }
+    }
+
+    internal string EntryPath(bool legacy)
+    {
+        var directory = _directory ?? GetAutostartDirectory();
+        if (!Path.IsPathFullyQualified(directory)) throw new DirectoryNotFoundException();
+        var name = OperatingSystem.IsWindows()
+            ? (legacy ? "Vehimap Desktop.lnk" : ReleaseChannelService.GetApplicationName(_channel) + ".lnk")
+            : OperatingSystem.IsMacOS()
+                ? (legacy ? MacLabel + ".plist" : $"{MacLabel}.{_channel}.plist")
+                : (legacy ? "vehimap-desktop.desktop" : $"vehimap-desktop-{_channel}.desktop");
+        return Path.Combine(directory, name);
+    }
+
+    private static string GetAutostartDirectory()
+    {
+        if (OperatingSystem.IsWindows())
+            return Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (OperatingSystem.IsMacOS())
+            return Path.Combine(home, "Library", "LaunchAgents");
 
         var configHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-        if (string.IsNullOrWhiteSpace(configHome))
-        {
-            configHome = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
-        }
-
-        return Path.Combine(configHome, "autostart", LinuxDesktopFileName);
+        return Path.Combine(!string.IsNullOrEmpty(configHome) && Path.IsPathFullyQualified(configHome)
+            ? configHome : Path.Combine(home, ".config"), "autostart");
     }
 
     private static LaunchCommand ResolveLaunchCommand()
@@ -127,10 +159,8 @@ public sealed class PlatformAutostartService : IAutostartService
     }
 
     [SupportedOSPlatform("windows")]
-    private static void CreateWindowsShortcut(string shortcutPath, LaunchCommand command, IAppLocalizer localizer)
+    private static bool AccessWindowsShortcut(string shortcutPath, LaunchCommand command, IAppLocalizer localizer, bool save)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(shortcutPath)!);
-
         var shellType = Type.GetTypeFromProgID("WScript.Shell")
             ?? throw new InvalidOperationException(localizer.GetString("Platform.Autostart.WScriptUnavailable"));
         var shell = Activator.CreateInstance(shellType)
@@ -142,11 +172,20 @@ public sealed class PlatformAutostartService : IAutostartService
             shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, [shortcutPath])
                 ?? throw new InvalidOperationException(localizer.GetString("Platform.Autostart.ShortcutCreateFailed"));
             var shortcutType = shortcut.GetType();
+            var arguments = string.Join(' ', command.Arguments.Select(QuoteCommandArgument));
+            if (!save)
+            {
+                var target = shortcutType.InvokeMember("TargetPath", BindingFlags.GetProperty, null, shortcut, null) as string;
+                var args = shortcutType.InvokeMember("Arguments", BindingFlags.GetProperty, null, shortcut, null) as string;
+                return string.Equals(target, command.ExecutablePath, StringComparison.OrdinalIgnoreCase)
+                    && (args ?? "") == arguments;
+            }
             shortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, [command.ExecutablePath]);
-            shortcutType.InvokeMember("Arguments", BindingFlags.SetProperty, null, shortcut, [string.Join(' ', command.Arguments.Select(QuoteCommandArgument))]);
+            shortcutType.InvokeMember("Arguments", BindingFlags.SetProperty, null, shortcut, [arguments]);
             shortcutType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, [Path.GetDirectoryName(command.ExecutablePath) ?? AppContext.BaseDirectory]);
             shortcutType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, [localizer.GetString("Platform.Autostart.Description")]);
             shortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
+            return true;
         }
         finally
         {
@@ -162,15 +201,19 @@ public sealed class PlatformAutostartService : IAutostartService
         }
     }
 
-    internal static string BuildLinuxDesktopEntryContent(LaunchCommand command, IAppLocalizer? localizer = null)
+    private static string LinuxExec(LaunchCommand command) =>
+        string.Join(' ', command.Arguments.Prepend(command.ExecutablePath).Select(QuoteCommandArgument));
+
+    internal static string BuildLinuxDesktopEntryContent(LaunchCommand command, IAppLocalizer? localizer = null, string? channel = null)
     {
         localizer ??= new ResourceAppLocalizer();
-        var exec = string.Join(' ', new[] { QuoteCommandArgument(command.ExecutablePath) }.Concat(command.Arguments.Select(QuoteCommandArgument)));
+        var exec = LinuxExec(command);
+        if (exec.Contains('\n') || exec.Contains('\r')) throw new InvalidDataException();
         return $$"""
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name={{localizer.GetString("Platform.Autostart.DisplayName")}}
+Name={{(channel is null ? localizer.GetString("Platform.Autostart.DisplayName") : ReleaseChannelService.GetApplicationName(channel))}}
 Comment={{localizer.GetString("Platform.Autostart.Description")}}
 Exec={{exec}}
 Terminal=false
@@ -178,7 +221,7 @@ X-GNOME-Autostart-enabled=true
 """;
     }
 
-    internal static string BuildMacLaunchAgentContent(LaunchCommand command)
+    internal static string BuildMacLaunchAgentContent(LaunchCommand command, string? channel = null)
     {
         var builder = new StringBuilder();
         builder.AppendLine("""<?xml version="1.0" encoding="UTF-8"?>""");
@@ -186,7 +229,8 @@ X-GNOME-Autostart-enabled=true
         builder.AppendLine("""<plist version="1.0">""");
         builder.AppendLine("<dict>");
         builder.AppendLine("  <key>Label</key>");
-        builder.AppendLine("  <string>cz.vlcekapps.vehimap.desktop</string>");
+        var label = channel is null ? MacLabel : $"{MacLabel}.{ReleaseChannelService.Normalize(channel)}";
+        builder.AppendLine($"  <string>{label}</string>");
         builder.AppendLine("  <key>ProgramArguments</key>");
         builder.AppendLine("  <array>");
         builder.AppendLine($"    <string>{System.Security.SecurityElement.Escape(command.ExecutablePath)}</string>");

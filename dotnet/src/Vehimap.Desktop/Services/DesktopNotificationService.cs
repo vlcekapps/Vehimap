@@ -50,19 +50,25 @@ internal sealed class DesktopNotificationService : INotificationService
 
     public async Task ShowAsync(string title, string message, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (_isWindowsPlatform())
         {
-            var shown = await WindowsNotificationPresenter(
+            try
+            {
+                if (await WindowsNotificationPresenter(
                     NormalizeNotificationText(title, 63),
                     NormalizeNotificationText(message, 255),
                     cancellationToken)
-                .ConfigureAwait(false);
-            if (shown)
+                    .ConfigureAwait(false))
+                    return;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
             {
-                return;
+                // A failed native notification still has an accessible in-app fallback.
             }
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         await InlineNotificationPresenter(
                 NormalizeNotificationText(title, 96),
                 NormalizeNotificationText(message, 512),
@@ -72,12 +78,12 @@ internal sealed class DesktopNotificationService : INotificationService
 
     internal static string NormalizeNotificationText(string value, int maxLength)
     {
-        if (string.IsNullOrWhiteSpace(value))
+        if (maxLength <= 0 || string.IsNullOrWhiteSpace(value))
         {
             return string.Empty;
         }
 
-        var normalized = value
+        var normalized = value.Replace('\0', ' ')
             .Replace("\r\n", " ", StringComparison.Ordinal)
             .Replace('\r', ' ')
             .Replace('\n', ' ')
@@ -88,9 +94,9 @@ internal sealed class DesktopNotificationService : INotificationService
             return normalized;
         }
 
-        return maxLength <= 1
-            ? normalized[..maxLength]
-            : normalized[..(maxLength - 1)].TrimEnd() + "…";
+        var length = maxLength - 1;
+        if (length > 0 && char.IsHighSurrogate(normalized[length - 1])) length--;
+        return normalized[..length].TrimEnd() + "…";
     }
 
     private async Task<bool> ShowWindowsBalloonAsync(string title, string message, CancellationToken cancellationToken)
@@ -164,6 +170,7 @@ internal sealed class DesktopNotificationService : INotificationService
     {
         return Dispatcher.UIThread.InvokeAsync(() =>
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var notification = new NotificationWindow(title, message);
             notification.Show();
         }).GetTask();

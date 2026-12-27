@@ -15,6 +15,7 @@ internal static class DesktopBackgroundRuntimePolicy
     public static bool CanShowAutomaticBackupNotification(bool notifyWhenHidden, bool backupCreated, bool backupErrored) =>
         notifyWhenHidden && (backupCreated || backupErrored);
 
-    public static bool CanShowDueNotification(bool hasNotification, string notificationKey, string lastNotificationKey) =>
-        hasNotification && !string.Equals(notificationKey, lastNotificationKey, StringComparison.Ordinal);
+    public static bool CanShowDueNotification(bool hasNotification, string notificationKey, DateOnly day,
+        (DateOnly Day, string Key)? lastNotification) =>
+        hasNotification && lastNotification != (day, notificationKey);
 }

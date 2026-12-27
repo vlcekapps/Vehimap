@@ -57,8 +57,11 @@ public sealed class DesktopBackgroundRuntimePolicyTests
     [InlineData(false, "audit|1|veh_1", "", false)]
     public void Can_show_due_notification_depends_on_content_and_deduplication(bool hasNotification, string notificationKey, string lastNotificationKey, bool expected)
     {
-        var actual = DesktopBackgroundRuntimePolicy.CanShowDueNotification(hasNotification, notificationKey, lastNotificationKey);
+        var day = new DateOnly(2026, 12, 31);
+        var actual = DesktopBackgroundRuntimePolicy.CanShowDueNotification(hasNotification, notificationKey, day, (day, lastNotificationKey));
 
         Assert.Equal(expected, actual);
+        Assert.Equal(hasNotification, DesktopBackgroundRuntimePolicy.CanShowDueNotification(
+            hasNotification, notificationKey, day.AddDays(1), (day, lastNotificationKey)));
     }
 }

@@ -183,7 +183,7 @@ public sealed partial class MainWindowViewModelEditingTests
                 Assert.False(await vm.ConfirmDiscardPendingEditsAsync("exit"));
                 var busy = vm.ShellStatus;
                 vm.DiscardPendingEdits();
-                Assert.False(await vm.ShouldShowAndRememberDueNotificationAsync("test"));
+                Assert.False(await vm.RememberDueNotificationAsync("test", new DateOnly(2026, 4, 2)));
                 Assert.False((await vm.RunAutomaticBackupCheckAsync()).Created);
                 Assert.False(result.IsCompleted);
                 Assert.True(editor.IsVisible);

@@ -171,6 +171,8 @@ public sealed class DesktopSessionControllerTests
         await session.ApplySupportedSettingsAsync(new DesktopSupportedSettingsSnapshot(30, 30, 31, 1000, true, false, false, false, 1, 30));
 
         Assert.True(autostartService.LastSetEnabled);
+        await session.ApplySupportedSettingsAsync(session.ReadSupportedSettings() with { Language = "en-US" });
+        Assert.Equal([true], autostartService.Changes);
     }
 
     [Fact]
@@ -189,9 +191,14 @@ public sealed class DesktopSessionControllerTests
         var session = CreateSessionController(dataRoot, dataStore);
         await session.LoadAsync(dataRoot.AppBasePath);
 
-        var firstResult = await session.ShouldShowAndRememberDueNotificationAsync("timeline|veh_1|technical|20260402", new DateOnly(2026, 4, 2));
-        var duplicateResult = await session.ShouldShowAndRememberDueNotificationAsync("timeline|veh_1|technical|20260402", new DateOnly(2026, 4, 2));
-        var nextDayResult = await session.ShouldShowAndRememberDueNotificationAsync("timeline|veh_1|technical|20260402", new DateOnly(2026, 4, 3));
+        const string key = "timeline|veh_1|technical|20260402";
+        var day = new DateOnly(2026, 4, 2);
+        Assert.True(session.IsDueNotificationNew(key, day));
+        var firstResult = await session.RememberDueNotificationAsync(key, day);
+        Assert.False(session.IsDueNotificationNew(key, day));
+        Assert.True(session.IsDueNotificationNew(key, day.AddDays(1)));
+        var duplicateResult = await session.RememberDueNotificationAsync(key, day);
+        var nextDayResult = await session.RememberDueNotificationAsync(key, day.AddDays(1));
 
         Assert.True(firstResult);
         Assert.False(duplicateResult);
@@ -219,7 +226,7 @@ public sealed class DesktopSessionControllerTests
         var session = CreateSessionController(dataRoot, dataStore);
         await session.LoadAsync(dataRoot.AppBasePath);
 
-        var result = await session.ShouldShowAndRememberDueNotificationAsync("timeline|veh_1|technical|20260402", new DateOnly(2026, 4, 2));
+        var result = await session.RememberDueNotificationAsync("timeline|veh_1|technical|20260402", new DateOnly(2026, 4, 2));
 
         Assert.False(result);
         Assert.Equal(string.Empty, session.DataSet.Settings.GetValue("notifications", "last_desktop_alert_day"));
@@ -267,11 +274,13 @@ public sealed class DesktopSessionControllerTests
         {
             SaveException = new IOException("settings.ini nelze zapsat.")
         };
-        var session = CreateSessionController(dataRoot, dataStore);
+        var autostart = new StubAutostartService();
+        var session = CreateSessionController(dataRoot, dataStore, autostartService: autostart);
         await session.LoadAsync(dataRoot.AppBasePath);
 
         await Assert.ThrowsAsync<IOException>(() =>
-            session.ApplySupportedSettingsAsync(new DesktopSupportedSettingsSnapshot(45, 21, 14, 1500, false, true, false, false, 1, 30)));
+            session.ApplySupportedSettingsAsync(new DesktopSupportedSettingsSnapshot(45, 21, 14, 1500, true, true, false, false, 1, 30)));
+        Assert.Equal([true, false], autostart.Changes);
 
         Assert.Equal("30", session.DataSet.Settings.GetValue("notifications", "technical_reminder_days"));
         Assert.Equal("0", session.DataSet.Settings.GetValue("app", "show_dashboard_on_launch"));
@@ -531,36 +540,41 @@ public sealed class DesktopSessionControllerTests
     }
 
     [Fact]
-    public async Task Create_automatic_backup_async_rolls_back_metadata_when_settings_persist_fails()
+    public async Task Automatic_backup_keeps_old_archive_and_reports_new_path_when_metadata_save_fails()
     {
-        var rootPath = Path.Combine(Path.GetTempPath(), "vehimap-session-test", Guid.NewGuid().ToString("N"));
-        var dataRoot = new VehimapDataRoot(rootPath, Path.Combine(rootPath, "data"), true);
-        Directory.CreateDirectory(dataRoot.DataPath);
-        var dataSet = new VehimapDataSet
+        var folder = Directory.CreateTempSubdirectory("vehimap-backup-metadata-");
+        try
         {
-            Settings = new VehimapSettings(),
-            Vehicles =
-            [
-                new Vehicle("veh_1", "Milena", "Osobni vozidla", "Rodinne auto", "Skoda 120L", "1AB2345", "1988", "43", "", "08/2026", "05/2025", "06/2026")
-            ]
-        };
-        var backupService = new StubBackupService();
-        var dataStore = new StubLegacyDataStore(dataSet)
-        {
-            SaveException = new IOException("settings.ini nelze zapsat.")
-        };
-        var session = CreateSessionController(dataRoot, dataStore, backupService: backupService);
-        await session.LoadAsync(dataRoot.AppBasePath);
+            var root = new VehimapDataRoot(folder.FullName, Path.Combine(folder.FullName, "data"), true);
+            var directory = Directory.CreateDirectory(Path.Combine(root.DataPath, "auto-backups")).FullName;
+            var old = Path.Combine(directory, "Vehimap_auto_2026-04-01_10-00-00.vehimapbak");
+            File.WriteAllText(old, "previous backup");
+            var data = new VehimapDataSet();
+            data.Settings.SetValue("backups", "automatic_backup_keep_count", "1");
+            var backupService = new StubBackupService();
+            var dataStore = new StubLegacyDataStore(data)
+            {
+                SaveException = new IOException("settings.ini nelze zapsat.")
+            };
+            var session = CreateSessionController(root, dataStore, backupService: backupService);
+            await session.LoadAsync(root.AppBasePath);
+            Assert.Equal(1, session.ReadSupportedSettings().AutomaticBackupKeepCount);
 
-        var result = await session.CreateAutomaticBackupAsync();
+            var result = await session.CreateAutomaticBackupAsync();
 
-        Assert.False(result.Created);
-        Assert.True(result.IsError);
-        Assert.Contains("Souborovou operaci se nepodařilo dokončit", result.Message);
-        Assert.DoesNotContain("settings.ini", result.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.True(File.Exists(backupService.ExportedPath));
-        Assert.Equal(string.Empty, session.DataSet.Settings.GetValue("backups", "last_automatic_backup_stamp"));
-        Assert.Equal(string.Empty, session.DataSet.Settings.GetValue("backups", "last_automatic_backup_path"));
+            Assert.True(result.Created);
+            Assert.True(result.IsError);
+            Assert.Equal(backupService.ExportedPath, result.BackupPath);
+            Assert.Contains(result.BackupPath, result.Message);
+            Assert.Contains("Starší zálohy zůstaly zachovány", result.Message);
+            Assert.Contains("Souborovou operaci se nepodařilo dokončit", result.Message);
+            Assert.DoesNotContain("settings.ini", result.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("backup", File.ReadAllText(result.BackupPath));
+            Assert.Equal("previous backup", File.ReadAllText(old));
+            Assert.Equal(string.Empty, session.DataSet.Settings.GetValue("backups", "last_automatic_backup_stamp"));
+            Assert.Equal(string.Empty, session.DataSet.Settings.GetValue("backups", "last_automatic_backup_path"));
+        }
+        finally { folder.Delete(true); }
     }
 
     [Theory]
@@ -873,12 +887,14 @@ public sealed class DesktopSessionControllerTests
         public bool IsEnabledResult { get; set; }
 
         public bool LastSetEnabled { get; private set; }
+        public List<bool> Changes { get; } = [];
 
         public Task<bool> IsEnabledAsync(CancellationToken cancellationToken = default) => Task.FromResult(IsEnabledResult);
 
         public Task SetEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
         {
             LastSetEnabled = enabled;
+            Changes.Add(enabled);
             return Task.CompletedTask;
         }
     }

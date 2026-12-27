@@ -815,7 +815,7 @@ Vehicle: {2}
   <data name="QuickActions.Status.NearestRecord" xml:space="preserve"><value>Nearest document: {0} - {1} ({2}).</value></data>
   <data name="QuickActions.Status.NearestReminder" xml:space="preserve"><value>Nearest reminder: {0} - {1} ({2}).</value></data>
   <data name="QuickActions.Status.NearestTechnical" xml:space="preserve"><value>Nearest technical inspection: {0} - {1}.</value></data>
-  <data name="QuickActions.Status.NoBackgroundNotification" xml:space="preserve"><value>There is currently no current notification to open.</value></data>
+  <data name="QuickActions.Status.NoBackgroundNotification" xml:space="preserve"><value>There is no notification to open right now.</value></data>
   <data name="QuickActions.Status.NoGreenCardsConfigured" xml:space="preserve"><value>No vehicle has an insurance expiry date entered. You can add it in the vehicle editor.</value></data>
   <data name="QuickActions.Status.NoGreenCardsDue" xml:space="preserve"><value>No recorded vehicle insurance expiry date currently needs attention.</value></data>
   <data name="QuickActions.Status.NoGreenCardsDueWithMissing" xml:space="preserve"><value>No recorded vehicle insurance expiry date currently needs attention. Some vehicles still have no insurance expiry date entered.</value></data>
@@ -1002,6 +1002,9 @@ Vehicle: {2}
   <data name="TrayActions.Title" xml:space="preserve"><value>Vehimap tray actions</value></data>
   <data name="TrayActions.WindowName" xml:space="preserve"><value>Vehimap tray actions</value></data>
   <data name="Notification.AutoBackupTitle" xml:space="preserve"><value>Vehimap - automatic backup</value></data>
+  <data name="AppShell.Background.TrayUnavailable" xml:space="preserve"><value>The tray icon is unavailable. Closing the main window will exit Vehimap.</value></data>
+  <data name="AppShell.Background.ResumeUnavailable" xml:space="preserve"><value>Checks after waking from sleep are unavailable. Scheduled checks will continue.</value></data>
+  <data name="AppShell.Background.RefreshFailed" xml:space="preserve"><value>A background check could not finish. Vehimap will try again at the next check.</value></data>
   <data name="Notification.HeadingName" xml:space="preserve"><value>Vehimap notification</value></data>
   <data name="Notification.HelpText" xml:space="preserve"><value>Short Vehimap notification. It closes automatically; when active, press Escape to close it.</value></data>
   <data name="Notification.Title" xml:space="preserve"><value>Vehimap notification</value></data>
@@ -2784,6 +2787,7 @@ Transmission: {3}</value></data>
   <data name="AutomaticBackup.Result.Disabled" xml:space="preserve"><value>Automatic backups are disabled.</value></data>
   <data name="AutomaticBackup.Result.NotDue" xml:space="preserve"><value>Automatic backup is not due yet.</value></data>
   <data name="AutomaticBackup.Result.Created" xml:space="preserve"><value>Automatic backup was created at {0}.</value></data>
+  <data name="AutomaticBackup.Result.MetadataFailed" xml:space="preserve"><value>The backup time and path could not be saved in settings. Older backups were kept. {0}</value></data>
   <data name="AutomaticBackup.Result.IncludedAttachments.One" xml:space="preserve"><value> The backup contains 1 managed attachment.</value></data>
   <data name="AutomaticBackup.Result.IncludedAttachments.Few" xml:space="preserve"><value> The backup contains {0} managed attachments.</value></data>
   <data name="AutomaticBackup.Result.IncludedAttachments.Other" xml:space="preserve"><value> The backup contains {0} managed attachments.</value></data>

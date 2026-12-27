@@ -69,9 +69,11 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         try
         {
             var tempRoot = new VehimapDataRoot(tempDirectory, tempDirectory, true);
-            await _dataStore.SaveAsync(tempRoot, dataSet.DetachedCopy(), cancellationToken).ConfigureAwait(false);
+            // The editor may change the live list while the database write is in flight.
+            var snapshot = dataSet.DetachedCopy();
+            await _dataStore.SaveAsync(tempRoot, snapshot, cancellationToken).ConfigureAwait(false);
 
-            var attachments = await ArchiveAttachments.CopyAsync(dataRoot, dataSet.Records, tempDirectory, cancellationToken)
+            var attachments = await ArchiveAttachments.CopyAsync(dataRoot, snapshot.Records, tempDirectory, cancellationToken)
                 .ConfigureAwait(false);
 
             await File.WriteAllTextAsync(

@@ -34,14 +34,18 @@ public sealed class DesktopNotificationServiceTests
         Assert.True(invoked);
     }
 
-    [Fact]
-    public async Task Show_async_falls_back_to_inline_notification_when_windows_presenter_returns_false()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Show_async_falls_back_to_inline_notification_when_windows_presenter_fails(bool throws)
     {
         var provider = new StubBuildInfoProvider();
         var service = new DesktopNotificationService(provider, () => true);
         var inlineInvoked = false;
 
-        service.WindowsNotificationPresenter = (_, _, _) => Task.FromResult(false);
+        service.WindowsNotificationPresenter = (_, _, _) => throws
+            ? Task.FromException<bool>(new InvalidOperationException())
+            : Task.FromResult(false);
         service.InlineNotificationPresenter = (title, message, _) =>
         {
             inlineInvoked = true;
@@ -78,6 +82,24 @@ public sealed class DesktopNotificationServiceTests
         await service.ShowAsync("Vehimap upozornění", "Propadlá technická kontrola");
 
         Assert.True(inlineInvoked);
+    }
+
+    [Fact]
+    public async Task Cancellation_during_native_notification_does_not_open_another_window()
+    {
+        using var stop = new CancellationTokenSource();
+        var service = new DesktopNotificationService(new StubBuildInfoProvider(), () => true);
+        service.WindowsNotificationPresenter = (_, _, _) => { stop.Cancel(); return Task.FromResult(false); };
+        service.InlineNotificationPresenter = (_, _, _) => throw new InvalidOperationException();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ShowAsync("Title", "Body", stop.Token));
+    }
+
+    [Fact]
+    public void Notification_limits_keep_unicode_intact_and_do_not_truncate_at_embedded_nul()
+    {
+        Assert.Equal("A B", DesktopNotificationService.NormalizeNotificationText("A\0B", 8));
+        Assert.Equal("A…", DesktopNotificationService.NormalizeNotificationText("A\U0001F697BC", 3));
+        Assert.Empty(DesktopNotificationService.NormalizeNotificationText("ABC", 0));
     }
 
     [Fact]

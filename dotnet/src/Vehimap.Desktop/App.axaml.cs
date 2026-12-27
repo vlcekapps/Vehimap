@@ -29,14 +29,11 @@ public partial class App : Avalonia.Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        MainWindow? mainWindowToShow = null;
-        var showMainWindowOnStartup = true;
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var buildInfoProvider = new AssemblyAppBuildInfoProvider(() => DesktopLocalization.Localizer);
             var mainWindowViewModel = new MainWindowViewModel();
             var supportedSettings = mainWindowViewModel.GetSupportedSettingsSnapshot();
-            showMainWindowOnStartup = !supportedSettings.HideOnLaunch;
             DesktopLocalization.Configure(new AppCulturePreferences(
                 supportedSettings.Language,
                 supportedSettings.ThousandsSeparator,
@@ -48,7 +45,7 @@ public partial class App : Avalonia.Application
             var notificationService = new DesktopNotificationService(buildInfoProvider);
             notificationService.BindHostWindow(mainWindow);
 
-            desktop.MainWindow = mainWindow;
+            desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose;
             var dialogService = new AvaloniaAppShellDialogService();
             _runtimeController = new DesktopAppRuntimeController(
                 desktop,
@@ -61,43 +58,33 @@ public partial class App : Avalonia.Application
             mainWindow.ExitApplicationRequested = _runtimeController.RequestExitAsync;
             mainWindow.MinimizeToTrayRequested = _runtimeController.RequestMinimizeToTrayAsync;
             mainWindow.OpenTrayActionsRequested = _runtimeController.RequestOpenTrayActionsAsync;
-            SingleInstanceCoordinator?.SetActivationHandler(_runtimeController.RequestShowMainWindowAsync);
             desktop.Exit += OnDesktopExit;
-            _ = _runtimeController.InitializeAsync();
-            mainWindowToShow = mainWindow;
+            // The classic lifetime shows an already assigned MainWindow before the
+            // dispatcher starts. Wait until we know whether hiding is actually safe.
+            Dispatcher.UIThread.Post(async () =>
+            {
+                if (_runtimeController is null) return;
+                desktop.MainWindow = mainWindow;
+                await _runtimeController.InitializeAsync();
+                if (_runtimeController is not null)
+                    SingleInstanceCoordinator?.SetActivationHandler(_runtimeController.RequestShowMainWindowAsync);
+            }, DispatcherPriority.Loaded);
         }
 
         base.OnFrameworkInitializationCompleted();
-
-        if (showMainWindowOnStartup && mainWindowToShow is not null)
-        {
-            Dispatcher.UIThread.Post(
-                () => ShowMainWindowOnStartup(mainWindowToShow),
-                DispatcherPriority.Loaded);
-        }
-    }
-
-    private static void ShowMainWindowOnStartup(MainWindow mainWindow)
-    {
-        if (!mainWindow.IsVisible)
-        {
-            mainWindow.Show();
-        }
-
-        mainWindow.Activate();
     }
 
     private async void OnDesktopExit(object? sender, ControlledApplicationLifetimeExitEventArgs e)
     {
-        if (_runtimeController is not null)
-        {
-            await _runtimeController.DisposeAsync().ConfigureAwait(false);
-            _runtimeController = null;
-        }
-
         SingleInstanceCoordinator?.ClearActivationHandler();
         SingleInstanceCoordinator?.Dispose();
         SingleInstanceCoordinator = null;
+
+        if (_runtimeController is { } controller)
+        {
+            _runtimeController = null;
+            await controller.DisposeAsync();
+        }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {

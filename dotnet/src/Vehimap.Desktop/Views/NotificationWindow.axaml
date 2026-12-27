@@ -25,7 +25,10 @@
                  AutomationProperties.Name="{i18n:Loc Notification.HeadingName}"
                  AutomationProperties.AutomationId="NotificationHeadingText"
                  AutomationProperties.HeadingLevel="1" />
-      <TextBlock x:Name="NotificationMessageTextBlock" TextWrapping="Wrap" />
+      <TextBlock x:Name="NotificationMessageTextBlock" TextWrapping="Wrap"
+                 AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}}"
+                 AutomationProperties.AutomationId="NotificationMessageText"
+                 AutomationProperties.LiveSetting="Polite" />
     </StackPanel>
   </Border>
 </Window>

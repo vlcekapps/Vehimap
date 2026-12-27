@@ -815,7 +815,7 @@ Vozidlo: {2}
   <data name="QuickActions.Status.NearestRecord" xml:space="preserve"><value>Nejbližší doklad: {0} - {1} ({2}).</value></data>
   <data name="QuickActions.Status.NearestReminder" xml:space="preserve"><value>Nejbližší připomínka: {0} - {1} ({2}).</value></data>
   <data name="QuickActions.Status.NearestTechnical" xml:space="preserve"><value>Nejbližší technická kontrola: {0} - {1}.</value></data>
-  <data name="QuickActions.Status.NoBackgroundNotification" xml:space="preserve"><value>Momentálně není žádné aktuální upozornění k otevření.</value></data>
+  <data name="QuickActions.Status.NoBackgroundNotification" xml:space="preserve"><value>Teď není žádné upozornění k otevření.</value></data>
   <data name="QuickActions.Status.NoGreenCardsConfigured" xml:space="preserve"><value>U žádného vozidla není vyplněná zelená karta. Můžete ji doplnit v detailu vozidla.</value></data>
   <data name="QuickActions.Status.NoGreenCardsDue" xml:space="preserve"><value>Žádná vyplněná zelená karta teď nevyžaduje upozornění.</value></data>
   <data name="QuickActions.Status.NoGreenCardsDueWithMissing" xml:space="preserve"><value>Žádná vyplněná zelená karta teď nevyžaduje upozornění. U některých vozidel zelená karta vyplněná není.</value></data>
@@ -1002,6 +1002,9 @@ Vozidlo: {2}
   <data name="TrayActions.Title" xml:space="preserve"><value>Akce Vehimapu na liště</value></data>
   <data name="TrayActions.WindowName" xml:space="preserve"><value>Akce Vehimapu na liště</value></data>
   <data name="Notification.AutoBackupTitle" xml:space="preserve"><value>Vehimap - automatická záloha</value></data>
+  <data name="AppShell.Background.TrayUnavailable" xml:space="preserve"><value>Ikona na liště není dostupná. Zavřením hlavního okna ukončíte Vehimap.</value></data>
+  <data name="AppShell.Background.ResumeUnavailable" xml:space="preserve"><value>Kontrola po probuzení počítače není dostupná. Pravidelné kontroly budou pokračovat.</value></data>
+  <data name="AppShell.Background.RefreshFailed" xml:space="preserve"><value>Kontrolu na pozadí se nepodařilo dokončit. Vehimap ji zopakuje při příští kontrole.</value></data>
   <data name="Notification.HeadingName" xml:space="preserve"><value>Upozornění Vehimapu</value></data>
   <data name="Notification.HelpText" xml:space="preserve"><value>Krátké upozornění Vehimapu. Zavře se samo; při aktivaci ho lze zavřít klávesou Escape.</value></data>
   <data name="Notification.Title" xml:space="preserve"><value>Vehimap upozornění</value></data>
@@ -2784,6 +2787,7 @@ Převodovka: {3}</value></data>
   <data name="AutomaticBackup.Result.Disabled" xml:space="preserve"><value>Automatické zálohy jsou vypnuté.</value></data>
   <data name="AutomaticBackup.Result.NotDue" xml:space="preserve"><value>Automatická záloha ještě není splatná.</value></data>
   <data name="AutomaticBackup.Result.Created" xml:space="preserve"><value>Automatická záloha byla vytvořena do {0}.</value></data>
+  <data name="AutomaticBackup.Result.MetadataFailed" xml:space="preserve"><value>Čas a cestu k záloze se nepodařilo uložit do nastavení. Starší zálohy zůstaly zachovány. {0}</value></data>
   <data name="AutomaticBackup.Result.IncludedAttachments.One" xml:space="preserve"><value> Záloha obsahuje 1 spravovanou přílohu.</value></data>
   <data name="AutomaticBackup.Result.IncludedAttachments.Few" xml:space="preserve"><value> Záloha obsahuje {0} spravované přílohy.</value></data>
   <data name="AutomaticBackup.Result.IncludedAttachments.Other" xml:space="preserve"><value> Záloha obsahuje {0} spravovaných příloh.</value></data>
