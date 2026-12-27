@@ -259,6 +259,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(CanExportSelectedVehiclePackage));
         OnPropertyChanged(nameof(CanImportVehiclePackage));
         OnPropertyChanged(nameof(CanUseDataActions));
+        OnPropertyChanged(nameof(CanReloadData));
         OnPropertyChanged(nameof(CanRecoverDatabase));
         OnPropertyChanged(nameof(CanOpenDataFolder));
         OnPropertyChanged(nameof(CanCheckDataStoreHealth));

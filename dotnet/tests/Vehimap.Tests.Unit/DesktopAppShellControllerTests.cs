@@ -22,6 +22,110 @@ public sealed class DesktopAppShellControllerTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task Reload_safety_keeps_the_same_root_and_reopens_only_after_manual_retry(bool removeFolder)
+    {
+        var folder = Directory.CreateTempSubdirectory("vehimap-reload-");
+        try
+        {
+            var root = new VehimapDataRoot(folder.FullName, Path.Combine(folder.FullName, "data"), true);
+            var other = root with { DataPath = Path.Combine(folder.FullName, "other") };
+            var store = new SqliteVehimapDataStore();
+            var data = CreateDataSet();
+            data.Vehicles.Add(data.Vehicles.Single() with { Id = "veh_2", Name = "Zora" });
+            await store.SaveAsync(root, data);
+            var locator = new StubDataRootLocator(root);
+            var vm = CreateViewModel(root, store, backupService: new SqliteBackupService(), locator: locator);
+            vm.SelectedVehicle = vm.Vehicles.Single(v => v.Id == "veh_2");
+            vm.SelectedVehicleTabIndex = DesktopTabIndexes.History;
+            vm.GlobalSearchWorkspace.GlobalSearchText = "Zora";
+            Assert.NotEmpty(vm.GlobalSearchWorkspace.GlobalSearchResults);
+            var path = removeFolder ? root.DataPath : SqliteVehimapDataStore.GetDatabasePath(root);
+            var parked = Path.Combine(folder.FullName, "parked");
+            if (removeFolder) Directory.Move(path, parked);
+            else File.Move(path, parked);
+            locator.Root = other;
+            vm.ReloadForBackgroundMonitoring();
+            Assert.False(Path.Exists(path));
+            Assert.False(Directory.Exists(other.DataPath));
+            Assert.True(vm.IsRestoreSuspended);
+            Assert.True(vm.HasLoadError);
+            Assert.Contains(DesktopLocalization.GetString("Recovery.DatabaseMissing"), vm.LoadError);
+            Assert.Contains(SqliteVehimapDataStore.GetDatabasePath(root), vm.LoadError);
+            Assert.False(vm.CanUseDataActions);
+            Assert.False(vm.CanRecoverDatabase);
+            Assert.True(vm.CanReloadData);
+            Assert.True(vm.BuildTrayActionsDialogModel().CanReloadData);
+            Assert.Empty(vm.Vehicles);
+            Assert.Empty(vm.GlobalSearchWorkspace.GlobalSearchResults);
+            Assert.Empty(vm.CostWorkspace.VisibleCostVehicles);
+            Assert.Empty(vm.AuditWorkspace.VisibleAuditItems);
+            Assert.Empty(vm.SmartAdvisorWorkspace.VisibleSmartAdvisorItems);
+            vm.ReloadCommand.Execute(null);
+            Assert.False(Path.Exists(path));
+            if (removeFolder) Directory.Move(parked, path);
+            else File.Move(parked, path);
+            vm.ReloadForBackgroundMonitoring();
+            Assert.True(vm.HasLoadError);
+            vm.ReloadCommand.Execute(null);
+            Assert.False(vm.HasLoadError);
+            Assert.True(vm.CanUseDataActions);
+            Assert.Equal("veh_2", vm.SelectedVehicle?.Id);
+            Assert.Equal(DesktopTabIndexes.History, vm.SelectedVehicleTabIndex);
+            Assert.False(Directory.Exists(other.DataPath));
+            Assert.Equal(2, (await store.LoadExistingAsync(root)).Vehicles.Count);
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData("rollback")]
+    [InlineData("cleanup")]
+    [InlineData("reload")]
+    public async Task Emergency_restore_reports_the_actual_phase_and_does_not_repeat_replacement(string phase)
+    {
+        var folder = Directory.CreateTempSubdirectory("vehimap-recovery-pending-");
+        try
+        {
+            var root = new VehimapDataRoot(folder.FullName, Path.Combine(folder.FullName, "data"), true);
+            Directory.CreateDirectory(root.DataPath);
+            await File.WriteAllTextAsync(SqliteVehimapDataStore.GetDatabasePath(root), "damaged");
+            var service = new StubBackupService
+            {
+                RestoreError = phase == "rollback" ? new RestoreRollbackPendingException(new IOException("private details")) : null,
+                Result = new BackupRestoreResult("safety-copy", 0, phase == "cleanup", phase == "reload")
+            };
+            var vm = CreateViewModel(root, new SqliteVehimapDataStore(),
+                fileDialogService: new StubFileDialogService("backup.vehimapbak"), backupService: service);
+            var dialogs = new StubAppShellDialogService();
+            var controller = new DesktopAppShellController(dialogs, new StubUpdateInstallLauncher());
+            Assert.True(vm.CanRecoverDatabase);
+            await controller.RecoverDatabaseAsync(null!, vm);
+            Assert.True(vm.IsRestoreSuspended);
+            Assert.False(vm.CanRecoverDatabase);
+            Assert.False(vm.CanUseDataActions);
+            Assert.True(vm.CanReloadData);
+            Assert.Equal(vm.ShellStatus, dialogs.RestoreNotice);
+            Assert.DoesNotContain("private details", vm.ShellStatus);
+            Assert.Contains(vm.ShellStatus, vm.LoadError);
+            if (phase == "rollback")
+                Assert.Equal(DesktopLocalization.Localizer.Format("Recovery.PendingRollback",
+                    DesktopLocalization.GetString("Error.Detail.FileOperationFailed")), vm.ShellStatus);
+            else
+            {
+                Assert.Contains("safety-copy", vm.ShellStatus);
+                Assert.Contains(phase == "cleanup" ? DesktopLocalization.GetString("Recovery.PendingCleanup")
+                    : DesktopLocalization.Localizer.Format("Recovery.ReloadRequired", "safety-copy"), vm.ShellStatus);
+            }
+            vm.ReloadForBackgroundMonitoring();
+            await controller.RecoverDatabaseAsync(null!, vm);
+            Assert.Equal(1, service.RecoveryCalls);
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task Emergency_restore_rechecks_originals_before_reading_the_selected_archive(bool changed)
     {
         var folder = Directory.CreateTempSubdirectory("vehimap-recovery-recheck-");
@@ -827,9 +931,10 @@ public sealed class DesktopAppShellControllerTests
         ITextFileSaveService? textFileSaveService = null,
         IUpdateService? updateService = null,
         IFileDialogService? fileDialogService = null,
-        IBackupService? backupService = null)
+        IBackupService? backupService = null,
+        IDataRootLocator? locator = null)
     {
-        var bootstrapper = new LegacyVehimapBootstrapper(new StubDataRootLocator(dataRoot), dataStore);
+        var bootstrapper = new LegacyVehimapBootstrapper(locator ?? new StubDataRootLocator(dataRoot), dataStore);
         return new MainWindowViewModel(
             dataStore,
             bootstrapper,
@@ -899,14 +1004,14 @@ public sealed class DesktopAppShellControllerTests
 
     private sealed class StubDataRootLocator : IDataRootLocator
     {
-        private readonly VehimapDataRoot _dataRoot;
+        public VehimapDataRoot Root { get; set; }
 
         public StubDataRootLocator(VehimapDataRoot dataRoot)
         {
-            _dataRoot = dataRoot;
+            Root = dataRoot;
         }
 
-        public VehimapDataRoot Resolve(string appBasePath) => _dataRoot;
+        public VehimapDataRoot Resolve(string appBasePath) => Root;
     }
 
     private sealed class StubFileLauncher : IFileLauncher
@@ -1023,8 +1128,19 @@ public sealed class DesktopAppShellControllerTests
             true);
     }
 
-    private sealed class StubBackupService : IBackupService
+    private sealed class StubBackupService : IBackupService, IDamagedDatabaseRecovery
     {
+        public int RecoveryCalls { get; private set; }
+        public Task<DatabaseRecoveryTarget?> InspectAsync(VehimapDataRoot root, CancellationToken cancellationToken = default)
+            => Task.FromResult<DatabaseRecoveryTarget?>(new(root, "unchanged"));
+
+        public Task<BackupRestoreResult> RecoverAsync(DatabaseRecoveryTarget target, VehimapBackupBundle backup,
+            CancellationToken cancellationToken = default)
+        {
+            RecoveryCalls++;
+            return RestoreAsync(target.Root, backup, cancellationToken);
+        }
+
         public Exception? RestoreError { get; init; }
         public BackupRestoreResult Result { get; init; } = new(null, 0);
         public string? ExportedPath { get; private set; }

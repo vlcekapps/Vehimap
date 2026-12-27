@@ -172,6 +172,10 @@ The data audit finds missing or suspicious information. The smart advisor builds
 
 ### Backup And Restore
 
+In desktop Nightly 2.0, open **File -> Data loading error details** after a loading error. Press `Ctrl+A`, then `Ctrl+C` to copy the message and path. Press `Esc` to close the window.
+
+If the drive containing your vehicles disconnects while Vehimap is running, editing pauses. Reconnect the original drive, check the path and press `F5` to reload. Do not restore a backup just because the drive was temporarily unavailable. If a restore message asks you to restart, follow that instruction.
+
 Data can be exported to a backup and restored later. Newer Vehimap versions use a local database and can safely migrate older data when upgrading.
 
 If Nightly asks you to restart after a restore, **do not run the restore again**. If the disk is full, first free space outside Vehimap's data folder. Leave the entire folder intact. After restarting, check your vehicles and document attachments. To copy the message, including any paths, press Ctrl+A followed by Ctrl+C.

@@ -9,6 +9,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Změněno
 
+- Desktop si po dobu běhu pamatuje původní datovou složku. Pokud při opětovném načítání chybí databáze, pozastaví úpravy místo přepnutí na jinou evidenci nebo založení prázdné databáze. Samotné pracovní soubory SQLite bez databáze také brání vytvoření nové sady.
+- Při chybě načtení lze v nabídce Soubor otevřít a zkopírovat podrobnosti. Opětovné načtení je dostupné z nabídky, akcí na liště i přes F5. Nouzová obnova rozlišuje nedokončený návrat původních souborů od úspěšné výměny s nedokončeným úklidem.
+
 - Před odstraněním vozidla nebo záznamu se vedle názvu zobrazí značka, model a SPZ. Přehled mazaných dat nově počítá i otevřené a uzavřené závady vozidla.
 - Při změně výběru se potvrzení odstranění, dokončení údržby ani použití šablon nepřenese na jiné vozidlo. Pokud nelze ověřit aktuální odkazy v SQLite, aplikace spravované přílohy ponechá na disku a upozorní na nedokončený úklid.
 - Opožděný zápis nastavení už při chybě nevrací zpět celou evidenci. Zápisy nastavení a evidence se vzájemně vylučují.

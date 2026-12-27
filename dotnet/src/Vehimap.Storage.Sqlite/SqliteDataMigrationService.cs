@@ -43,7 +43,7 @@ public sealed class SqliteDataMigrationService : IDataMigrationService
         }
 
         var databasePath = SqliteStoragePaths.GetDatabasePath(dataRoot);
-        if (File.Exists(databasePath))
+        if (SqliteStoragePaths.HasDatabase(dataRoot))
         {
             var remainingLegacyFiles = GetLiveLegacyFiles(dataRoot);
             if (remainingLegacyFiles.Count > 0)
@@ -85,8 +85,12 @@ public sealed class SqliteDataMigrationService : IDataMigrationService
         var verified = await _targetDataStore.LoadAsync(stagingRoot, cancellationToken).ConfigureAwait(false);
         VerifyRoundTrip(legacyData, verified);
         cancellationToken.ThrowIfCancellationRequested();
-        SqliteDatabaseSnapshot.Copy(SqliteStoragePaths.GetDatabasePath(stagingRoot), databasePath);
-        ArchiveLiveLegacyFiles(dataRoot, backupPath, legacyFiles, cancellationToken);
+        using (var lease = SqliteStorageLease.EnterStable(dataRoot))
+        {
+            if (SqliteStoragePaths.HasDatabase(dataRoot)) throw new DataStoreConflictException();
+            SqliteDatabaseSnapshot.Copy(SqliteStoragePaths.GetDatabasePath(stagingRoot), databasePath);
+            ArchiveLiveLegacyFiles(dataRoot, backupPath, legacyFiles, cancellationToken);
+        }
 
         return new DataMigrationResult(
             true,

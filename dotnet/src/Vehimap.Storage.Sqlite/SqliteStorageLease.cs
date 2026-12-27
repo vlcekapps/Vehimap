@@ -8,16 +8,17 @@ internal static class SqliteStorageLease
 {
     // Keep the file after closing: deleting a lock file can create two independent
     // locks on Unix. All Vehimap SQLite readers/writers cooperate with this lease.
-    public static FileStream Enter(VehimapDataRoot root)
+    public static FileStream Enter(VehimapDataRoot root, bool createDirectory = true)
     {
-        Directory.CreateDirectory(root.DataPath);
+        if (createDirectory) Directory.CreateDirectory(root.DataPath);
+        else if (!Directory.Exists(root.DataPath)) throw new ExistingDatabaseMissingException();
         var path = ManagedAttachmentPathGuard.ResolveRelativePathInsideRoot(root.DataPath, ".storage.lock");
         return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
     }
 
-    public static FileStream EnterStable(VehimapDataRoot root)
+    public static FileStream EnterStable(VehimapDataRoot root, bool createDirectory = true)
     {
-        var lease = Enter(root);
+        var lease = Enter(root, createDirectory);
         try
         {
             if (SqliteRestoreJournal.Exists(root) || PackageImportJournal.Exists(root))

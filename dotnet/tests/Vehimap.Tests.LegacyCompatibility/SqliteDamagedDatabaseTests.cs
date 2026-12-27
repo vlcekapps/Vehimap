@@ -17,6 +17,7 @@ public sealed partial class SqliteStorageCompatibilityTests
     private static async Task<VehimapDataRoot> DamagedFixture(string directory)
     {
         var root = CreateDataRoot(directory);
+        Directory.CreateDirectory(root.DataPath);
         await File.WriteAllTextAsync(SqliteVehimapDataStore.GetDatabasePath(root), "damaged database");
         return root;
     }
@@ -163,6 +164,38 @@ public sealed partial class SqliteStorageCompatibilityTests
     }
 
     [Fact]
+    public async Task Emergency_restore_preserves_evidence_when_rollback_itself_is_interrupted()
+    {
+        var directory = await PrepareProcessFixture(true);
+        try
+        {
+            var root = await DamagedFixture(directory);
+            var parked = Path.Combine(directory, "parked.db");
+            string SafetyFile() => Path.Combine(Assert.Single(Directory.GetDirectories(
+                Path.Combine(root.DataPath, "import-backups"))), "vehimap.db");
+            var service = new SqliteBackupService(new SqliteVehimapDataStore(), new LegacyBackupService(), phase =>
+            {
+                if (phase != "recovery-database-installed") return;
+                File.Move(SafetyFile(), parked);
+                throw new IOException("Interrupt replacement");
+            });
+            var target = Assert.IsType<DatabaseRecoveryTarget>(await service.InspectAsync(root));
+            await Assert.ThrowsAsync<RestoreRollbackPendingException>(() => service.RecoverAsync(target, Replacement()));
+            Assert.True(SqliteRestoreJournal.Exists(root));
+            var store = new SqliteVehimapDataStore();
+            await Assert.ThrowsAsync<InvalidDataException>(() => store.LoadExistingAsync(root));
+            Assert.Equal("damaged database", await File.ReadAllTextAsync(parked));
+            Assert.True(SqliteRestoreJournal.Exists(root));
+            File.Move(parked, SafetyFile());
+            await Assert.ThrowsAsync<SqliteException>(() => store.LoadExistingAsync(root));
+            Assert.False(SqliteRestoreJournal.Exists(root));
+            Assert.Equal(target, await service.InspectAsync(root));
+            Assert.Equal(new byte[] { 1 }, await File.ReadAllBytesAsync(Path.Combine(root.DataPath, "attachments", "record.txt")));
+        }
+        finally { DeleteTempRoot(directory); }
+    }
+
+    [Fact]
     public async Task Emergency_restore_preserves_unsupported_schema_and_retries_only_cleanup_after_commit()
     {
         var directory = await PrepareProcessFixture(true);
@@ -185,8 +218,10 @@ public sealed partial class SqliteStorageCompatibilityTests
             });
             var target = Assert.IsType<DatabaseRecoveryTarget>(await service.InspectAsync(root));
             var result = await service.RecoverAsync(target, Replacement());
+            Assert.True(result.CleanupPending);
+            Assert.Equal(1, result.RestoredAttachmentCount);
             Assert.True(SqliteRestoreJournal.Exists(root));
-            var restored = await new SqliteVehimapDataStore().LoadAsync(root);
+            var restored = await new SqliteVehimapDataStore().LoadExistingAsync(root);
             Assert.Equal("Incoming", Assert.Single(restored.Vehicles).Name);
             Assert.False(SqliteRestoreJournal.Exists(root));
             Assert.Equal(before, await File.ReadAllBytesAsync(Path.Combine(result.PreRestoreBackupPath!, "vehimap.db")));
@@ -222,6 +257,7 @@ public sealed partial class SqliteStorageCompatibilityTests
             var root = CreateDataRoot(directory);
             var service = new SqliteBackupService();
             Assert.Null(await service.InspectAsync(root));
+            Assert.False(Directory.Exists(root.DataPath));
             await DamagedFixture(directory);
             var database = SqliteVehimapDataStore.GetDatabasePath(root);
             var stale = Assert.IsType<DatabaseRecoveryTarget>(await service.InspectAsync(root));

@@ -39,6 +39,14 @@ The desktop shell offers **File -> Emergency restore from backup** only after a 
 
 After an installation failure the desktop probes again. Only the same verified target permits a retry. If the probe fails or the fingerprint differs, the startup hint and recovery action are withdrawn. Restart with the data folder intact. An invalid archive or missing managed attachment does not itself revoke the original selection. Hash the original attachment tree before making the safety directory; if publishing the journal fails, only the new, still-empty directory may be discarded.
 
+## Reload Without Initialization
+
+The desktop resolves portable vs. system storage once per session. A successful load or a positive damaged-database probe makes further SQLite loads existing-only. A manual or background refresh still recovers pending journals under the lease, but cannot create a missing root or database, or interpret newly arrived TSV/INI files as active data. A genuinely fresh launch remains distinct: there is no persistent marker for a disappeared volume. An orphaned WAL, shared memory file or rollback journal blocks initialization, migration and ordinary replacement even on first launch.
+
+On reload failure, suspend editing, clear projections, stop background retries and keep the original location available in **File -> Data loading error details**. Restore access to the original location before F5. A successful retry attempts to reselect the vehicle and tab. A probe does not create an absent root. Do not treat an unavailable drive as permission to replace a damaged database.
+
+Both restoration modes report pending rollback separately from post-commit cleanup. The former needs the journal and original files to finish recovery. The latter must not reinstall the backup. Preserve the folder and restart as instructed. A failed cleanup or reload is not a reason to run the replacement again.
+
 ## Windows UI check
 
 With Appium Windows running locally on port 4725, close Vehimap and run `pwsh -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Recovery` from the repository root. It uses isolated copies to check normal startup focus, a deliberately unreadable database and canceling a vehicle deletion from a modal detail. The damaged fixture verifies the accessible error and matching localized File menu action, blocks ordinary import and leaves the fixture intact. The deletion check exercises the shared confirmation dialog on Windows, not the native backup picker.

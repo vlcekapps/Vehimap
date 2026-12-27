@@ -198,6 +198,15 @@ public sealed partial class MainWindowViewModel
         CostVehicles.Clear();
         _currentCostSummary = null;
         VehicleCount = HistoryCount = FuelCount = RecordsCount = RemindersCount = MaintenanceCount = AuditCount = 0;
+        AuditWorkspace.SetAuditSummary(string.Empty);
+        AuditWorkspace.RefreshVisibleAuditItems(preserveSelection: false);
+        CostWorkspace.CostSummary = CostWorkspace.CostComparison = string.Empty;
+        CostWorkspace.RefreshVisibleCostVehicles(preserveSelection: false);
+        DashboardWorkspace.NotifyDashboardSummariesChanged();
+        RefreshFleetOverviews();
+        RefreshGlobalSearch();
+        SmartAdvisorWorkspace.ApplyProjection(new DesktopSmartAdvisorProjection(string.Empty, []), preserveSelection: false);
+        NotifyQuickActionAvailabilityChanged();
         LoadError = message + Environment.NewLine + LFO("Shell.LoadError.DataFolder", _session.AttemptedRoot?.DataPath ?? DataPath);
         ShellStatus = message;
         return new(message, true);
@@ -214,6 +223,8 @@ public sealed partial class MainWindowViewModel
         {
             result = await Task.Run(() => _session.RecoverDatabaseAsync(backupPath, target, cancellationToken),
                 cancellationToken).ConfigureAwait(true);
+            if (result.CleanupPending || result.ReloadRequired)
+                return SuspendRestoredSession(result);
             _isRestoringBackup = false;
             Load(applyLaunchTabPreference: true, recoveryRoot: target.Root);
             if (!string.IsNullOrEmpty(LoadError)) return SuspendRestoredSession(result);
@@ -225,6 +236,10 @@ public sealed partial class MainWindowViewModel
         catch (Exception ex) when (result is not null && ex is not OutOfMemoryException)
         {
             return SuspendRestoredSession(result);
+        }
+        catch (RestoreRollbackPendingException ex)
+        {
+            return SuspendSession(LFO("Recovery.PendingRollback", UserFacingError(ex)));
         }
         catch (OperationCanceledException) when (RecoveryTarget is not null)
         {
@@ -393,7 +408,7 @@ public sealed partial class MainWindowViewModel
         _session.BuildAutomaticBackupStatusText();
 
     internal bool ShouldHideOnLaunch() =>
-        _session.ReadSupportedSettings().HideOnLaunch;
+        !HasLoadError && _session.ReadSupportedSettings().HideOnLaunch;
 
     internal async Task SaveSupportedSettingsAsync(DesktopSupportedSettingsSnapshot snapshot)
     {
@@ -414,6 +429,7 @@ public sealed partial class MainWindowViewModel
             _isApplyingSettings = false;
         }
         Load(SelectedVehicle?.Id, SelectedVehicleTabIndex, applyLaunchTabPreference: false);
+        if (HasLoadError) return;
         NotifyEditorUnitMetadataChanged();
         ShellStatus = string.Equals(previous.Language, snapshot.Language, StringComparison.OrdinalIgnoreCase)
             ? DesktopLocalization.Localizer.GetString("Shell.SettingsSaved")
@@ -440,6 +456,7 @@ public sealed partial class MainWindowViewModel
         try
         {
             await SaveSupportedSettingsAsync(current with { ShowDashboardOnLaunch = showDashboardOnLaunch }).ConfigureAwait(true);
+            if (HasLoadError) return;
             ShellStatus = showDashboardOnLaunch
                 ? LO("AppShell.Dashboard.ShowOnLaunchEnabled")
                 : LO("AppShell.Dashboard.ShowOnLaunchDisabled");
@@ -496,8 +513,11 @@ public sealed partial class MainWindowViewModel
             ? _session.RememberDueNotificationAsync(key, day, cancellationToken)
             : Task.FromResult(false);
 
-    internal void ReloadForBackgroundMonitoring() =>
+    internal void ReloadForBackgroundMonitoring()
+    {
+        if (!CanUseDataActions || HasLoadError) return;
         Load(SelectedVehicle?.Id, SelectedVehicleTabIndex, applyLaunchTabPreference: false);
+    }
 
     private Task OpenSavedReportAsync(string path, CancellationToken cancellationToken = default)
     {

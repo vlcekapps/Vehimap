@@ -2019,6 +2019,10 @@ Stav: {5}</value></data>
   <data name="AppShell.ExportBackup.MissingManagedAttachments.Few" xml:space="preserve"><value>Byly přeskočeny {0} chybějící spravované přílohy.</value></data>
   <data name="AppShell.ExportBackup.MissingManagedAttachments.Other" xml:space="preserve"><value>Bylo přeskočeno {0} chybějících spravovaných příloh.</value></data>
   <data name="AppShell.ExportBackup.Failed" xml:space="preserve"><value>Export zálohy se nepodařil: {0}</value></data>
+  <data name="Recovery.LoadErrorTitle" xml:space="preserve"><value>Podrobnosti chyby načtení dat</value></data>
+  <data name="Recovery.LoadErrorMessage" xml:space="preserve"><value>Chyba načtení dat a pokyny pro další postup</value></data>
+  <data name="Recovery.DatabaseMissing" xml:space="preserve"><value>Původní databáze není dostupná. Nová databáze nebyla vytvořena. Ponechte všechny soubory pohromadě, zkontrolujte disk a datovou složku a potom stiskněte F5.</value></data>
+  <data name="Recovery.SessionPaused" xml:space="preserve"><value>Data se nepodařilo znovu načíst. Úpravy jsou pozastavené. V nabídce Soubor zvolte Podrobnosti chyby načtení dat.</value></data>
   <data name="Recovery.Title" xml:space="preserve"><value>Nouzová obnova ze zálohy</value></data>
   <data name="Recovery.NoticeTitle" xml:space="preserve"><value>Výsledek obnovy ze zálohy</value></data>
   <data name="Recovery.NoticeMessage" xml:space="preserve"><value>Zpráva o obnově dat</value></data>

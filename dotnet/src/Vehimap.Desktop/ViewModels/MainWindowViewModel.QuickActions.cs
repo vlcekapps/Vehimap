@@ -387,7 +387,7 @@ public sealed partial class MainWindowViewModel
             CanOpenAutomaticBackupFolder = this.CanOpenAutomaticBackupFolder,
             CanOpenSettings = canUseDataActions,
             CanExportCalendar = canUseDataActions,
-            CanReloadData = canUseDataActions,
+            CanReloadData = this.CanReloadData,
             CanOpenDataFolder = this.CanOpenDataFolder
         };
     }

@@ -33,6 +33,7 @@ public static class UserFacingExceptionMessageService
             ExportConflictException => "Error.Detail.ExportConflict",
             DataArchiveLimitException => "Error.Detail.ArchiveLimitExceeded",
             MissingRecoveryAttachmentException => "Recovery.MissingAttachment",
+            ExistingDatabaseMissingException => "Recovery.DatabaseMissing",
             DataStoreConflictException => "Error.Detail.DataStoreConflict",
             UnauthorizedAccessException or SecurityException => "Error.Detail.AccessDenied",
             FileNotFoundException or DirectoryNotFoundException or DriveNotFoundException => "Error.Detail.FileOrFolderUnavailable",

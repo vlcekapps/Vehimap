@@ -654,6 +654,18 @@ public partial class MainWindow : Window
         RequestFocus(DesktopFocusTarget.VehicleList);
     }
 
+    private async void OnShowLoadErrorClick(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not { HasLoadError: true } shell) return;
+        var window = new ConfirmationWindow
+        {
+            DataContext = new ConfirmationDialogViewModel(L("Recovery.LoadErrorTitle"), shell.LoadError,
+                null, L("Common.Close")) { NoticeMessageName = L("Recovery.LoadErrorMessage") }
+        };
+        await window.ShowDialog<bool>(this);
+        RequestFocus(DesktopFocusTarget.VehicleList);
+    }
+
     private async void OnRecoverDatabaseClick(object? sender, RoutedEventArgs e)
     {
         if (_viewModel is null) return;

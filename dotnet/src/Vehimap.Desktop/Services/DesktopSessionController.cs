@@ -85,6 +85,7 @@ internal sealed class DesktopSessionController
     public VehimapDataRoot? DataRoot { get; private set; }
 
     public VehimapDataRoot? AttemptedRoot { get; private set; }
+    private bool _requiresExistingDatabase;
     public DatabaseRecoveryTarget? RecoveryTarget { get; private set; }
 
     public VehimapDataSet DataSet { get; private set; } = new();
@@ -119,17 +120,27 @@ internal sealed class DesktopSessionController
         VehimapDataRoot? recoveryRoot = null)
     {
         RecoveryTarget = null;
-        AttemptedRoot = recoveryRoot ?? _bootstrapper.ResolveRoot(appBasePath);
+        // A portable directory appearing/disappearing must not redirect an active
+        // session to a different fleet, even when retrying after a failed load.
+        AttemptedRoot ??= recoveryRoot ?? _bootstrapper.ResolveRoot(appBasePath);
+        if (recoveryRoot is not null && AttemptedRoot != recoveryRoot)
+            throw new DataStoreConflictException();
         VehimapBootstrapResult result;
         try
         {
-            result = await _bootstrapper.LoadRootAsync(AttemptedRoot, cancellationToken).ConfigureAwait(false);
+            result = (_requiresExistingDatabase || recoveryRoot is not null) && _dataStore is IExistingDataStore existing
+                ? new VehimapBootstrapResult(AttemptedRoot,
+                    await existing.LoadExistingAsync(AttemptedRoot, cancellationToken).ConfigureAwait(false))
+                : await _bootstrapper.LoadRootAsync(AttemptedRoot, cancellationToken).ConfigureAwait(false);
+            _requiresExistingDatabase = true;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && !IsLoaded && recoveryRoot is null
+        catch (Exception ex) when (ex is not (OperationCanceledException or ExistingDatabaseMissingException)
+            && !IsLoaded && recoveryRoot is null
             && !UserFacingExceptionMessageService.IsStorageFull(ex)
             && _backupService is IDamagedDatabaseRecovery recovery)
         {
             RecoveryTarget = await ProbeRecoveryAsync(recovery, AttemptedRoot, cancellationToken).ConfigureAwait(false);
+            if (RecoveryTarget is not null) _requiresExistingDatabase = true;
             throw;
         }
         var installerLocaleSeedResult = await _installerLocaleSeedService
@@ -328,6 +339,11 @@ internal sealed class DesktopSessionController
             var result = await recovery.RecoverAsync(confirmed, bundle, cancellationToken).ConfigureAwait(false);
             RecoveryTarget = null;
             return result;
+        }
+        catch (RestoreRollbackPendingException)
+        {
+            RecoveryTarget = null;
+            throw;
         }
         catch
         {

@@ -271,8 +271,7 @@ internal sealed class DesktopAppRuntimeController : IAsyncDisposable
             _shell.ReloadForBackgroundMonitoring();
         }
 
-        // A failed reload leaves the last readable snapshot in memory. It must not
-        // become the new automatic backup or trigger alerts about outdated records.
+        // Never back up a suspended session or notify about outdated records.
         if (!string.IsNullOrEmpty(_shell.LoadError)) return;
 
         if (_shell.IsMinimizeToTrayAvailable)

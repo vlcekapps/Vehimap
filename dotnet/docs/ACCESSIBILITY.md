@@ -13,6 +13,10 @@ For deletion, use two vehicles with the same name but different plates. With NVD
 - Cancel with Escape and repeat with Ctrl+S. Verify the original list and row are announced after the modal closes. If the edited audit issue is gone, verify an available row or the empty-list fallback receives focus. In a workspace with its own Ctrl+H or Ctrl+R binding, check that the shell does not also open another window.
 - Type an unmatched query in vehicle search. Focus must stay in the field and fleet deadlines must remain available. Open a hidden related record and check the status announcement, then try a removed target and verify no unrelated editor opens.
 
+### Reading a loading error
+
+With an isolated unreadable dataset, open File with F10 and choose Data loading error details. Check the localized heading and field name with NVDA and Narrator. The read-only text should have initial focus at the beginning. Read the full path, select and copy it, then use Tab to reach Close, Shift+Tab to return, and Escape to dismiss. Verify focus returns to the vehicle list. The action should disappear after a successful reload. F5 and the File menu must remain usable without enabling ordinary backup import over an unreadable database.
+
 ### Incomplete backup confirmation
 
 - For an ordinary restore with missing managed files, verify the additional dialog names the risk, presents the missing file count, source and destination, and focuses Cancel. Enter on initial focus and Escape both cancel. Tab moves to the read-only, scrollable message, then to the distinct action to restore an incomplete backup. An emergency restore must not offer that action.

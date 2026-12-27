@@ -2,6 +2,8 @@
 
 ## Spuštění a běh na pozadí před betou
 
+Desktop při prvním pokusu určí datovou složku pro celou relaci. Po načtení SQLite už opakované načtení neprochází migrací ani inicializací nové databáze. Nedostupná data zastaví úpravy a automatické obnovování přehledů; další pokus vyvolá uživatel. Pro kontrolu použijte `Test-DotnetStorageNightlyGate.ps1` a profil `Recovery` v `Test-DotnetWindowsUi.ps1`. Podrobnosti: [obnova a opětovné načtení](docs/RESTORE-RECOVERY.md#reload-without-initialization).
+
 Automatické spuštění je samostatné pro každý kanál. Zástupce ve Windows, položka XDG v Linuxu a LaunchAgent v macOS patří konkrétnímu spouštěcímu příkazu. Původní společný název se ověřuje podle cíle včetně argumentů. Změna nesouvisejícího nastavení není požadavkem na změnu systému. Při chybě zápisu nastavení se aplikace pokusí obnovit původní stav automatického spuštění.
 
 První kontrola termínů používá již načtená data. Časovač, probuzení systému a uložení změn nesmějí spustit souběžné kontroly. Oznámení se eviduje podle místního dne a posledního obsahu teprve po předání systému nebo zobrazení náhradního okna. Nejde o potvrzení přečtení uživatelem.

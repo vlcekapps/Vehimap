@@ -4,6 +4,7 @@ using Microsoft.Data.Sqlite;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Services;
 using Vehimap.Domain.Models;
+using Vehimap.Storage.Legacy;
 using Vehimap.Storage.Sqlite;
 using Xunit;
 
@@ -178,6 +179,39 @@ public sealed partial class SqliteStorageCompatibilityTests
             await store.SaveAsync(root, fresh);
             await store.SaveAsync(root, fresh);
             SqliteDataMigrationService.VerifyRoundTrip(fresh, await store.LoadAsync(root));
+        }
+        finally { DeleteTempRoot(temp); }
+    }
+
+    [Theory]
+    [InlineData("-wal")]
+    [InlineData("-shm")]
+    [InlineData("-journal")]
+    public async Task Missing_database_with_orphaned_sidecar_cannot_be_initialized_or_migrated(string suffix)
+    {
+        var temp = CreateTempRoot("vehimap-missing-db-sidecar");
+        try
+        {
+            var root = CreateDataRoot(temp);
+            var store = new SqliteVehimapDataStore();
+            var path = SqliteVehimapDataStore.GetDatabasePath(root);
+            await Assert.ThrowsAsync<ExistingDatabaseMissingException>(() => store.LoadExistingAsync(root));
+            Assert.False(Directory.Exists(root.DataPath));
+            Directory.CreateDirectory(root.DataPath);
+            var legacy = Path.Combine(root.DataPath, "settings.ini");
+            await File.WriteAllTextAsync(legacy, "[app]");
+            await File.WriteAllTextAsync(path + suffix, "preserve");
+            var migration = new SqliteDataMigrationService(new LegacyVehimapDataStore(), store);
+            await Assert.ThrowsAsync<ExistingDatabaseMissingException>(() => migration.MigrateIfNeededAsync(root));
+            await Assert.ThrowsAsync<ExistingDatabaseMissingException>(() => store.LoadAsync(root));
+            await Assert.ThrowsAsync<ExistingDatabaseMissingException>(() => store.SaveAsync(root, new VehimapDataSet()));
+            await Assert.ThrowsAsync<ExistingDatabaseMissingException>(() =>
+                new SqliteBackupService().RestoreAsync(root, Replacement()));
+            Assert.False(File.Exists(path));
+            Assert.Equal("preserve", await File.ReadAllTextAsync(path + suffix));
+            Assert.Equal("[app]", await File.ReadAllTextAsync(legacy));
+            Assert.False(Directory.Exists(Path.Combine(root.DataPath, "import-backups")));
+            Assert.False(Directory.Exists(Path.Combine(root.DataPath, "migration-backups")));
         }
         finally { DeleteTempRoot(temp); }
     }

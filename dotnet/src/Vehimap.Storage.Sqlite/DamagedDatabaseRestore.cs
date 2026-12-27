@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Microsoft.Data.Sqlite;
 using Vehimap.Application.Abstractions;
+using Vehimap.Application.Models;
 using static Vehimap.Storage.Sqlite.SqliteRestoreJournal;
 using static Vehimap.Storage.Sqlite.SqliteStoragePaths;
 
@@ -50,8 +51,8 @@ internal static class DamagedDatabaseRestore
 
     private static string Fingerprint(string?[] hashes) => string.Join(":", hashes);
 
-    internal static async Task<string> InstallUnderLeaseAsync(DatabaseRecoveryTarget target, VehimapDataRoot staging,
-        Action<string>? checkpoint, CancellationToken cancellationToken)
+    internal static async Task<BackupRestoreResult> InstallUnderLeaseAsync(DatabaseRecoveryTarget target, VehimapDataRoot staging,
+        int attachmentCount, Action<string>? checkpoint, CancellationToken cancellationToken)
     {
         var root = target.Root;
         if (Exists(root) || PackageImportJournal.Exists(root))
@@ -107,7 +108,7 @@ internal static class DamagedDatabaseRestore
         }
         catch
         {
-            RecoverUnderLease(root);
+            RollBackUnderLease(root);
             throw;
         }
         // The commit marker is durable. A cleanup failure must not invite a second
@@ -120,8 +121,9 @@ internal static class DamagedDatabaseRestore
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             // Keep the committed journal and safety directory intact.
+            return new BackupRestoreResult(backup, attachmentCount, CleanupPending: true);
         }
-        return backup;
+        return new BackupRestoreResult(backup, attachmentCount);
     }
 
     internal static void Recover(VehimapDataRoot root, RestoreJournal journal, string backup, Action<string>? checkpoint)

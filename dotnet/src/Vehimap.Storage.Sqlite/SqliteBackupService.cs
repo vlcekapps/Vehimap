@@ -123,7 +123,8 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
     public async Task<DatabaseRecoveryTarget?> InspectAsync(VehimapDataRoot root, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using var lease = SqliteStorageLease.EnterStable(root);
+        if (!Directory.Exists(root.DataPath)) return null;
+        using var lease = SqliteStorageLease.EnterStable(root, createDirectory: false);
         return await DamagedDatabaseRestore.InspectUnderLeaseAsync(root, cancellationToken).ConfigureAwait(false);
     }
 
@@ -146,10 +147,11 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         DatabaseRecoveryTarget? recoveryTarget, CancellationToken cancellationToken, VehimapDataSet? expected = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        Directory.CreateDirectory(dataRoot.DataPath);
+        if (recoveryTarget is null && expected is null) Directory.CreateDirectory(dataRoot.DataPath);
+        else if (!Directory.Exists(dataRoot.DataPath)) throw new ExistingDatabaseMissingException();
         // A pending operation must block emergency replacement before it consumes
         // space for another copy. The staged database has its own, separate lease.
-        using var recoveryLease = recoveryTarget is null ? null : SqliteStorageLease.EnterStable(dataRoot);
+        using var recoveryLease = recoveryTarget is null ? null : SqliteStorageLease.EnterStable(dataRoot, createDirectory: false);
         var stagingPath = Path.Combine(dataRoot.DataPath, $".restore-{Guid.NewGuid():N}");
         var stagingRoot = new VehimapDataRoot(stagingPath, stagingPath, true);
         var installing = false;
@@ -190,15 +192,14 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
                     throw new InvalidDataException("Staged database is not self-contained.");
                 _restoreCheckpoint?.Invoke("recovery-staged");
                 installing = true;
-                var backup = await DamagedDatabaseRestore.InstallUnderLeaseAsync(
-                    recoveryTarget, stagingRoot, _restoreCheckpoint, cancellationToken).ConfigureAwait(false);
-                return new BackupRestoreResult(backup, paths.Count);
+                return await DamagedDatabaseRestore.InstallUnderLeaseAsync(
+                    recoveryTarget, stagingRoot, paths.Count, _restoreCheckpoint, cancellationToken).ConfigureAwait(false);
             }
             using var lease = SqliteStorageLease.EnterStable(dataRoot);
+            var hadDatabase = SqliteStoragePaths.HasDatabase(dataRoot, expectForSave: expected is not null);
             if (expected is not null)
             {
-                var database = SqliteRestoreJournal.SafePath(dataRoot.DataPath, SqliteStoragePaths.DatabaseFileName);
-                if (!File.Exists(database) || !SqliteDataMigrationService.SameData(expected,
+                if (!hadDatabase || !SqliteDataMigrationService.SameData(expected,
                         await SqliteVehimapDataStore.ReadUnderLeaseAsync(dataRoot, cancellationToken).ConfigureAwait(false)))
                     throw new DataStoreConflictException();
             }
@@ -211,8 +212,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
             {
                 BackupCurrentDataBeforeRestore(dataRoot, preRestoreBackupPath, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
-                journal = SqliteRestoreJournal.Prepare(dataRoot, preRestoreBackupPath,
-                    File.Exists(SqliteStoragePaths.GetDatabasePath(dataRoot)), hadAttachments);
+                journal = SqliteRestoreJournal.Prepare(dataRoot, preRestoreBackupPath, hadDatabase, hadAttachments);
             }
             catch
             {
@@ -240,7 +240,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
             {
                 // A failed rollback keeps the journal and all safety files, so normal
                 // storage access fails closed or retries recovery on the next start.
-                RollBackUnderLease(dataRoot);
+                SqliteRestoreJournal.RollBackUnderLease(dataRoot);
                 throw;
             }
             backupBundle.Data.PersistedSnapshot = verified.PersistedSnapshot;
@@ -266,16 +266,6 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         {
             // A journal from an earlier attempt never owns this attempt's staging directory.
             if (!installing || !SqliteRestoreJournal.Exists(dataRoot)) TryDeleteDirectory(stagingPath);
-        }
-    }
-
-    private static void RollBackUnderLease(VehimapDataRoot root)
-    {
-        try { SqliteRestoreJournal.RecoverUnderLease(root); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            throw new RestoreRollbackPendingException(ex is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 13 }
-                ? new DataStoreFullException(ex) : ex);
         }
     }
 

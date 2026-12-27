@@ -79,6 +79,12 @@
                     AutomationProperties.Name="{i18n:Loc MainMenu.File.BackupImportName}"
                     AutomationProperties.HelpText="{i18n:Loc MainMenu.File.BackupImportHelp}"
                     AutomationProperties.AutomationId="BackupImportButton" />
+          <MenuItem x:Name="ShowLoadErrorButton"
+                    Header="{i18n:Loc Recovery.LoadErrorTitle}"
+                    Click="OnShowLoadErrorClick"
+                    IsVisible="{Binding HasLoadError}"
+                    AutomationProperties.Name="{i18n:Loc Recovery.LoadErrorTitle}"
+                    AutomationProperties.AutomationId="ShowLoadErrorButton" />
           <MenuItem x:Name="RecoverDatabaseButton"
                     Header="{i18n:Loc Recovery.Title}"
                     Click="OnRecoverDatabaseClick"
@@ -111,7 +117,7 @@
                     Header="{i18n:Loc MainMenu.File.Reload}"
                     InputGesture="F5"
                     Click="OnReloadClick"
-                    IsEnabled="{Binding CanUseDataActions}"
+                    IsEnabled="{Binding CanReloadData}"
                     AutomationProperties.Name="{i18n:Loc MainMenu.File.ReloadName}"
                     AutomationProperties.AcceleratorKey="F5"
                     AutomationProperties.AutomationId="ReloadButton" />

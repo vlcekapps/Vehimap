@@ -78,7 +78,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private string dataPath = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLoadError))]
     private string loadError = string.Empty;
+
+    public bool HasLoadError => !string.IsNullOrEmpty(LoadError);
+    private (string? VehicleId, int TabIndex)? _reloadSelection;
 
     [ObservableProperty]
     private int vehicleCount;
@@ -160,6 +164,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool CanImportVehiclePackage => CanUseDataActions && !_packageRecoveryPending;
 
     public bool CanUseDataActions => _session.IsLoaded && !HasPendingEdits;
+
+    public bool CanReloadData => !HasPendingEdits;
 
     internal DatabaseRecoveryTarget? RecoveryTarget => _session.RecoveryTarget;
     public bool CanRecoverDatabase => !_session.IsLoaded && RecoveryTarget is not null && !HasPendingEdits;
@@ -527,8 +533,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        Load(SelectedVehicle?.Id, SelectedVehicleTabIndex, applyLaunchTabPreference: false);
-        RequestBackgroundRefresh();
+        Load(_reloadSelection?.VehicleId ?? SelectedVehicle?.Id,
+            _reloadSelection?.TabIndex ?? SelectedVehicleTabIndex, applyLaunchTabPreference: false);
+        if (!HasLoadError) RequestBackgroundRefresh();
         RequestFocus(DesktopFocusTarget.VehicleList);
     }
 
@@ -1258,12 +1265,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void Load(string? preferredVehicleId = null, int? preferredTabIndex = null, bool applyLaunchTabPreference = false,
         VehimapDataRoot? recoveryRoot = null)
     {
+        var retrying = HasLoadError;
         try
         {
             _session.LoadAsync(AppContext.BaseDirectory, recoveryRoot: recoveryRoot).GetAwaiter().GetResult();
             _packageRecoveryPending = false;
             RefreshShellFromSessionState(preferredVehicleId, preferredTabIndex, applyLaunchTabPreference);
-            if (IsRestoreSuspended)
+            _reloadSelection = null;
+            if (IsRestoreSuspended || retrying)
             {
                 IsRestoreSuspended = false;
                 ShellStatus = LO("Shell.Status.Ready");
@@ -1279,6 +1288,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            if (_session.IsLoaded)
+            {
+                if (recoveryRoot is null) _reloadSelection = (preferredVehicleId, preferredTabIndex ?? DetailTabIndex);
+                SuspendSession(LO("Recovery.SessionPaused"));
+                NotifyPendingEditStateChanged();
+            }
             LoadError = BuildDataStoreLoadError(ex);
             if (CanRecoverDatabase) LoadError += Environment.NewLine + LO("Recovery.StartupHint");
         }
@@ -1294,6 +1309,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             var dataRoot = _session.AttemptedRoot;
             if (dataRoot is null) return UserFacingError(exception);
             var databasePath = Path.Combine(dataRoot.DataPath, "vehimap.db");
+            if (exception is ExistingDatabaseMissingException)
+                return LO("Recovery.DatabaseMissing") + Environment.NewLine + LFO("Shell.LoadError.DatabasePath", databasePath);
             return string.Join(
                 Environment.NewLine,
                 [

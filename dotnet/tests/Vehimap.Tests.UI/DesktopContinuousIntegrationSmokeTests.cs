@@ -63,7 +63,18 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         Assert.Equal(localizer.GetString("Recovery.Title"), session.GetNameByAccessibilityId("RecoverDatabaseButton"));
         Assert.True(session.IsEnabledByAccessibilityId("RecoverDatabaseButton"));
         Assert.False(session.IsEnabledByAccessibilityId("BackupImportButton"));
+        Assert.True(session.IsEnabledByAccessibilityId("ReloadButton"));
+        Assert.Equal(localizer.GetString("Recovery.LoadErrorTitle"), session.GetNameByAccessibilityId("ShowLoadErrorButton"));
+        session.ClickByAccessibilityId("ShowLoadErrorButton");
+        session.WithinWindow("ConfirmationWindow");
+        Assert.Equal("ConfirmationMessageBox", session.WaitForFocusedAutomationId(12, "ConfirmationMessageBox"));
+        Assert.Equal(localizer.GetString("Recovery.LoadErrorMessage"), session.GetNameByAccessibilityId("ConfirmationMessageBox"));
+        session.SendKeysToActiveElement(Keys.Tab);
+        Assert.Equal("ConfirmationCancelButton", session.WaitForFocusedAutomationId(12, "ConfirmationCancelButton"));
         session.SendKeysToActiveElement(Keys.Escape);
+        session.WaitForElementToDisappearByAccessibilityId("ConfirmationMessageBox");
+        session.WithinWindow("MainWindow");
+        Assert.Equal("VehicleListBox", session.WaitForFocusedAutomationId(12, "VehicleListBox"));
         Assert.Equal("damaged database", File.ReadAllText(database));
         Assert.True(File.Exists(Path.Combine(root, "attachments", "veh_1", "appium-copy.txt")));
         Assert.False(Directory.Exists(Path.Combine(root, "import-backups")));

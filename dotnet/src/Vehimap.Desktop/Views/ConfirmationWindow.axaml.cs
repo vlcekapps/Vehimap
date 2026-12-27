@@ -20,16 +20,16 @@ public partial class ConfirmationWindow : Window
         Opened += (_, _) =>
         {
             var message = this.FindControl<TextBox>("MessageBox")!;
-            var notice = DataContext is ConfirmationDialogViewModel { RequiresDecision: false };
-            if (notice)
+            var notice = DataContext as ConfirmationDialogViewModel;
+            if (notice is { RequiresDecision: false })
             {
                 AutomationProperties.SetHelpText(this, DesktopLocalization.GetString("Recovery.NoticeHelp"));
-                AutomationProperties.SetName(message, DesktopLocalization.GetString("Recovery.NoticeMessage"));
+                AutomationProperties.SetName(message, notice.NoticeMessageName ?? DesktopLocalization.GetString("Recovery.NoticeMessage"));
             }
             Dispatcher.UIThread.Post(() =>
             {
                 if (!IsVisible) return;
-                if (notice)
+                if (notice is { RequiresDecision: false })
                 {
                     message.Focus(NavigationMethod.Tab);
                     message.CaretIndex = 0;

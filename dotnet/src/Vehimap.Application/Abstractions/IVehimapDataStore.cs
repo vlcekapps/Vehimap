@@ -5,6 +5,14 @@ namespace Vehimap.Application.Abstractions;
 
 public sealed class DataStoreConflictException() : IOException("The persisted dataset has changed. Reload before saving.");
 
+public sealed class ExistingDatabaseMissingException() : IOException("The active database is missing.");
+
+// Unlike first launch, refreshing an active session must never initialize storage.
+public interface IExistingDataStore
+{
+    Task<VehimapDataSet> LoadExistingAsync(VehimapDataRoot root, CancellationToken cancellationToken = default);
+}
+
 public sealed class DataStoreFullException(Exception cause) : IOException("Storage capacity exhausted.", cause);
 
 // Cleanup is separate from the commit. Only run it while the references

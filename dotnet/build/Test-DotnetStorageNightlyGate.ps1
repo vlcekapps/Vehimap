@@ -39,6 +39,7 @@ try {
         'Vehimap.Tests.Unit.ExportFileSafetyTests'
         'Package_import_publishes_only_committed_data'
         'DesktopAppShellControllerTests.Emergency_restore'
+        'DesktopAppShellControllerTests.Reload_safety'
         'DesktopAppShellControllerTests.Ordinary_restore'
         'DesktopAppShellControllerTests.Import_backup_and_package_preserve'
         'DesktopAppShellControllerTests.Cancelled_vehicle_package_picker'

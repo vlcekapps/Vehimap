@@ -172,6 +172,10 @@ Audit dat hledá chybějící nebo podezřelé údaje. Chytrý poradce z existuj
 
 ### Zálohování A Obnova
 
+V desktopové Nightly 2.0 otevřete při chybě načtení **Soubor -> Podrobnosti chyby načtení dat**. Zprávu včetně cesty můžete zkopírovat pomocí `Ctrl+A` a `Ctrl+C`. Klávesou `Esc` okno zavřete.
+
+Pokud se za běhu odpojí disk s vozidly, Vehimap úpravy pozastaví. Připojte původní disk, zkontrolujte cestu a zvolte **Soubor -> Načíst data znovu** (`F5`). Kvůli dočasné nedostupnosti disku neobnovujte zálohu. Pokud se zobrazí pokyn k restartu po obnově, řiďte se jím.
+
 Data lze exportovat do zálohy a později obnovit. Novější verze Vehimapu používají lokální databázi a starší data umí při přechodu bezpečně převést.
 
 Pokud Nightly po obnově žádá o restart, **nespouštějte obnovu znovu**. Při nedostatku místa nejdřív uvolněte místo mimo datovou složku Vehimapu. Tu ponechte celou beze změn. Po restartu ověřte vozidla a přílohy dokladů. Text hlášení včetně cest lze zkopírovat pomocí Ctrl+A a Ctrl+C.

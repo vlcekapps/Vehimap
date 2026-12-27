@@ -2019,6 +2019,10 @@ Status: {5}</value></data>
   <data name="AppShell.ExportBackup.MissingManagedAttachments.Few" xml:space="preserve"><value>{0} missing managed attachments were skipped.</value></data>
   <data name="AppShell.ExportBackup.MissingManagedAttachments.Other" xml:space="preserve"><value>{0} missing managed attachments were skipped.</value></data>
   <data name="AppShell.ExportBackup.Failed" xml:space="preserve"><value>Backup export failed: {0}</value></data>
+  <data name="Recovery.LoadErrorTitle" xml:space="preserve"><value>Data loading error details</value></data>
+  <data name="Recovery.LoadErrorMessage" xml:space="preserve"><value>Data loading error and recovery instructions</value></data>
+  <data name="Recovery.DatabaseMissing" xml:space="preserve"><value>The original database is unavailable. No new database was created. Keep all files together, check the drive and data folder, then press F5 to retry.</value></data>
+  <data name="Recovery.SessionPaused" xml:space="preserve"><value>Data could not be reloaded. Editing is paused. See File, Data loading error details.</value></data>
   <data name="Recovery.Title" xml:space="preserve"><value>Emergency restore from backup</value></data>
   <data name="Recovery.NoticeTitle" xml:space="preserve"><value>Backup restore result</value></data>
   <data name="Recovery.NoticeMessage" xml:space="preserve"><value>Restore message</value></data>

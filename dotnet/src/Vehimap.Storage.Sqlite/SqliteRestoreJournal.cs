@@ -31,6 +31,16 @@ internal static class SqliteRestoreJournal
 
     public static void Commit(VehimapDataRoot root, RestoreJournal journal) => Write(root, journal with { Committed = true });
 
+    internal static void RollBackUnderLease(VehimapDataRoot root)
+    {
+        try { RecoverUnderLease(root); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            throw new RestoreRollbackPendingException(ex is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 13 }
+                ? new DataStoreFullException(ex) : ex);
+        }
+    }
+
     // Called only under the storage lease, before normal reads, writes or migration.
     // A missing/invalid safety copy fails closed; it never creates an empty dataset.
     public static void RecoverUnderLease(VehimapDataRoot root, Action<string>? checkpoint = null)

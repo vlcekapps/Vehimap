@@ -14,6 +14,21 @@ internal static class SqliteStoragePaths
     public static string GetDatabasePath(VehimapDataRoot dataRoot) =>
         Path.Combine(dataRoot.DataPath, DatabaseFileName);
 
+    internal static bool HasDatabase(VehimapDataRoot root, bool expectForSave = false)
+    {
+        var path = SqliteRestoreJournal.SafePath(root.DataPath, DatabaseFileName);
+        var exists = File.Exists(path);
+        if (!exists && expectForSave) throw new DataStoreConflictException();
+        if (Directory.Exists(path)) throw new InvalidDataException("Expected a database file.");
+        // Never pair a newly created database with another database's journal.
+        foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
+        {
+            var sidecar = SqliteRestoreJournal.SafePath(root.DataPath, DatabaseFileName + suffix);
+            if (!exists && Path.Exists(sidecar)) throw new ExistingDatabaseMissingException();
+        }
+        return exists;
+    }
+
     public static string GetAttachmentsPath(VehimapDataRoot dataRoot) =>
         Path.Combine(dataRoot.DataPath, AttachmentsDirectoryName);
 

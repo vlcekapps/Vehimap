@@ -8,4 +8,5 @@ public sealed record ConfirmationDialogViewModel(
     string CancelLabel)
 {
     public bool RequiresDecision => ConfirmLabel is not null;
+    public string? NoticeMessageName { get; init; }
 }

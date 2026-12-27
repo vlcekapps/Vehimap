@@ -8,7 +8,7 @@ using Vehimap.Domain.Models;
 
 namespace Vehimap.Storage.Sqlite;
 
-public sealed class SqliteVehimapDataStore : IVehimapDataStore, ICheckedAttachmentCleanup
+public sealed class SqliteVehimapDataStore : IVehimapDataStore, IExistingDataStore, ICheckedAttachmentCleanup
 {
     private static readonly string[] ResetTableStatements =
     [
@@ -23,13 +23,20 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore, ICheckedAttachme
         "DELETE FROM vehicle_repairs;"
     ];
 
-    public async Task<VehimapDataSet> LoadAsync(VehimapDataRoot dataRoot, CancellationToken cancellationToken = default)
+    public Task<VehimapDataSet> LoadAsync(VehimapDataRoot dataRoot, CancellationToken cancellationToken = default) =>
+        LoadCoreAsync(dataRoot, allowCreate: true, cancellationToken);
+
+    public Task<VehimapDataSet> LoadExistingAsync(VehimapDataRoot root, CancellationToken cancellationToken = default) =>
+        LoadCoreAsync(root, allowCreate: false, cancellationToken);
+
+    private static async Task<VehimapDataSet> LoadCoreAsync(VehimapDataRoot dataRoot, bool allowCreate, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using var lease = SqliteStorageLease.Enter(dataRoot);
+        using var lease = SqliteStorageLease.Enter(dataRoot, createDirectory: allowCreate);
         await SqliteStorageLease.RecoverUnderLeaseAsync(dataRoot, cancellationToken).ConfigureAwait(false);
-        if (!File.Exists(SqliteStoragePaths.GetDatabasePath(dataRoot)))
+        if (!SqliteStoragePaths.HasDatabase(dataRoot))
         {
+            if (!allowCreate) throw new ExistingDatabaseMissingException();
             await SaveUnderLeaseAsync(dataRoot, new VehimapDataSet(), cancellationToken).ConfigureAwait(false);
         }
         var data = await ReadUnderLeaseAsync(dataRoot, cancellationToken).ConfigureAwait(false);
@@ -86,9 +93,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore, ICheckedAttachme
         cancellationToken.ThrowIfCancellationRequested();
         VehicleRepairService.ValidateReferences(dataSet);
         Directory.CreateDirectory(dataRoot.DataPath);
-        var isNewDatabase = !File.Exists(SqliteStoragePaths.GetDatabasePath(dataRoot));
-        if (isNewDatabase && dataSet.PersistedSnapshot is not null)
-            throw new DataStoreConflictException();
+        var isNewDatabase = !SqliteStoragePaths.HasDatabase(dataRoot, expectForSave: dataSet.PersistedSnapshot is not null);
         var writeConnection = new SqliteConnectionStringBuilder(BuildConnectionString(dataRoot))
         {
             Mode = isNewDatabase ? SqliteOpenMode.ReadWriteCreate : SqliteOpenMode.ReadWrite
@@ -103,7 +108,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore, ICheckedAttachme
         await ValidateSchemaAsync(connection, cancellationToken).ConfigureAwait(false);
         if (!isNewDatabase && !await HasRepairSchemaAsync(connection, cancellationToken).ConfigureAwait(false))
         {
-            var directory = Path.Combine(dataRoot.DataPath, "schema-backups");
+            var directory = SqliteRestoreJournal.SafePath(dataRoot.DataPath, "schema-backups");
             Directory.CreateDirectory(directory);
             await using var backup = new SqliteConnection(new SqliteConnectionStringBuilder
             {
@@ -325,7 +330,7 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore, ICheckedAttachme
     public void RunAttachmentCleanup(VehimapDataRoot root, VehimapDataSet expected, Action cleanup)
     {
         var records = expected.PersistedSnapshot?.Records ?? throw new DataStoreConflictException();
-        using var lease = SqliteStorageLease.EnterStable(root);
+        using var lease = SqliteStorageLease.EnterStable(root, createDirectory: false);
         var options = new SqliteConnectionStringBuilder(BuildConnectionString(root))
         {
             Mode = SqliteOpenMode.ReadWrite,

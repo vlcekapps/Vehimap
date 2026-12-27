@@ -38,7 +38,7 @@ internal sealed class DesktopAppShellController
             }
 
             await shell.SaveSupportedSettingsAsync(result.Snapshot).ConfigureAwait(true);
-            if (result.CreateBackupNow)
+            if (result.CreateBackupNow && shell.CanCreateAutomaticBackupNow && !shell.HasLoadError)
             {
                 await shell.CreateAutomaticBackupNowAsync(cancellationToken).ConfigureAwait(true);
             }

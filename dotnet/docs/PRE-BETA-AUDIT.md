@@ -596,6 +596,13 @@ The storage subset (135 compatibility and 109 unit cases), local package
 readiness and license checks passed. No installation or screen reader
 speech validation was performed in this pass.
 
+## Reload and emergency recovery
+
+- The previous refresh path could resolve a different data folder or initialize an empty database. [Existing-only reload](RESTORE-RECOVERY.md#reload-without-initialization) keeps the location fixed. Tests temporarily move the database or the whole test directory, change the locator, verify that neither path is initialized, and check selection and tab after a manual retry.
+- The emergency path did not report deferred cleanup and could lose the distinction between an interrupted rollback and a retryable failure. Tests interrupt rollback with an unavailable original, verify the journal survives, then return the original and resume recovery. Separate cases cover each orphaned SQLite sidecar.
+- Windows local build `2.0.0-nightly.local.20261227173128`: 1,128 unit, 151 compatibility and 37 UI configuration tests passed. The storage subset passed 139 compatibility and 114 unit cases. Package readiness and license checks passed without installation.
+- Of the 74 opt-in UI cases skipped by the solution run, the separate Windows Appium Recovery profile passed 3/3. It checked startup, canceling deletion, and the damaged database flow including the new error details dialog, Tab, Escape and focus return. Local evidence: `dotnet/artifacts/windows-ui/62c94cda30c84cc3a827c4362406b199/windows-ui.trx`. The [speech and copy checks](ACCESSIBILITY.md#reading-a-loading-error) remain manual.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in
