@@ -12,6 +12,45 @@ namespace Vehimap.Tests.LegacyCompatibility;
 public sealed partial class SqliteStorageCompatibilityTests
 {
     [Fact]
+    public async Task SQLite_attachment_cleanup_keeps_a_file_referenced_after_the_original_delete()
+    {
+        var temp = CreateTempRoot("vehimap-attachment-cleanup");
+        try
+        {
+            var root = CreateDataRoot(temp);
+            var store = new SqliteVehimapDataStore();
+            var data = BuildSampleDataSet();
+            var document = data.Records.Single(r => r.Id == "rec_1");
+            var path = ManagedAttachmentPathGuard.ResolveManagedAttachmentPath(root.DataPath, document.FilePath);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllTextAsync(path, "keep");
+            await store.SaveAsync(root, data);
+            data.Records.Remove(document);
+            await store.SaveAsync(root, data);
+
+            var other = await store.LoadAsync(root);
+            other.Records.Add(document with { Id = "new_reference" });
+            await store.SaveAsync(root, other);
+            Assert.Throws<DataStoreConflictException>(() => store.RunAttachmentCleanup(root, data, () => File.Delete(path)));
+            Assert.Equal("keep", await File.ReadAllTextAsync(path));
+
+            other.Records.RemoveAll(r => r.Id == "new_reference");
+            await store.SaveAsync(root, other);
+            using (SqliteStorageLease.Enter(root))
+                Assert.ThrowsAny<IOException>(() => store.RunAttachmentCleanup(root, other, () => File.Delete(path)));
+            Assert.True(File.Exists(path));
+            store.RunAttachmentCleanup(root, other, () =>
+            {
+                Assert.ThrowsAny<IOException>(() => SqliteStorageLease.Enter(root).Dispose());
+                File.Delete(path);
+            });
+            Assert.False(File.Exists(path));
+            SqliteDataMigrationService.VerifyRoundTrip(other, await store.LoadAsync(root));
+        }
+        finally { DeleteTempRoot(temp); }
+    }
+
+    [Fact]
     public async Task SQLite_snapshot_capacity_error_is_localized_and_the_destination_can_be_retried()
     {
         var temp = CreateTempRoot("vehimap-snapshot-full");

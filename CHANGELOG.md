@@ -9,6 +9,10 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Změněno
 
+- Před odstraněním vozidla nebo záznamu se vedle názvu zobrazí značka, model a SPZ. Přehled mazaných dat nově počítá i otevřené a uzavřené závady vozidla.
+- Při změně výběru se potvrzení odstranění, dokončení údržby ani použití šablon nepřenese na jiné vozidlo. Pokud nelze ověřit aktuální odkazy v SQLite, aplikace spravované přílohy ponechá na disku a upozorní na nedokončený úklid.
+- Opožděný zápis nastavení už při chybě nevrací zpět celou evidenci. Zápisy nastavení a evidence se vzájemně vylučují.
+
 - Při otevření z auditu, přehledů nebo hledání Vehimap ověří vozidlo i konkrétní záznam. Pokud ho filtr skrývá, zpřístupní ho. Pokud už neexistuje, upozorní na to místo otevření jiného záznamu.
 - Na dashboardu se úprava vozidla řídí aktivním seznamem. Čtečka dostane v názvu akce i název vozidla. Po uložení nebo zrušení se fokus vrací do původního seznamu. Hledání vozidla bez výsledku už nepřepne kartu ani neskryje termíny celé flotily.
 - Při přerušení obnovy ze zálohy se Vehimap pokusí vrátit ověřené původní přílohy bez další velké kopie. Pokud návrat nelze bezpečně dokončit, zablokuje zápis až do nového načtení. Dokončenou obnovu s nedokončeným úklidem už nehlásí jako neúspěšnou.

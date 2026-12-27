@@ -294,6 +294,7 @@ public sealed class I18nFoundationTests
             "VehicleDelete.Confirmation.RecordCount",
             "VehicleDelete.Confirmation.ReminderCount",
             "VehicleDelete.Confirmation.MaintenanceCount",
+            "VehicleDelete.Confirmation.RepairCount",
             "AppShell.ExportBackup.IncludedManagedAttachments",
             "AppShell.ExportBackup.MissingManagedAttachments",
             "AppShell.ImportBackup.RestoredManagedAttachments",

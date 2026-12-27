@@ -7,6 +7,8 @@ for a future ACR/VPAT-style report if one is needed.
 
 ### Vehicle identity and focus across lists
 
+For deletion, use two vehicles with the same name but different plates. With NVDA and Narrator, check that Cancel has initial focus, the complete confirmation text is reachable from the keyboard, and the vehicle name, make/model and plate can be read for both a vehicle and a single entry. For a vehicle, verify the count includes closed as well as open faults. Press Escape and verify the original selection and keyboard focus. A cleanup warning must not suggest repeating a successful deletion.
+
 - With NVDA or Narrator, select different vehicles in the dashboard's due dates, costs and audit lists. Move from each list to the shared actions. Check that the accessible name includes the intended vehicle and that F2 from the list opens that vehicle. F2 in the left vehicle list must instead use its own selection.
 - Cancel with Escape and repeat with Ctrl+S. Verify the original list and row are announced after the modal closes. If the edited audit issue is gone, verify an available row or the empty-list fallback receives focus. In a workspace with its own Ctrl+H or Ctrl+R binding, check that the shell does not also open another window.
 - Type an unmatched query in vehicle search. Focus must stay in the field and fleet deadlines must remain available. Open a hidden related record and check the status announcement, then try a removed target and verify no unrelated editor opens.

@@ -51,7 +51,8 @@ public partial class VehicleDetailWorkspaceView : WorkspaceViewBase<VehicleDetai
             return;
         }
 
-        var preview = ViewModel.BuildVehicleStarterBundlePreview();
+        var workspace = ViewModel;
+        var preview = workspace.BuildVehicleStarterBundlePreview();
         if (preview.TotalMissingCount == 0)
         {
             ViewModel.SetVehicleStarterBundleStatus(
@@ -77,13 +78,13 @@ public partial class VehicleDetailWorkspaceView : WorkspaceViewBase<VehicleDetai
         };
 
         var result = await dialog.ShowDialog<VehicleStarterBundleDialogResult?>(owner);
-        if (result is null)
+        if (result is null || !ReferenceEquals(workspace, ViewModel))
         {
             FocusPrimaryActionAfterLayout();
             return;
         }
 
-        var message = await ViewModel.ApplyVehicleStarterBundleAsync(result.SelectedItems);
+        var message = await workspace.ApplyVehicleStarterBundleAsync(preview.VehicleId, result.SelectedItems);
         ViewModel.SetVehicleStarterBundleStatus(message);
         FocusPrimaryActionAfterLayout();
     }

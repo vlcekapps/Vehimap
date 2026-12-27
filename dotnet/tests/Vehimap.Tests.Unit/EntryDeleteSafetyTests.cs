@@ -58,6 +58,8 @@ public sealed partial class MainWindowViewModelEditingTests
         await command.ExecuteAsync(null);
         var prompt = Assert.Single(messages);
         Assert.Contains("Milena", prompt);
+        Assert.Contains("Škoda 120L", prompt);
+        Assert.Contains("1AB2345", prompt);
         if (kind == "record")
         {
             Assert.Contains("Pojistka", prompt);

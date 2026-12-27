@@ -163,11 +163,11 @@ public sealed partial class MainWindowViewModel
 
         var selected = SelectedReminder;
         if (!await ConfirmEntryDeleteAsync(selected.AccessibleLabel,
-                () => ReferenceEquals(selected, SelectedReminder), DesktopFocusTarget.ReminderList))
+                () => ReferenceEquals(selected, SelectedReminder) && GetSelectedReminderModel() is not null, DesktopFocusTarget.ReminderList))
             return;
 
         var rollbackDataSet = CloneDataSet(_dataSet);
-        _dataSet.Reminders.RemoveAll(item => string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
+        _dataSet.Reminders.RemoveAll(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 ReminderTabIndex,
@@ -185,7 +185,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanAdvanceSelectedReminder))]
     private async Task AdvanceSelectedReminderAsync()
     {
-        if (SelectedVehicle is null)
+        if (BlockActionDuringWrite() || SelectedVehicle is null)
         {
             return;
         }
@@ -433,15 +433,17 @@ public sealed partial class MainWindowViewModel
                 failureFocus: DesktopFocusTarget.RecordEditorTitle,
                 failurePrefix: LO("RecordEditor.Persistence.SaveFailed")))
         {
-            TryDeleteUnusedAttachment(createdManagedPath);
+            WarnIfAttachmentCleanupFailed(createdManagedPath);
             return;
         }
 
-        TryDeleteUnusedAttachment(previousManagedPath);
+        var cleanupWarning = TryDeleteUnusedAttachment(previousManagedPath);
         CancelRecordEditCore(clearStatus: false);
         RecordEditorStatus = existingRecord is null
             ? LO("RecordEditor.Status.Created")
             : LO("RecordEditor.Status.Updated");
+        if (cleanupWarning is not null)
+            ShellStatus = RecordEditorStatus = $"{RecordEditorStatus} {cleanupWarning}";
         RequestFocus(DesktopFocusTarget.RecordList);
     }
 
@@ -462,14 +464,14 @@ public sealed partial class MainWindowViewModel
 
         var selected = SelectedRecord;
         if (!await ConfirmEntryDeleteAsync(selected.AccessibleLabel,
-                () => ReferenceEquals(selected, SelectedRecord), DesktopFocusTarget.RecordList,
+                () => ReferenceEquals(selected, SelectedRecord) && GetSelectedRecordModel() is not null, DesktopFocusTarget.RecordList,
                 HasManagedCopy(GetSelectedRecordModel())))
             return;
 
         var existingRecord = GetSelectedRecordModel();
         var deletedManagedPath = existingRecord?.AttachmentMode == VehicleRecordAttachmentMode.Managed ? existingRecord.FilePath : null;
         var rollbackDataSet = CloneDataSet(_dataSet);
-        _dataSet.Records.RemoveAll(item => string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
+        _dataSet.Records.RemoveAll(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
 
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
@@ -483,7 +485,8 @@ public sealed partial class MainWindowViewModel
         }
 
         RecordEditorStatus = LO("RecordEditor.Status.Deleted");
-        TryDeleteUnusedAttachment(deletedManagedPath);
+        if (TryDeleteUnusedAttachment(deletedManagedPath) is { } warning)
+            ShellStatus = RecordEditorStatus = $"{RecordEditorStatus} {warning}";
         RequestFocus(DesktopFocusTarget.RecordList);
     }
 
@@ -520,7 +523,7 @@ public sealed partial class MainWindowViewModel
             return null;
         }
 
-        return _dataSet.Reminders.FirstOrDefault(item => string.Equals(item.Id, SelectedReminder.Id, StringComparison.Ordinal));
+        return _dataSet.Reminders.FirstOrDefault(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, SelectedReminder.Id, StringComparison.Ordinal));
     }
 
     private static bool TryBuildNextReminderDueDate(VehicleReminder? reminder, out DateOnly nextDueDate)
@@ -568,7 +571,7 @@ public sealed partial class MainWindowViewModel
             return null;
         }
 
-        return _dataSet.Records.FirstOrDefault(item => string.Equals(item.Id, SelectedRecord.Id, StringComparison.Ordinal));
+        return _dataSet.Records.FirstOrDefault(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, SelectedRecord.Id, StringComparison.Ordinal));
     }
 
     private void UpsertReminder(VehicleReminder updatedReminder)
@@ -756,7 +759,7 @@ public sealed partial class MainWindowViewModel
         }
         catch
         {
-            TryDeleteUnusedAttachment(relativePath);
+            WarnIfAttachmentCleanupFailed(relativePath);
             throw;
         }
         return relativePath;
@@ -934,18 +937,32 @@ public sealed partial class MainWindowViewModel
         return Path.Exists(ResolveManagedAttachmentAbsolutePath(normalizedCandidate));
     }
 
-    private void TryDeleteUnusedAttachment(string? relativePath)
+    private void WarnIfAttachmentCleanupFailed(string? relativePath)
     {
+        if (TryDeleteUnusedAttachment(relativePath) is { } warning)
+            ShellStatus = $"{ShellStatus} {warning}".Trim();
+    }
+
+    private string? TryDeleteUnusedAttachment(string? relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath)) return null;
         try
         {
-            DeleteUnusedAttachment(relativePath, _dataSet.Records);
+            if (IsManagedReferenceInUse(NormalizeManagedRelativePath(relativePath))) return null;
+            _session.RunAttachmentCleanup(() => DeleteUnusedAttachment(relativePath, _dataSet.Records));
+            return null;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidDataException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+            or NotSupportedException or InvalidDataException or System.Data.Common.DbException)
         {
             // Cleanup is not part of the database transaction; never invite a second save.
-            ShellStatus = $"{ShellStatus} {LO("RecordEditor.Persistence.CleanupPending")}".Trim();
+            return LO("RecordEditor.Persistence.CleanupPending");
         }
     }
+
+    private bool IsManagedReferenceInUse(string normalized) =>
+        _dataSet.Records.Any(item => item.AttachmentMode == VehicleRecordAttachmentMode.Managed
+            && string.Equals(NormalizeManagedRelativePath(item.FilePath), normalized, StringComparison.OrdinalIgnoreCase));
 
     private void DeleteUnusedAttachment(string? relativePath, IEnumerable<VehicleRecord> externalReferences)
     {
@@ -960,9 +977,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        if (_dataSet.Records.Any(item =>
-                item.AttachmentMode == VehicleRecordAttachmentMode.Managed
-                && string.Equals(NormalizeManagedRelativePath(item.FilePath), normalized, StringComparison.OrdinalIgnoreCase)))
+        if (IsManagedReferenceInUse(normalized))
         {
             return;
         }

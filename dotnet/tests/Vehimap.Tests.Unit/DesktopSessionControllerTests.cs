@@ -676,6 +676,33 @@ public sealed class DesktopSessionControllerTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MutationSafety_settings_and_evidence_cannot_commit_each_others_pending_changes(bool settingsFirst)
+    {
+        var root = new VehimapDataRoot(Path.GetTempPath(), Path.GetTempPath(), true);
+        var store = new StubLegacyDataStore(new VehimapDataSet());
+        var session = CreateSessionController(root, store);
+        await session.LoadAsync(root.AppBasePath);
+        var barrier = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        store.PendingWrite = barrier.Task;
+        Task Settings() => session.PersistSettingsMutationAsync(
+            settings => settings.SetValue("backups", "last_automatic_backup_stamp", "stamp"), CancellationToken.None);
+
+        var pending = settingsFirst ? Settings() : session.PersistAsync();
+        Assert.True(session.IsPersisting);
+        await Assert.ThrowsAsync<DataStoreConflictException>(() => settingsFirst ? session.PersistAsync() : Settings());
+        if (!settingsFirst) Assert.Empty(session.DataSet.Settings.GetValue("backups", "last_automatic_backup_stamp"));
+        barrier.SetException(new IOException());
+        await Assert.ThrowsAsync<IOException>(() => pending);
+        Assert.False(session.IsPersisting);
+        Assert.Empty(session.DataSet.Settings.GetValue("backups", "last_automatic_backup_stamp"));
+        store.PendingWrite = Task.CompletedTask;
+        await Settings();
+        Assert.Equal("stamp", session.DataSet.Settings.GetValue("backups", "last_automatic_backup_stamp"));
+    }
+
     private static DesktopSessionController CreateSessionController(
         VehimapDataRoot dataRoot,
         StubLegacyDataStore dataStore,
@@ -742,6 +769,7 @@ public sealed class DesktopSessionControllerTests
         public VehimapDataSet CurrentDataSet { get; set; }
 
         public Exception? SaveException { get; set; }
+        public Task PendingWrite { get; set; } = Task.CompletedTask;
 
         public Task<VehimapDataSet> LoadAsync(VehimapDataRoot dataRoot, CancellationToken cancellationToken = default)
             => Task.FromResult(CurrentDataSet);
@@ -754,7 +782,7 @@ public sealed class DesktopSessionControllerTests
             }
 
             CurrentDataSet = dataSet;
-            return Task.CompletedTask;
+            return PendingWrite;
         }
     }
 

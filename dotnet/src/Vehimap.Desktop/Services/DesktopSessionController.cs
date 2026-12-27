@@ -101,6 +101,8 @@ internal sealed class DesktopSessionController
         new(30, 30, 31, 1000, false, false, false, false, 1, 30);
 
     public bool IsLoaded => DataRoot is not null;
+    private int _writeInProgress;
+    internal bool IsPersisting => Volatile.Read(ref _writeInProgress) != 0;
 
     internal void SuspendUntilReload()
     {
@@ -180,7 +182,32 @@ internal sealed class DesktopSessionController
             return;
         }
 
-        await _dataStore.SaveAsync(DataRoot, DataSet, cancellationToken).ConfigureAwait(false);
+        BeginWrite();
+        try
+        {
+            await _dataStore.SaveAsync(DataRoot, DataSet, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            Volatile.Write(ref _writeInProgress, 0);
+        }
+    }
+
+    private void BeginWrite()
+    {
+        // Settings and evidence share one mutable dataset. Never queue a
+        // second snapshot while the first one can still be rolled back.
+        if (Interlocked.CompareExchange(ref _writeInProgress, 1, 0) != 0)
+            throw new DataStoreConflictException();
+    }
+
+    internal void RunAttachmentCleanup(Action cleanup)
+    {
+        if (DataRoot is null) throw new DataStoreConflictException();
+        if (_dataStore is ICheckedAttachmentCleanup store)
+            store.RunAttachmentCleanup(DataRoot, DataSet, cleanup);
+        else
+            cleanup();
     }
 
     public void RestoreDataSet(VehimapDataSet dataSet)
@@ -614,20 +641,39 @@ internal sealed class DesktopSessionController
         }
     }
 
-    private async Task PersistSettingsMutationAsync(Action<VehimapSettings> updateSettings, CancellationToken cancellationToken)
+    internal async Task PersistSettingsMutationAsync(Action<VehimapSettings> updateSettings, CancellationToken cancellationToken)
     {
-        var rollbackDataSet = CloneDataSet(DataSet);
-        var rollbackSupportedSettings = CurrentSupportedSettings;
+        BeginWrite();
+        try
+        {
+            await SaveSettingsCoreAsync(updateSettings, cancellationToken);
+        }
+        finally
+        {
+            Volatile.Write(ref _writeInProgress, 0);
+        }
+    }
+
+    private async Task SaveSettingsCoreAsync(Action<VehimapSettings> updateSettings, CancellationToken cancellationToken)
+    {
+        var source = DataSet;
+        var root = DataRoot ?? throw new DataStoreConflictException();
+        var settings = source.Settings;
+        var previous = settings.Sections.ToDictionary(pair => pair.Key,
+            pair => new Dictionary<string, string>(pair.Value, pair.Value.Comparer), settings.Sections.Comparer);
 
         try
         {
-            updateSettings(DataSet.Settings);
-            await PersistAsync(cancellationToken).ConfigureAwait(false);
+            updateSettings(settings);
+            await _dataStore.SaveAsync(root, source, cancellationToken);
+            if (!ReferenceEquals(DataSet, source)) throw new DataStoreConflictException();
         }
         catch
         {
-            RestoreDataSet(rollbackDataSet);
-            CurrentSupportedSettings = rollbackSupportedSettings;
+            // A late preference or notification failure must never replace a
+            // reloaded fleet or roll back unrelated records in the session.
+            settings.Sections.Clear();
+            foreach (var (section, values) in previous) settings.Sections.Add(section, values);
             throw;
         }
     }

@@ -28,6 +28,7 @@ public sealed partial class MainWindowViewModel
         return new RepairsWindowViewModel(vehicleId, SelectedVehicle.Name, () => _dataSet,
             async change =>
             {
+                if (BlockActionDuringWrite()) return ShellStatus;
                 var rollback = CloneDataSet(_dataSet);
                 try
                 {

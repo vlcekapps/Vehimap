@@ -404,7 +404,15 @@ public sealed partial class MainWindowViewModel
         }
 
         var previous = _session.ReadSupportedSettings();
-        await _session.ApplySupportedSettingsAsync(snapshot).ConfigureAwait(true);
+        _isApplyingSettings = true;
+        try
+        {
+            await _session.ApplySupportedSettingsAsync(snapshot).ConfigureAwait(true);
+        }
+        finally
+        {
+            _isApplyingSettings = false;
+        }
         Load(SelectedVehicle?.Id, SelectedVehicleTabIndex, applyLaunchTabPreference: false);
         NotifyEditorUnitMetadataChanged();
         ShellStatus = string.Equals(previous.Language, snapshot.Language, StringComparison.OrdinalIgnoreCase)

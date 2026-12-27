@@ -98,7 +98,7 @@ public partial class MaintenanceWorkspaceView : WorkspaceViewBase<MaintenanceWor
             return;
         }
 
-        var message = await workspace.ApplyMaintenanceTemplatesAsync(result.SelectedItems);
+        var message = await workspace.ApplyMaintenanceTemplatesAsync(preview.VehicleId, result.SelectedItems);
         workspace.SetMaintenanceTemplateStatus(message);
     }
 

@@ -124,7 +124,7 @@ public sealed partial class MainWindowViewModel
 
         var vehicleId = SelectedVehicle.Id;
         var vehicleName = SelectedVehicle.Name;
-        var confirmationMessage = BuildVehicleDeleteConfirmationMessage(vehicleId, vehicleName);
+        var confirmationMessage = BuildVehicleDeleteConfirmationMessage(SelectedVehicle);
         if (!await ConfirmDeletionAsync(_confirmVehicleDeleteHandler, confirmationMessage, () => true))
         {
             return;
@@ -345,10 +345,14 @@ public sealed partial class MainWindowViewModel
 
     internal async Task<string> ApplyVehicleStarterBundleAsync(string vehicleId, IReadOnlyList<VehicleStarterBundleTemplate> items)
     {
+        if (BlockActionDuringWrite()) return ShellStatus;
         if (_dataRoot is null)
         {
             return LO("VehicleStarterBundle.Status.NotLoaded");
         }
+
+        if (SelectedVehicle?.Id != vehicleId || !_dataSet.Vehicles.Any(vehicle => vehicle.Id == vehicleId))
+            return LO("VehicleStarterBundle.Status.VehicleChanged");
 
         if (items.Count == 0)
         {
@@ -495,10 +499,14 @@ public sealed partial class MainWindowViewModel
 
     internal async Task<string> ApplyMaintenanceTemplatesAsync(string vehicleId, IReadOnlyList<VehicleStarterBundleTemplate> items)
     {
+        if (BlockActionDuringWrite()) return ShellStatus;
         if (_dataRoot is null)
         {
             return LO("MaintenanceTemplates.Status.NotLoaded");
         }
+
+        if (SelectedVehicle?.Id != vehicleId || !_dataSet.Vehicles.Any(vehicle => vehicle.Id == vehicleId))
+            return LO("VehicleStarterBundle.Status.VehicleChanged");
 
         var maintenanceItems = items
             .Where(item => item.Section == VehicleStarterBundleSection.Maintenance)
@@ -585,18 +593,20 @@ public sealed partial class MainWindowViewModel
         return _dataSet.VehicleMetaEntries.FirstOrDefault(item => string.Equals(item.VehicleId, SelectedVehicle.Id, StringComparison.Ordinal));
     }
 
-    private string BuildVehicleDeleteConfirmationMessage(string vehicleId, string vehicleName)
+    private string BuildVehicleDeleteConfirmationMessage(VehicleListItemViewModel vehicle)
     {
+        var vehicleId = vehicle.Id;
         var historyCount = _dataSet.HistoryEntries.Count(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal));
         var fuelCount = _dataSet.FuelEntries.Count(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal));
         var recordCount = _dataSet.Records.Count(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal));
         var reminderCount = _dataSet.Reminders.Count(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal));
         var maintenanceCount = _dataSet.MaintenancePlans.Count(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal));
+        var repairCount = _dataSet.Repairs.Count(item => item.VehicleId == vehicleId);
 
         return string.Join(
             Environment.NewLine,
             [
-                LFO("VehicleDelete.Confirmation.Question", vehicleName),
+                LFO("VehicleDelete.Confirmation.Question", DeleteVehicleLabel(vehicle)),
                 string.Empty,
                 LO("VehicleDelete.Confirmation.EvidenceHeading"),
                 FormatPlural("VehicleDelete.Confirmation.HistoryCount", historyCount, historyCount),
@@ -604,6 +614,7 @@ public sealed partial class MainWindowViewModel
                 FormatPlural("VehicleDelete.Confirmation.RecordCount", recordCount, recordCount),
                 FormatPlural("VehicleDelete.Confirmation.ReminderCount", reminderCount, reminderCount),
                 FormatPlural("VehicleDelete.Confirmation.MaintenanceCount", maintenanceCount, maintenanceCount),
+                FormatPlural("VehicleDelete.Confirmation.RepairCount", repairCount, repairCount),
                 string.Empty,
                 LO("VehicleDelete.Confirmation.AttachmentWarning"),
                 string.Empty,
@@ -648,24 +659,28 @@ public sealed partial class MainWindowViewModel
 
             // The folder may also contain other vehicles' attachments or external files.
             var folder = $"attachments/{vehicleId}";
-            var directory = ResolveManagedAttachmentAbsolutePath(folder);
-            foreach (var record in previousRecords.Where(r => r.VehicleId == vehicleId && r.AttachmentMode == VehicleRecordAttachmentMode.Managed))
+            var candidates = previousRecords
+                .Where(r => r.VehicleId == vehicleId && HasManagedCopy(r))
+                .Select(r => NormalizeManagedRelativePath(r.FilePath))
+                .Where(path => path.StartsWith(folder + "/", StringComparison.Ordinal))
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            if (candidates.Length == 0) return null;
+            _session.RunAttachmentCleanup(() =>
             {
-                var path = NormalizeManagedRelativePath(record.FilePath);
-                if (path.StartsWith(folder + "/", StringComparison.Ordinal))
+                var directory = ResolveManagedAttachmentAbsolutePath(folder);
+                foreach (var path in candidates)
                     DeleteUnusedAttachment(path, previousRecords);
-            }
-
-            if (Directory.Exists(directory) && !Directory.EnumerateFileSystemEntries(directory).Any())
-            {
-                Directory.Delete(directory);
-            }
+                if (Directory.Exists(directory) && !Directory.EnumerateFileSystemEntries(directory).Any())
+                    Directory.Delete(directory);
+            });
 
             return null;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+            or NotSupportedException or InvalidDataException or System.Data.Common.DbException)
         {
-            return LFO("VehicleDelete.AttachmentCleanup.DeleteFailed", UserFacingError(ex));
+            return LO("RecordEditor.Persistence.CleanupPending");
         }
     }
 

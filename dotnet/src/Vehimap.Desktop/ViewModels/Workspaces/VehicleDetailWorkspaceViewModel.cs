@@ -319,12 +319,10 @@ public sealed class VehicleDetailWorkspaceViewModel : WorkspaceViewModelBase
             : Root.BuildVehicleStarterBundlePreview(Root.SelectedVehicle.Id);
     }
 
-    public Task<string> ApplyVehicleStarterBundleAsync(IReadOnlyList<VehicleStarterBundleTemplate> items)
-    {
-        return Root.SelectedVehicle is null
+    public Task<string> ApplyVehicleStarterBundleAsync(string vehicleId, IReadOnlyList<VehicleStarterBundleTemplate> items) =>
+        Root.SelectedVehicle is null
             ? Task.FromResult(L("VehicleDetail.Status.SelectVehicleFirst"))
-            : Root.ApplyVehicleStarterBundleAsync(Root.SelectedVehicle.Id, items);
-    }
+            : Root.ApplyVehicleStarterBundleAsync(vehicleId, items);
 
     public bool TryConsumePendingVehicleStarterBundleOffer()
     {

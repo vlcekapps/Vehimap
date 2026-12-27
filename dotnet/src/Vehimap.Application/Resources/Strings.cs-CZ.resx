@@ -1684,8 +1684,10 @@ Stav: {5}</value></data>
   <data name="Overview.MissingGreen.Status" xml:space="preserve"><value>Chybí</value></data>
   <data name="Overview.MissingGreen.Title" xml:space="preserve"><value>Chybí zelená karta</value></data>
   <data name="Overview.Persistence.Error" xml:space="preserve"><value>Nepodařilo se uložit volby přehledu termínů</value></data>
-  <data name="RecordEditor.Persistence.CleanupPending" xml:space="preserve"><value>Nepoužívanou přílohu se nepodařilo odstranit.</value></data>
+  <data name="RecordEditor.Persistence.CleanupPending" xml:space="preserve"><value>Úklid příloh nebylo možné bezpečně dokončit. Některé soubory mohly zůstat v datové složce.</value></data>
   <data name="Persistence.SaveCancelled" xml:space="preserve"><value>Ukládání bylo přerušeno. Zkontrolujte formulář a zkuste uložení znovu.</value></data>
+  <data name="MaintenanceCompletion.Status.PlanChanged" xml:space="preserve"><value>Servisní plán nebo výběr se změnil. Nic se neuložilo. Otevřete plán znovu.</value></data>
+  <data name="VehicleStarterBundle.Status.VehicleChanged" xml:space="preserve"><value>Výběr vozidla se změnil. Nic se nepřidalo. Otevřete nabídku znovu u požadovaného vozidla.</value></data>
   <data name="Persistence.InProgress" xml:space="preserve"><value>Probíhá ukládání změn. Počkejte prosím.</value></data>
   <data name="Persistence.Saved" xml:space="preserve"><value>Změny byly uloženy.</value></data>
   <data name="Error.Detail.DataStoreConflict" xml:space="preserve"><value>Databáze se od načtení změnila nebo už není dostupná. Změny nebyly uloženy. Poznamenejte si rozpracované údaje, zkontrolujte datovou složku a znovu načtěte data.</value></data>
@@ -1808,7 +1810,6 @@ Stav: {5}</value></data>
   <data name="VehicleDetail.Status.SaveFailedPrefix" xml:space="preserve"><value>Vozidlo se nepodařilo uložit</value></data>
   <data name="VehicleDetail.Status.SelectVehicleFirst" xml:space="preserve"><value>Nejprve vyberte vozidlo.</value></data>
   <data name="VehicleDetail.Status.VehicleUpdated" xml:space="preserve"><value>Vozidlo bylo upraveno.</value></data>
-  <data name="VehicleDelete.AttachmentCleanup.DeleteFailed" xml:space="preserve"><value>Spravované přílohy se nepodařilo smazat: {0}</value></data>
   <data name="VehicleDelete.AttachmentCleanup.UnsafePath" xml:space="preserve"><value>Spravované přílohy nebyly smazány, protože cílová cesta neleží v datové složce příloh.</value></data>
   <data name="VehicleDelete.Confirmation.AttachmentWarning" xml:space="preserve"><value>Spravované přílohy, které používá jen toto vozidlo, budou smazány z jeho složky. Sdílené přílohy a externí soubory zůstanou beze změny.</value></data>
   <data name="VehicleDelete.Confirmation.EvidenceHeading" xml:space="preserve"><value>Současně se odstraní navázaná evidence:</value></data>
@@ -1822,6 +1823,10 @@ Stav: {5}</value></data>
   <data name="VehicleDelete.Confirmation.MaintenanceCount.One" xml:space="preserve"><value>- 1 servisní plán</value></data>
   <data name="VehicleDelete.Confirmation.MaintenanceCount.Few" xml:space="preserve"><value>- {0} servisní plány</value></data>
   <data name="VehicleDelete.Confirmation.MaintenanceCount.Other" xml:space="preserve"><value>- {0} servisních plánů</value></data>
+  <data name="VehicleDelete.Identity" xml:space="preserve"><value>{0}, {1}, SPZ: {2}</value></data>
+  <data name="VehicleDelete.Confirmation.RepairCount.One" xml:space="preserve"><value>- 1 záznam o závadě</value></data>
+  <data name="VehicleDelete.Confirmation.RepairCount.Few" xml:space="preserve"><value>- {0} záznamy o závadách</value></data>
+  <data name="VehicleDelete.Confirmation.RepairCount.Other" xml:space="preserve"><value>- {0} záznamů o závadách</value></data>
   <data name="VehicleDelete.Confirmation.Question" xml:space="preserve"><value>Opravdu chcete odstranit vozidlo „{0}“?</value></data>
   <data name="VehicleDelete.Confirmation.RecordCount.One" xml:space="preserve"><value>- 1 doklad</value></data>
   <data name="VehicleDelete.Confirmation.RecordCount.Few" xml:space="preserve"><value>- {0} doklady</value></data>

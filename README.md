@@ -128,6 +128,8 @@ Na dashboardu se klávesa `F2` vztahuje k vozidlu na vybraném řádku seznamu t
 
 Pokud při otevření související položky brání jejímu zobrazení filtr, Vehimap jej uvolní a oznámí to ve stavové zprávě. Když už položka neexistuje, neotevře místo ní jiný záznam.
 
+Před odstraněním vozidla nebo záznamu si v potvrzení zkontrolujte také značku, model a SPZ. U celého vozidla se do přehledu zahrnují i uzavřené závady. Klávesou `Esc` odstranění zrušíte. Pokud se po úspěšném odstranění objeví upozornění na úklid příloh, některé soubory mohly zůstat na disku. Odstranění záznamu neopakujte.
+
 ## Jazyk A Jednotky
 
 Vehimap 2.0 nabízí češtinu a angličtinu. Jazyk vyberete v nastavení aplikace; po uložení aplikaci restartujte, aby se změna projevila všude. Volba `Podle systému` použije češtinu pro český systém, jinak angličtinu.

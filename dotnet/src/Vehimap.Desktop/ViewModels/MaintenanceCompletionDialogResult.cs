@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+using Vehimap.Domain.Models;
+
 namespace Vehimap.Desktop.ViewModels;
 
 public sealed record MaintenanceCompletionDialogResult(
@@ -6,4 +8,7 @@ public sealed record MaintenanceCompletionDialogResult(
     string CompletedOdometer,
     bool AddHistory,
     string HistoryCost,
-    string HistoryNote);
+    string HistoryNote)
+{
+    internal MaintenancePlan? SourcePlan { get; init; }
+}

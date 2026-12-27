@@ -8,7 +8,7 @@ using Vehimap.Domain.Models;
 
 namespace Vehimap.Storage.Sqlite;
 
-public sealed class SqliteVehimapDataStore : IVehimapDataStore
+public sealed class SqliteVehimapDataStore : IVehimapDataStore, ICheckedAttachmentCleanup
 {
     private static readonly string[] ResetTableStatements =
     [
@@ -320,6 +320,26 @@ public sealed class SqliteVehimapDataStore : IVehimapDataStore
         {
             throw new DataStoreFullException(ex);
         }
+    }
+
+    public void RunAttachmentCleanup(VehimapDataRoot root, VehimapDataSet expected, Action cleanup)
+    {
+        var records = expected.PersistedSnapshot?.Records ?? throw new DataStoreConflictException();
+        using var lease = SqliteStorageLease.EnterStable(root);
+        var options = new SqliteConnectionStringBuilder(BuildConnectionString(root))
+        {
+            Mode = SqliteOpenMode.ReadWrite,
+            DefaultTimeout = 1
+        };
+        using var connection = new SqliteConnection(options.ToString());
+        connection.Open();
+        // Reserve the writer slot through the last unlink, including when a
+        // non-Vehimap SQLite client does not participate in our file lease.
+        using var transaction = connection.BeginTransaction(deferred: false);
+        if (!records.SequenceEqual(expected.Records)
+            || !records.SequenceEqual(LoadRecordsAsync(connection, CancellationToken.None).GetAwaiter().GetResult()))
+            throw new DataStoreConflictException();
+        cleanup();
     }
 
     public static string GetDatabasePath(VehimapDataRoot dataRoot) =>

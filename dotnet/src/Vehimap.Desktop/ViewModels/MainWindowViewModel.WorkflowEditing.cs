@@ -366,11 +366,11 @@ public sealed partial class MainWindowViewModel
 
         var selected = SelectedHistory;
         if (!await ConfirmEntryDeleteAsync(selected.AccessibleLabel,
-                () => ReferenceEquals(selected, SelectedHistory), DesktopFocusTarget.HistoryList))
+                () => ReferenceEquals(selected, SelectedHistory) && GetSelectedHistoryModel() is not null, DesktopFocusTarget.HistoryList))
             return;
 
         var rollbackDataSet = CloneDataSet(_dataSet);
-        _dataSet.HistoryEntries.RemoveAll(item => string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
+        _dataSet.HistoryEntries.RemoveAll(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 HistoryTabIndex,
@@ -545,11 +545,11 @@ public sealed partial class MainWindowViewModel
 
         var selected = SelectedFuel;
         if (!await ConfirmEntryDeleteAsync(selected.AccessibleLabel,
-                () => ReferenceEquals(selected, SelectedFuel), DesktopFocusTarget.FuelList))
+                () => ReferenceEquals(selected, SelectedFuel) && GetSelectedFuelModel() is not null, DesktopFocusTarget.FuelList))
             return;
 
         var rollbackDataSet = CloneDataSet(_dataSet);
-        _dataSet.FuelEntries.RemoveAll(item => string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
+        _dataSet.FuelEntries.RemoveAll(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 FuelTabIndex,
@@ -735,11 +735,11 @@ public sealed partial class MainWindowViewModel
 
         var selected = SelectedMaintenance;
         if (!await ConfirmEntryDeleteAsync(selected.AccessibleLabel,
-                () => ReferenceEquals(selected, SelectedMaintenance), DesktopFocusTarget.MaintenanceList))
+                () => ReferenceEquals(selected, SelectedMaintenance) && GetSelectedMaintenanceModel() is not null, DesktopFocusTarget.MaintenanceList))
             return;
 
         var rollbackDataSet = CloneDataSet(_dataSet);
-        _dataSet.MaintenancePlans.RemoveAll(item => string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
+        _dataSet.MaintenancePlans.RemoveAll(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 MaintenanceTabIndex,
@@ -795,12 +795,15 @@ public sealed partial class MainWindowViewModel
             FormatCanonicalOdometerForEditor(completedOdometer),
             CurrentCulturePreferences,
             CurrentUnitPreferences,
-            DesktopLocalization.LiveLocalizer);
+            DesktopLocalization.LiveLocalizer) { SourcePlan = plan };
     }
 
     internal async Task<string> ApplyMaintenanceCompletionAsync(MaintenanceCompletionDialogResult completion)
     {
+        if (BlockActionDuringWrite()) return ShellStatus;
         var plan = GetSelectedMaintenanceModel();
+        if (completion.SourcePlan is not null && plan != completion.SourcePlan)
+            return LO("MaintenanceCompletion.Status.PlanChanged");
         if (SelectedVehicle is null || plan is null)
         {
             return LO("MaintenanceCompletion.Status.SelectPlanFirst");
@@ -899,7 +902,7 @@ public sealed partial class MainWindowViewModel
             return null;
         }
 
-        return _dataSet.HistoryEntries.FirstOrDefault(item => string.Equals(item.Id, SelectedHistory.Id, StringComparison.Ordinal));
+        return _dataSet.HistoryEntries.FirstOrDefault(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, SelectedHistory.Id, StringComparison.Ordinal));
     }
 
     private FuelEntry? GetSelectedFuelModel()
@@ -909,7 +912,7 @@ public sealed partial class MainWindowViewModel
             return null;
         }
 
-        return _dataSet.FuelEntries.FirstOrDefault(item => string.Equals(item.Id, SelectedFuel.Id, StringComparison.Ordinal));
+        return _dataSet.FuelEntries.FirstOrDefault(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, SelectedFuel.Id, StringComparison.Ordinal));
     }
 
     private MaintenancePlan? GetSelectedMaintenanceModel()
@@ -919,7 +922,7 @@ public sealed partial class MainWindowViewModel
             return null;
         }
 
-        return _dataSet.MaintenancePlans.FirstOrDefault(item => string.Equals(item.Id, SelectedMaintenance.Id, StringComparison.Ordinal));
+        return _dataSet.MaintenancePlans.FirstOrDefault(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, SelectedMaintenance.Id, StringComparison.Ordinal));
     }
 
     private string GetCompletionOdometer(MaintenancePlan plan)

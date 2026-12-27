@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Models;
 using Vehimap.Application.Services;
+using Vehimap.Domain.Models;
 
 namespace Vehimap.Desktop.ViewModels;
 
@@ -44,6 +45,7 @@ public sealed partial class MaintenanceCompletionDialogViewModel : ObservableObj
     public string VehicleName { get; }
 
     public string PlanTitle { get; }
+    internal MaintenancePlan? SourcePlan { get; init; }
 
     public string CurrentStatus { get; }
 
@@ -139,7 +141,7 @@ public sealed partial class MaintenanceCompletionDialogViewModel : ObservableObj
             normalizedOdometer,
             AddHistory,
             normalizedCost,
-            AddHistory ? (HistoryNote ?? string.Empty).Trim() : string.Empty);
+            AddHistory ? (HistoryNote ?? string.Empty).Trim() : string.Empty) { SourcePlan = SourcePlan };
         return true;
     }
 

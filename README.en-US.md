@@ -128,6 +128,8 @@ On the dashboard, `F2` edits the vehicle on the selected row of the due dates, c
 
 If a filter hides a related item you open, Vehimap relaxes the filter and displays a status message. If the item no longer exists, Vehimap will not open a different record in its place.
 
+Before deleting a vehicle or an entry, check the make, model and license plate in the confirmation dialog. When deleting a vehicle, the fault count includes closed faults. Press `Esc` to cancel. An attachment cleanup warning after a successful deletion means that some files may still be on disk. Do not repeat the deletion.
+
 ## Language And Units
 
 Vehimap 2.0 offers Czech and English. Choose the language in the application settings, then restart the application after saving so the change takes effect everywhere. The system-language option uses Czech on a Czech system and English otherwise.

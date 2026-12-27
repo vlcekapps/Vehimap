@@ -578,6 +578,24 @@ This is not a live screen-reader test of dashboard navigation. Use the
 [manual focus checks](ACCESSIBILITY.md#vehicle-identity-and-focus-across-lists)
 with NVDA and Narrator before beta.
 
+## Deletion, attachment references and delayed writes
+
+- The previous confirmation omitted faults that would be deleted with a vehicle. Both languages now include open and closed faults and identify the vehicle by name, make/model and plate. Check the owner before and after confirmation, not just the entry ID. Template previews keep the originating vehicle ID; completing maintenance checks the plan shown in the dialog.
+- A reference check against only the in-memory fleet could miss a newly linked attachment. The SQLite cleanup path now takes the storage lease, reserves the SQLite writer slot and compares the committed document snapshot with both the session and database before unlinking. A conflict skips cleanup. The database commit and file removal remain separate: a file may be left behind. This does not protect against a separate program changing the files themselves.
+- Evidence and settings writes share a non-blocking session guard. A failed preference, notification or backup metadata write restores only the original settings, not a stale fleet. Queued preferences are tied to the session dataset that requested them.
+- Regression coverage: `DeletionSafety_`, `EntryDelete_`, `MutationSafety_` and `SQLite_attachment_cleanup_`. See the [keyboard and speech checks](ACCESSIBILITY.md#vehicle-identity-and-focus-across-lists) for manual acceptance.
+
+Verification on Windows, local `2.0.0-nightly.local.20261227170617`: Release
+passed 1,123 unit, 147 compatibility and 37 UI configuration tests. Of 74
+opt-in UI cases skipped by the solution run, the separate Windows Appium
+Recovery profile passed 3/3 on isolated copies: startup, emergency restore
+and cancelling vehicle deletion. The latter checked initial Cancel focus,
+Tab to the message, Escape back to Delete and unchanged persisted vehicles.
+Local results: `dotnet/artifacts/windows-ui/7f8a97aad2f84014ad7e6b23e666b113/windows-ui.trx`.
+The storage subset (135 compatibility and 109 unit cases), local package
+readiness and license checks passed. No installation or screen reader
+speech validation was performed in this pass.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

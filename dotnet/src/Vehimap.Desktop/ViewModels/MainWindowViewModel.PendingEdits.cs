@@ -14,7 +14,9 @@ public sealed partial class MainWindowViewModel
     private string? _lastEditWriteStatus;
     private bool _isPreparingAttachment;
     private bool IsImportingData => _isRestoringBackup || _isImportingVehiclePackage;
-    private bool IsWritingData => IsImportingData || _isPersistingEdit || _isPreparingAttachment;
+    private bool _isApplyingSettings;
+    private bool IsWritingEvidence => IsImportingData || _isPersistingEdit || _isPreparingAttachment || _isApplyingSettings;
+    private bool IsWritingData => IsWritingEvidence || _session.IsPersisting;
     private string WriteStatus => IsImportingData ? ImportStatus : LP("Persistence.InProgress");
     private string ImportStatus => _isRestoringBackup ? LP("Recovery.InProgress") : LP("AppShell.VehiclePackage.ImportInProgress");
 
@@ -75,7 +77,14 @@ public sealed partial class MainWindowViewModel
         if (SelectedVehicle is not { } vehicle || HasPendingEdits || _isConfirmingDelete)
             return false;
 
-        var message = LFP("EntryDelete.Message", vehicle.Name, description);
+        if (!stillSelected())
+        {
+            ShellStatus = LP("EntryDelete.SelectionChanged");
+            RequestFocus(returnFocus);
+            return false;
+        }
+
+        var message = LFP("EntryDelete.Message", DeleteVehicleLabel(vehicle), description);
         if (managedAttachment)
             message += Environment.NewLine + Environment.NewLine + LP("EntryDelete.ManagedWarning");
 
@@ -84,6 +93,9 @@ public sealed partial class MainWindowViewModel
             RequestFocus(returnFocus);
         return confirmed;
     }
+
+    private static string DeleteVehicleLabel(VehicleListItemViewModel vehicle) =>
+        LFP("VehicleDelete.Identity", vehicle.Name, vehicle.MakeModel, vehicle.Plate);
 
     private async Task<bool> ConfirmDeletionAsync(
         Func<string, Task<bool>>? confirm, string message, Func<bool> stillSelected)

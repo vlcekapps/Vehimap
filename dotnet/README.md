@@ -16,6 +16,10 @@ Regrese `ExportFileSafetyTests` jsou součástí `Test-DotnetStorageNightlyGate.
 
 ## Navigace a úpravy před betou
 
+Potvrzení odstranění identifikuje vozidlo názvem, značkou, modelem a SPZ. Počet závad zahrnuje i uzavřené. Před zápisem se znovu kontroluje vlastník záznamu, náhledy šablon zachovávají ID vozidla a dokončení údržby ověřuje i původní plán.
+
+Zápisy nastavení a evidence nesmějí současně ukládat tutéž datovou sadu. Při chybě nastavení se vracejí jen jeho hodnoty. Úklid spravovaných příloh následuje až po zápisu; SQLite při něm porovnává uložené odkazy pod zámkem. Při konfliktu se soubory neodstraňují. Regrese pokrývá také `Test-DotnetStorageNightlyGate.ps1`.
+
 Přechod na konkrétní položku ověřuje druh evidence, ID vozidla a ID záznamu. Vyhledávání se vyčistí jen tehdy, když skrývá cíl. Přímý přechod sám o sobě neukládá změnu filtrů vozidel. Běžné obnovení seznamu bez konkrétního cíle může dál vybrat první dostupný řádek.
 
 Na dashboardu rozhoduje naposledy použitý seznam, ne pořadí vybraných položek v ostatních seznamech. Regresní test `DashboardNavigationTests.cs` ověřuje skutečné klávesové události v Avalonia Headless. Ruční kontrola se čtečkou je v [checklistu přístupnosti](docs/ACCESSIBILITY.md).

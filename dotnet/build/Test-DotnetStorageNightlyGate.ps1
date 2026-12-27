@@ -23,6 +23,7 @@ Write-Host "Includes archive limits and package copy/commit rollback with shell 
 Write-Host "Includes killed vehicle imports, repeatable quarantine and staged repair history verification."
 Write-Host "Includes attachment replacement, shared references and vehicle selection after commit."
 Write-Host "Includes conflicting SQLite writes, editor retries and package import rollback."
+Write-Host "Includes stale confirmations, concurrent preference changes and guarded attachment cleanup."
 Write-Host "Includes export destination checks and preservation of existing files on failure."
 
 Push-Location $dotnetRoot
@@ -51,6 +52,9 @@ try {
         'Replacing_a_same_name_attachment'
         'Switching_to_external_path'
         'Deleting_a_vehicle_only_removes'
+        'DeletionSafety_'
+        'MutationSafety_'
+        'EntryDelete_'
         'Committed_vehicle_hidden_by_filters'
         'Stale_vehicle_editor'
         'Large_fleet_survives'

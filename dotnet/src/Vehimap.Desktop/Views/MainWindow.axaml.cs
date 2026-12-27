@@ -1508,12 +1508,12 @@ public partial class MainWindow : Window
             };
 
             var result = await dialog.ShowDialog<VehicleStarterBundleDialogResult?>(owner).ConfigureAwait(true);
-            if (result is null)
+            if (result is null || !ReferenceEquals(workspace, _viewModel?.VehicleDetailWorkspace))
             {
                 return;
             }
 
-            var message = await workspace.ApplyVehicleStarterBundleAsync(result.SelectedItems).ConfigureAwait(true);
+            var message = await workspace.ApplyVehicleStarterBundleAsync(preview.VehicleId, result.SelectedItems).ConfigureAwait(true);
             workspace.SetVehicleStarterBundleStatus(message);
         }
         catch (Exception ex)
@@ -1846,7 +1846,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        var message = await workspace.ApplyVehicleStarterBundleAsync(result.SelectedItems).ConfigureAwait(true);
+        if (!ReferenceEquals(workspace, _viewModel?.VehicleDetailWorkspace)) return;
+        var message = await workspace.ApplyVehicleStarterBundleAsync(preview.VehicleId, result.SelectedItems).ConfigureAwait(true);
         workspace.SetVehicleStarterBundleStatus(message);
         RequestFocus(DesktopFocusTarget.VehicleList);
     }
