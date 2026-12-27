@@ -9,8 +9,19 @@ namespace Vehimap.Desktop.Views;
 
 internal static class DialogLayout
 {
+    public static void ProtectDraftOnOwnerClose(Window window)
+    {
+        // Avalonia asks children first. Closing the owner is not consent to discard a draft.
+        window.Closing += (_, e) =>
+        {
+            if (e.CloseReason == WindowCloseReason.OwnerWindowClosing)
+                e.Cancel = true;
+        };
+    }
+
     public static void RegisterForm(Window window)
     {
+        ProtectDraftOnOwnerClose(window);
         var message = window.GetLogicalDescendants().OfType<ScrollViewer>()
             .Single(viewer => viewer.Classes.Contains("form-message"));
         EnableKeyboardScrolling(message);

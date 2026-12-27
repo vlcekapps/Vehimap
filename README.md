@@ -130,6 +130,10 @@ Pokud při otevření související položky brání jejímu zobrazení filtr, V
 
 Před odstraněním vozidla nebo záznamu si v potvrzení zkontrolujte také značku, model a SPZ. U celého vozidla se do přehledu zahrnují i uzavřené závady. Klávesou `Esc` odstranění zrušíte. Pokud se po úspěšném odstranění objeví upozornění na úklid příloh, některé soubory mohly zůstat na disku. Odstranění záznamu neopakujte.
 
+Při úpravách zavřete přímo editor: `Ctrl+S` změny uloží, `Esc` je zahodí. Pokus zavřít okno pod editorem rozpracované změny nezruší.
+
+V nabídce `Aplikace` -> `Zkontrolovat aktualizace` můžete kontrolu během čekání zrušit klávesou `Esc`. Jakmile se zobrazí výsledek, fokus přejde na `Kopírovat detaily`. Samotná kontrola nespustí instalaci. Klávesou `Esc` výsledek zavřete.
+
 ## Jazyk A Jednotky
 
 Vehimap 2.0 nabízí češtinu a angličtinu. Jazyk vyberete v nastavení aplikace; po uložení aplikaci restartujte, aby se změna projevila všude. Volba `Podle systému` použije češtinu pro český systém, jinak angličtinu.

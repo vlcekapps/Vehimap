@@ -24,7 +24,7 @@ public partial class RepairsWindow : Window
         KeyboardAccessibilityHelper.RegisterWindow(this);
         model.CloseRequested += OnCloseRequested;
         Closed += (_, _) => model.CloseRequested -= OnCloseRequested;
-        Closing += (_, e) => e.Cancel = _editorOpen;
+        Closing += (_, e) => e.Cancel |= _editorOpen;
         Opened += (_, _) => Dispatcher.UIThread.Post(FocusListOrNew, DispatcherPriority.Loaded);
     }
     private void OnCloseRequested() { if (!_editorOpen) Close(); }

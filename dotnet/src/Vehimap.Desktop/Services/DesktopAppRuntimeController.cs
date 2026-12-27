@@ -122,7 +122,7 @@ internal sealed class DesktopAppRuntimeController : IAsyncDisposable
 
     public Task RequestExitAsync()
     {
-        return ExitApplicationAsync();
+        return Dispatcher.UIThread.CheckAccess() ? ExitApplicationCoreAsync() : ExitApplicationAsync();
     }
 
     public Task RequestMinimizeToTrayAsync()
@@ -196,6 +196,12 @@ internal sealed class DesktopAppRuntimeController : IAsyncDisposable
 
     private void OnMainWindowClosing(object? sender, WindowClosingEventArgs e)
     {
+        if (e.Cancel) return;
+        if (!_allowClose && e.CloseReason == WindowCloseReason.WindowClosing && ActivateExistingDialog())
+        {
+            e.Cancel = true;
+            return;
+        }
         if (_shell.BlockActionDuringWrite())
         {
             e.Cancel = true;
@@ -484,7 +490,7 @@ internal sealed class DesktopAppRuntimeController : IAsyncDisposable
                 }).ConfigureAwait(true);
                 if (shouldExit)
                 {
-                    await ExitApplicationAsync().ConfigureAwait(true);
+                    await RequestExitAsync().ConfigureAwait(true);
                 }
 
                 break;
@@ -563,7 +569,10 @@ internal sealed class DesktopAppRuntimeController : IAsyncDisposable
         // A window that has never been shown does not belong to lifetime.Windows.
         // Otherwise OnMainWindowClose already takes care of ending the lifetime.
         if (_desktopLifetime.Windows.Contains(_mainWindow))
+        {
             _mainWindow.Close();
+            if (_mainWindow.IsVisible) _allowClose = false;
+        }
         else
             _desktopLifetime.Shutdown();
     }

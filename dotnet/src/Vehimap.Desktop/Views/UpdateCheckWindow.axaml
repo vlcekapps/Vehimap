@@ -30,8 +30,9 @@
                    AutomationProperties.HeadingLevel="1" />
         <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"
                    AutomationProperties.Name="{Binding Summary}"
+                   AutomationProperties.LiveSetting="Polite"
                    AutomationProperties.AutomationId="UpdateSummaryText" />
-        <Border Padding="12" Background="{DynamicResource PanelTint}" CornerRadius="8">
+        <Border IsVisible="{Binding !IsChecking}" Padding="12" Background="{DynamicResource PanelTint}" CornerRadius="8">
           <TextBlock Text="{Binding Details}" TextWrapping="Wrap"
                      AutomationProperties.Name="{Binding Details}"
                      AutomationProperties.AutomationId="UpdateDetailsText" />
@@ -44,6 +45,13 @@
     </ScrollViewer>
 
     <WrapPanel Grid.Row="1" Margin="0,8,0,0" HorizontalAlignment="Right">
+      <Button x:Name="CancelCheckButton"
+              Margin="4"
+              IsVisible="{Binding IsChecking}"
+              Click="OnCloseClick"
+              Content="{i18n:Loc UpdateCheck.Cancel}"
+              AutomationProperties.Name="{i18n:Loc UpdateCheck.Cancel}"
+              AutomationProperties.AutomationId="CancelUpdateCheckButton" />
       <Button x:Name="PrimaryActionButton"
               Margin="4"
               IsVisible="{Binding ShowPrimaryAction}"
@@ -61,12 +69,14 @@
               AutomationProperties.HelpText="{Binding AssetActionHelpText}"
               AutomationProperties.AutomationId="AssetActionButton" />
       <Button x:Name="CopyDetailsButton"
+              IsVisible="{Binding !IsChecking}"
               Margin="4"
               Click="OnCopyDetailsClick"
               Content="{i18n:Loc UpdateCheck.CopyDetails}"
               AutomationProperties.Name="{i18n:Loc UpdateCheck.CopyDetailsName}"
               AutomationProperties.AutomationId="CopyUpdateDetailsButton" />
       <Button x:Name="CloseButton"
+              IsVisible="{Binding !IsChecking}"
               Margin="4"
               Click="OnCloseClick"
               Content="{i18n:Loc Common.Close}"

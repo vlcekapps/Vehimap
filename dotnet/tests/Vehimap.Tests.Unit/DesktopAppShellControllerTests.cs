@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System.Net;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Vehimap.Application;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Models;
@@ -880,8 +881,33 @@ public sealed class DesktopAppShellControllerTests
         Assert.False(shouldClose);
         Assert.False(dialogService.ConfirmDiscardPendingChangesCalled);
         Assert.False(dialogService.ShowUpdateInstallProgressCalled);
+        Assert.Equal(0, dialogService.UpdateDialogCount);
         Assert.True(viewModel.HasPendingEdits);
         Assert.Null(launcher.LastPlan);
+    }
+
+    [Fact]
+    public async Task Cancelled_update_check_does_not_launch_or_block_a_fresh_check()
+    {
+        var dialogs = new StubAppShellDialogService { UpdateResult = UpdateDialogAction.PrimaryAction };
+        var service = new StubUpdateService { WaitForCheck = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var launcher = new StubUpdateInstallLauncher();
+        var controller = new DesktopAppShellController(dialogs, launcher);
+        var shell = CreateViewModel(new VehimapDataRoot(@"C:\vehimap-test", @"C:\vehimap-test\data", true),
+            new StubLegacyDataStore(CreateDataSet()), updateService: service);
+        using var cancellation = new CancellationTokenSource();
+        var first = controller.CheckForUpdatesAsync(null!, shell, cancellation.Token);
+        cancellation.Cancel();
+        Assert.False(await first.WaitAsync(TimeSpan.FromSeconds(3)));
+        Assert.Equal(DesktopLocalization.Localizer.GetString("UpdateCheck.Status.Cancelled"), shell.ShellStatus);
+        Assert.Null(launcher.LastPlan);
+        Assert.False(dialogs.ShowUpdateInstallProgressCalled);
+        service.WaitForCheck.SetResult();
+        dialogs.UpdateResult = UpdateDialogAction.Close;
+        Assert.False(await controller.CheckForUpdatesAsync(null!, shell));
+        Assert.Equal(2, service.CheckCount);
+        Assert.Equal(1, dialogs.UpdateDialogCount);
+        Assert.Equal(dialogs.LastUpdateModel!.Summary, shell.ShellStatus);
     }
 
     [Fact]
@@ -901,6 +927,51 @@ public sealed class DesktopAppShellControllerTests
         Assert.Equal(1, dialogs.UpdateDialogCount);
         Assert.False(await controller.CheckForUpdatesAsync(null!, shell));
         Assert.Equal(2, dialogs.UpdateDialogCount);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Install_aborts_if_the_host_is_hidden_or_has_another_modal_dialog(bool hidden)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(MainWindowViewModelEditingTests));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await session.Dispatch(async () =>
+        {
+            var shell = CreateViewModel(new VehimapDataRoot(@"C:\vehimap-test", @"C:\vehimap-test\data", true),
+                new StubLegacyDataStore(CreateDataSet()), updateService: new StubUpdateService());
+            var owner = new Window();
+            owner.Show();
+            var other = new Window();
+            var discarded = 0;
+            var launcher = new StubUpdateInstallLauncher();
+            var dialogs = new StubAppShellDialogService
+            {
+                UpdateResult = UpdateDialogAction.PrimaryAction,
+                ProgressResult = new UpdateInstallResult(true, "Ready", new UpdateInstallPlan(
+                    "test", "test", "test", "test", 0, "1.0.9") { DiscardStagedFiles = () => discarded++ }),
+                OnPrepare = () =>
+                {
+                    if (hidden) owner.Hide();
+                    else _ = other.ShowDialog(owner);
+                }
+            };
+            try
+            {
+                var controller = new DesktopAppShellController(dialogs, launcher);
+                Assert.False(await controller.CheckForUpdatesAsync(owner, shell));
+                Assert.Equal(1, discarded);
+                Assert.Null(launcher.LastPlan);
+                Assert.Equal(!hidden, other.IsVisible);
+                Assert.Equal(DesktopLocalization.Localizer.GetString("UpdateInstall.CancelledResult"), shell.ShellStatus);
+            }
+            finally
+            {
+                if (other.IsVisible) other.Close();
+                owner.Close();
+            }
+            return true;
+        }, timeout.Token);
     }
 
     [Fact]
@@ -1299,6 +1370,13 @@ public sealed class DesktopAppShellControllerTests
         }
 
         public int UpdateDialogCount { get; private set; }
+
+        public async Task<(UpdateDialogAction Action, UpdateCheckResult? Result)> ShowUpdateCheckAsync(
+            Window owner, Func<CancellationToken, Task<UpdateDialogViewModel>> check, CancellationToken cancellationToken)
+        {
+            var model = await check(cancellationToken);
+            return (await ShowUpdateAsync(owner, model), model.Result);
+        }
         public Action? OnPrepare { get; set; }
 
         public Task<UpdateDialogAction> ShowUpdateAsync(Window owner, UpdateDialogViewModel model)

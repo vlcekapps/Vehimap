@@ -5,6 +5,12 @@ accessibility conformance product. This document is the working checklist that k
 the Avalonia UI aligned with the official accessibility model while we collect evidence
 for a future ACR/VPAT-style report if one is needed.
 
+### Update checks and unsaved forms
+
+- With a slow connection, open Application > Check for updates. Check that Cancel update check has focus and Escape returns to the vehicle list without a late result. Repeat and wait: the same window announces the result via a polite live region, with focus on Copy details, never Install. Check Ctrl+Shift+C and Tab in both languages. Check Escape again after the result appears.
+- Open a workspace in its own window, edit an entry, and try to close the workspace or main window behind it. The draft must remain usable with its original focus. Save with Ctrl+S or explicitly discard with Escape in the editor. Repeat for Settings, maintenance completion and the starter bundle, using each dialog's own confirmation action.
+- Repeat on Windows with NVDA and Narrator. Automated focus and UI Automation property checks do not prove the timing or content of speech.
+
 ### Vehicle identity and focus across lists
 
 For deletion, use two vehicles with the same name but different plates. With NVDA and Narrator, check that Cancel has initial focus, the complete confirmation text is reachable from the keyboard, and the vehicle name, make/model and plate can be read for both a vehicle and a single entry. For a vehicle, verify the count includes closed as well as open faults. Press Escape and verify the original selection and keyboard focus. A cleanup warning must not suggest repeating a successful deletion.

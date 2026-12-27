@@ -781,7 +781,8 @@ public partial class MainWindow : Window
 
             return;
         }
-        RequestFocus(DesktopFocusTarget.VehicleList);
+        if (IsVisible && !_viewModel.HasPendingEdits && !OwnedWindows.Any(child => child.IsDialog && child.IsVisible))
+            RequestFocus(DesktopFocusTarget.VehicleList);
     }
 
     private async void OnExitClick(object? sender, RoutedEventArgs e)

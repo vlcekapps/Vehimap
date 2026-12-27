@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Avalonia.Controls;
+using Avalonia.Automation;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Vehimap.Application;
 using Vehimap.Application.Models;
 using Vehimap.Desktop.Localization;
+using Vehimap.Desktop.Services;
 using Vehimap.Desktop.ViewModels;
 using Vehimap.Desktop.Views;
 using Xunit;
@@ -32,7 +35,8 @@ public sealed partial class MainWindowViewModelEditingTests
                 };
                 var result = dialog.ShowDialog<UpdateDialogAction>(owner);
                 await SettleForm();
-                foreach (var name in new[] { "PrimaryActionButton", "AssetActionButton", "CopyDetailsButton", "CloseButton" })
+                // Start on a non-destructive action even when the primary action would install.
+                foreach (var name in new[] { "CopyDetailsButton", "CloseButton" })
                 {
                     var button = dialog.FindControl<Button>(name)!;
                     AssertInViewport(button, dialog);
@@ -46,11 +50,87 @@ public sealed partial class MainWindowViewModelEditingTests
                 SendChord(dialog, PhysicalKey.PageDown, RawInputModifiers.None);
                 await SettleForm();
                 Assert.True(viewer.Offset.Y > 0);
+                foreach (var name in new[] { "PrimaryActionButton", "AssetActionButton", "CopyDetailsButton" })
+                {
+                    SendChord(dialog, PhysicalKey.Tab, RawInputModifiers.None);
+                    await SettleForm();
+                    var button = dialog.FindControl<Button>(name)!;
+                    AssertInViewport(button, dialog);
+                    Assert.True(button.IsFocused, name);
+                }
                 SendChord(dialog, PhysicalKey.Escape, RawInputModifiers.None);
                 Assert.Equal(UpdateDialogAction.Close, await result);
             }
             finally { DesktopLocalization.Configure(new AppCulturePreferences(previous)); }
         });
+
+    [Theory]
+    [InlineData("close")]
+    [InlineData("escape")]
+    [InlineData("button")]
+    [InlineData("caller")]
+    public Task Pending_update_check_can_be_cancelled_before_the_server_responds(string action) =>
+        WithFormOwner(async owner =>
+        {
+            using var caller = new CancellationTokenSource();
+            var pending = new TaskCompletionSource<UpdateDialogViewModel>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var request = CancellationToken.None;
+            var check = new AvaloniaAppShellDialogService().ShowUpdateCheckAsync(owner, token =>
+            {
+                request = token;
+                return pending.Task;
+            }, caller.Token);
+            await SettleForm();
+            var dialog = Assert.IsType<UpdateCheckWindow>(Assert.Single(owner.OwnedWindows));
+            var button = dialog.FindControl<Button>("CancelCheckButton")!;
+            Assert.True(button.IsFocused);
+            AssertInViewport(button, dialog);
+            Assert.Equal(DesktopLocalization.Localizer.GetString("UpdateCheck.Cancel"), AutomationProperties.GetName(button));
+            Assert.False(dialog.FindControl<Button>("CopyDetailsButton")!.IsEffectivelyVisible);
+            Assert.False(dialog.FindControl<Button>("PrimaryActionButton")!.IsEffectivelyVisible);
+            if (action == "caller") caller.Cancel();
+            else if (action == "close") dialog.Close();
+            else SendChord(dialog, action == "escape" ? PhysicalKey.Escape : PhysicalKey.Space, RawInputModifiers.None);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => check.WaitAsync(TimeSpan.FromSeconds(3)));
+            Assert.True(request.IsCancellationRequested);
+            Assert.False(dialog.IsVisible);
+            pending.SetResult(AvailableUpdate());
+            await SettleForm();
+            Assert.Empty(owner.OwnedWindows);
+            Assert.True(Assert.IsType<UpdateDialogViewModel>(dialog.DataContext).IsChecking);
+        });
+
+    [Fact]
+    public Task Checking_and_results_share_one_window_and_never_focus_install_automatically() =>
+        WithFormOwner(async owner =>
+        {
+            var pending = new TaskCompletionSource<UpdateDialogViewModel>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var check = new AvaloniaAppShellDialogService().ShowUpdateCheckAsync(owner, _ => pending.Task, default);
+            await SettleForm();
+            var dialog = Assert.IsType<UpdateCheckWindow>(Assert.Single(owner.OwnedWindows));
+            Assert.True(dialog.FindControl<Button>("CancelCheckButton")!.IsFocused);
+            var ready = AvailableUpdate();
+            var displayed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            dialog.DataContextChanged += (_, _) => displayed.TrySetResult();
+            pending.SetResult(ready);
+            await displayed.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            await SettleForm();
+            Assert.Same(dialog, Assert.Single(owner.OwnedWindows));
+            Assert.False(dialog.FindControl<Button>("CancelCheckButton")!.IsEffectivelyVisible);
+            Assert.True(dialog.FindControl<Button>("CopyDetailsButton")!.IsFocused);
+            Assert.True(dialog.FindControl<Button>("PrimaryActionButton")!.IsEffectivelyVisible);
+            var summary = Assert.Single(dialog.GetVisualDescendants().OfType<TextBlock>(),
+                control => AutomationProperties.GetAutomationId(control) == "UpdateSummaryText");
+            Assert.Equal(ready.Summary, AutomationProperties.GetName(summary));
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(summary));
+            SendChord(dialog, PhysicalKey.Escape, RawInputModifiers.None);
+            var (action, result) = await check;
+            Assert.Equal(UpdateDialogAction.Close, action);
+            Assert.Same(ready.Result, result);
+        });
+
+    private static UpdateDialogViewModel AvailableUpdate() => new(new UpdateCheckResult(
+        "2.0.0", "2.0.1", true, null, null, null, null, null, true, "Update available"));
 
     [Theory]
     [InlineData("close")]

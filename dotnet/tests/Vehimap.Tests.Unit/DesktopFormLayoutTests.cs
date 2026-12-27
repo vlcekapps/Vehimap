@@ -167,6 +167,35 @@ public sealed partial class MainWindowViewModelEditingTests
             Assert.Null(await result);
         });
 
+    [Theory]
+    [InlineData("settings")]
+    [InlineData("maintenance")]
+    [InlineData("bundle")]
+    public Task Only_closing_the_form_itself_cancels_the_dialog(string kind) =>
+        WithFormOwner(async owner =>
+        {
+            Window dialog = kind switch
+            {
+                "settings" => new SettingsWindow { DataContext = SettingsDialogViewModel.FromSnapshot(
+                    new DesktopSupportedSettingsSnapshot(30, 30, 31, 1000, false, false, true, true, 7, 10), "Ready") },
+                "maintenance" => new MaintenanceCompletionWindow { DataContext =
+                    new MaintenanceCompletionDialogViewModel("Car", "Service", "Ready", true, "2.9.2026", "1234") },
+                _ => new VehicleStarterBundleWindow()
+            };
+            var result = dialog.ShowDialog(owner);
+            try
+            {
+                await SettleForm();
+                owner.Close();
+                Assert.True(dialog.IsVisible && owner.IsVisible);
+                Assert.False(result.IsCompleted);
+                SendChord(dialog, PhysicalKey.Escape, RawInputModifiers.None);
+                await result.WaitAsync(TimeSpan.FromSeconds(3));
+                Assert.True(owner.IsVisible);
+            }
+            finally { if (dialog.IsVisible) dialog.Close(); }
+        });
+
     private static async Task WithFormOwner(Func<Window, Task> test)
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(MainWindowViewModelEditingTests));

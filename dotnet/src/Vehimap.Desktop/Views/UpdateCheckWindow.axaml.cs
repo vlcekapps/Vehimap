@@ -26,17 +26,21 @@ public partial class UpdateCheckWindow : Window
         DialogLayout.EnableKeyboardScrolling(this.FindControl<ScrollViewer>("UpdateDetailsScrollViewer")!);
         Opened += (_, _) => DialogLayout.FitWorkingArea(this);
         AddHandler(InputElement.KeyDownEvent, OnUpdateCheckKeyDown, RoutingStrategies.Tunnel);
-        Opened += (_, _) => Dispatcher.UIThread.Post(() =>
-        {
-            var primaryButton = this.FindControl<Button>("PrimaryActionButton");
-            if (primaryButton is not null && primaryButton.IsVisible)
-            {
-                primaryButton.Focus();
-                return;
-            }
+        Opened += (_, _) => Dispatcher.UIThread.Post(FocusAction);
+    }
 
-            this.FindControl<Button>("CopyDetailsButton")?.Focus();
-        });
+    internal void ShowResult(UpdateDialogViewModel result)
+    {
+        DataContext = result;
+        this.FindControl<ScrollViewer>("UpdateDetailsScrollViewer")!.ScrollToHome();
+        Dispatcher.UIThread.Post(FocusAction);
+    }
+
+    private void FocusAction()
+    {
+        if (!IsVisible || DataContext is not UpdateDialogViewModel model) return;
+        // A key intended for Cancel must never activate the installer when a result arrives.
+        this.FindControl<Button>(model.IsChecking ? "CancelCheckButton" : "CopyDetailsButton")?.Focus();
     }
 
     private void OnPrimaryActionClick(object? sender, RoutedEventArgs e) => Close(UpdateDialogAction.PrimaryAction);
@@ -72,7 +76,7 @@ public partial class UpdateCheckWindow : Window
 
     private async Task CopyDetailsAsync()
     {
-        if (DataContext is not UpdateDialogViewModel model)
+        if (DataContext is not UpdateDialogViewModel { IsChecking: false } model)
         {
             return;
         }

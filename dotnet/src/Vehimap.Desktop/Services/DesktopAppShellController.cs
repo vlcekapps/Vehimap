@@ -246,16 +246,27 @@ internal sealed class DesktopAppShellController
 
     public async Task<bool> CheckForUpdatesAsync(Window owner, MainWindowViewModel shell, CancellationToken cancellationToken = default)
     {
-        if (_updateInProgress || shell.BlockActionDuringWrite()) return false;
+        if (_updateInProgress || shell.BlockDataActionIfEditing(L("UpdateCheck.Title"))) return false;
+        if (OwnerUnavailable()) return false;
         _updateInProgress = true;
+        var downloading = false;
         try
         {
             shell.ShellStatus = L("UpdateCheck.Status.Checking");
-            var result = await shell.CheckForUpdatesAsync(cancellationToken).ConfigureAwait(true);
-            if (shell.BlockActionDuringWrite()) return false;
-            var action = await _dialogService
-                .ShowUpdateAsync(owner, new UpdateDialogViewModel(result, DesktopLocalization.Localizer, shell.CurrentCulturePreferences))
-                .ConfigureAwait(true);
+            var (action, result) = await _dialogService.ShowUpdateCheckAsync(owner, async token =>
+            {
+                var response = await shell.CheckForUpdatesAsync(token);
+                token.ThrowIfCancellationRequested();
+                return new UpdateDialogViewModel(response, DesktopLocalization.Localizer, shell.CurrentCulturePreferences);
+            }, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (shell.BlockDataActionIfEditing(L("UpdateCheck.Title"))) return false;
+            if (result is null || OwnerUnavailable())
+            {
+                shell.ShellStatus = L("UpdateCheck.Status.Cancelled");
+                return false;
+            }
+            shell.ShellStatus = result.Message;
 
             switch (action)
             {
@@ -264,12 +275,17 @@ internal sealed class DesktopAppShellController
                     {
                         var installAction = L("AppShell.Controller.InstallUpdateAction");
                         if (shell.BlockDataActionIfEditing(installAction)) return false;
+                        downloading = true;
                         var installResult = await _dialogService.ShowUpdateInstallProgressAsync(
                                 owner,
                                 new UpdateInstallProgressDialogViewModel(DesktopLocalization.Localizer, shell.CurrentCulturePreferences),
-                                (progress, progressCancellationToken) => shell.PrepareUpdateInstallAsync(result, progress, progressCancellationToken))
+                                async (progress, progressCancellationToken) =>
+                                {
+                                    using var download = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, progressCancellationToken);
+                                    return await shell.PrepareUpdateInstallAsync(result, progress, download.Token);
+                                })
                             .ConfigureAwait(true);
-                        if (installResult.WasCancelled || cancellationToken.IsCancellationRequested)
+                        if (installResult.WasCancelled || cancellationToken.IsCancellationRequested || OwnerUnavailable())
                         {
                             installResult.InstallPlan?.DiscardStagedFiles?.Invoke();
                             shell.ShellStatus = L("UpdateInstall.CancelledResult");
@@ -338,7 +354,12 @@ internal sealed class DesktopAppShellController
                     return false;
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            shell.ShellStatus = L(downloading ? "UpdateInstall.CancelledResult" : "UpdateCheck.Status.Cancelled");
+            return false;
+        }
+        catch (Exception ex)
         {
             shell.ShellStatus = LF("AppShell.Controller.UpdateCheckFailed", UserFacingError(ex));
             return false;
@@ -347,6 +368,9 @@ internal sealed class DesktopAppShellController
         {
             _updateInProgress = false;
         }
+
+        bool OwnerUnavailable() => owner is not null &&
+            (!owner.IsVisible || owner.OwnedWindows.Any(child => child.IsDialog && child.IsVisible));
     }
 
     public async Task<bool> ConfirmDiscardPendingChangesAsync(Window owner, MainWindowViewModel shell, string actionDescription)

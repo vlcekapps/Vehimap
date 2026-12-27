@@ -22,6 +22,83 @@ public sealed partial class MainWindowViewModelEditingTests
         AppBuilder.Configure<Desktop.App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task Refused_editor_close_keeps_the_draft_until_a_real_close(bool useEscape) =>
+        WithFormOwner(async owner =>
+        {
+            var root = new VehimapDataRoot(_tempRoot, Directory.CreateDirectory(Path.Combine(_tempRoot, "data")).FullName, true);
+            var store = new MutableStubLegacyDataStore(BuildBaseDataSet(), cloneOnLoad: true);
+            var vm = CreateViewModel(root, store);
+            var (editor, _) = PrepareDialog("vehicle", vm);
+            var result = editor.ShowDialog<bool>(owner);
+            var refuse = true;
+            editor.Closing += (_, e) => e.Cancel |= refuse;
+            try
+            {
+                await SettleForm();
+                if (useEscape) SendChord(editor, PhysicalKey.Escape, RawInputModifiers.None);
+                else editor.Close();
+                Assert.False(result.IsCompleted);
+                Assert.True(vm.HasPendingEdits);
+                Assert.Equal("Updated", vm.VehicleDetailWorkspace.VehicleEditorName);
+                refuse = false;
+                SendChord(editor, PhysicalKey.Escape, RawInputModifiers.None);
+                Assert.False(await result.WaitAsync(TimeSpan.FromSeconds(3)));
+                Assert.False(vm.HasPendingEdits);
+                Assert.Equal(0, store.SaveCalls);
+            }
+            finally
+            {
+                refuse = false;
+                if (editor.IsVisible) editor.Close();
+            }
+        });
+
+    [Theory]
+    [InlineData("vehicle")]
+    [InlineData("history")]
+    [InlineData("fuel")]
+    [InlineData("reminder")]
+    [InlineData("maintenance")]
+    [InlineData("record")]
+    [InlineData("repair")]
+    public Task Closing_a_parent_window_cannot_discard_or_disable_a_nested_editor(string kind) =>
+        WithFormOwner(async owner =>
+        {
+            var root = new VehimapDataRoot(_tempRoot, Directory.CreateDirectory(Path.Combine(_tempRoot, "data")).FullName, true);
+            var store = new MutableStubLegacyDataStore(BuildBaseDataSet(), cloneOnLoad: true);
+            var vm = CreateViewModel(root, store);
+            var (editor, saved) = PrepareDialog(kind, vm);
+            var workspace = new Window();
+            var workspaceClosed = workspace.ShowDialog(owner);
+            var result = editor.ShowDialog<bool>(workspace);
+            try
+            {
+                await SettleForm();
+                var focused = editor.FocusManager!.GetFocusedElement();
+                Assert.NotNull(focused);
+                owner.Close();
+                workspace.Close();
+                await SettleForm();
+                Assert.True(owner.IsVisible && workspace.IsVisible && editor.IsVisible);
+                Assert.False(result.IsCompleted);
+                Assert.Same(focused, editor.FocusManager.GetFocusedElement());
+                Assert.Equal(0, store.SaveCalls);
+                SendChord(editor, PhysicalKey.S, RawInputModifiers.Control);
+                Assert.True(await result.WaitAsync(TimeSpan.FromSeconds(3)));
+                Assert.True(saved(store.CurrentDataSet));
+                Assert.Equal(1, store.SaveCalls);
+            }
+            finally
+            {
+                if (editor.IsVisible) editor.Close();
+                if (workspace.IsVisible) workspace.Close();
+                await workspaceClosed;
+            }
+        });
+
+    [Theory]
     [InlineData("vehicle", "VehicleEditorNameBox", "Vehicle")]
     [InlineData("history", "HistoryEditorDateBox", "History")]
     [InlineData("fuel", "FuelEditorDateBox", "Fuel")]

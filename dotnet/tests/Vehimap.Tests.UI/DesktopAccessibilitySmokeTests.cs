@@ -71,7 +71,7 @@ public sealed class DesktopAccessibilitySmokeTests
             session.ClickByAccessibilityId("CloseAboutButton");
 
             session.ClickMenuItem("AppMenuRoot", "UpdateCheckButton");
-            Assert.NotNull(session.WaitForElementByAccessibilityId("UpdateCloseButton"));
+            Assert.NotNull(session.WaitForElementByAccessibilityId("UpdateCloseButton", 35));
             session.ClickByAccessibilityId("UpdateCloseButton");
         }
     }
@@ -240,7 +240,7 @@ public sealed class DesktopAccessibilitySmokeTests
             {
                 session.ClickMenuItem("AppMenuRoot", "UpdateCheckButton");
                 Assert.NotNull(session.WaitForElementByAccessibilityId("UpdateCheckWindow"));
-                Assert.NotNull(session.WaitForElementByAccessibilityId("CopyUpdateDetailsButton"));
+                Assert.NotNull(session.WaitForElementByAccessibilityId("CopyUpdateDetailsButton", 35));
                 Assert.NotNull(session.WaitForElementByAccessibilityId("UpdateStatusText"));
 
                 session.ClickByAccessibilityId("CopyUpdateDetailsButton");

@@ -2,6 +2,8 @@
 
 ## Spuštění a běh na pozadí před betou
 
+Kontrola aktualizací je od začátku modální. Přerušení dotazu na server a zrušení stahování jsou různé stavy: po prvním lze hned kontrolu opakovat, při druhém se čeká na dokončení úklidu. Test `Dialogs` očekává po dokončení kontroly fokus na kopírování podrobností, nikoli na instalaci. [Postup pro čtečky a ověření rozepsaného formuláře](docs/ACCESSIBILITY.md#update-checks-and-unsaved-forms).
+
 Desktop při prvním pokusu určí datovou složku pro celou relaci. Po načtení SQLite už opakované načtení neprochází migrací ani inicializací nové databáze. Nedostupná data zastaví úpravy a automatické obnovování přehledů; další pokus vyvolá uživatel. Pro kontrolu použijte `Test-DotnetStorageNightlyGate.ps1` a profil `Recovery` v `Test-DotnetWindowsUi.ps1`. Podrobnosti: [obnova a opětovné načtení](docs/RESTORE-RECOVERY.md#reload-without-initialization).
 
 Automatické spuštění je samostatné pro každý kanál. Zástupce ve Windows, položka XDG v Linuxu a LaunchAgent v macOS patří konkrétnímu spouštěcímu příkazu. Původní společný název se ověřuje podle cíle včetně argumentů. Změna nesouvisejícího nastavení není požadavkem na změnu systému. Při chybě zápisu nastavení se aplikace pokusí obnovit původní stav automatického spuštění.

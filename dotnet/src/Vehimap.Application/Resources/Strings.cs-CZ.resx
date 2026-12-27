@@ -1131,7 +1131,9 @@ Vozidlo: {2}
   <data name="UpdateCheck.Heading.Default" xml:space="preserve"><value>Kontrola aktualizací</value></data>
   <data name="UpdateCheck.Heading.Failed" xml:space="preserve"><value>Kontrola aktualizací se nepodařila</value></data>
   <data name="UpdateCheck.Heading.UpdateAvailable" xml:space="preserve"><value>Je dostupná novější verze</value></data>
-  <data name="UpdateCheck.HelpText" xml:space="preserve"><value>Výsledek kontroly aktualizací. Fokus je na hlavní dostupné akci; Ctrl+Shift+C zkopíruje detaily a Escape dialog zavře.</value></data>
+  <data name="UpdateCheck.HelpText" xml:space="preserve"><value>Escape zruší kontrolu nebo zavře výsledek. Ctrl+Shift+C zkopíruje podrobnosti výsledku.</value></data>
+  <data name="UpdateCheck.Cancel" xml:space="preserve"><value>Zrušit kontrolu aktualizací</value></data>
+  <data name="UpdateCheck.Status.Cancelled" xml:space="preserve"><value>Kontrola aktualizací byla zrušena.</value></data>
   <data name="UpdateCheck.ManualInstallFallback" xml:space="preserve"><value>Aktualizaci je nutné stáhnout a nainstalovat ručně.</value></data>
   <data name="UpdateCheck.Primary.DownloadAsset" xml:space="preserve"><value>Stáhnout balíček</value></data>
   <data name="UpdateCheck.Primary.DownloadAssetHelp" xml:space="preserve"><value>Otevře stažení aktualizačního balíčku v prohlížeči pro ruční instalaci.</value></data>

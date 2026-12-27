@@ -1131,7 +1131,9 @@ Vehicle: {2}
   <data name="UpdateCheck.Heading.Default" xml:space="preserve"><value>Update check</value></data>
   <data name="UpdateCheck.Heading.Failed" xml:space="preserve"><value>Update check failed</value></data>
   <data name="UpdateCheck.Heading.UpdateAvailable" xml:space="preserve"><value>A newer version is available</value></data>
-  <data name="UpdateCheck.HelpText" xml:space="preserve"><value>Update check result. Focus is on the primary available action; Ctrl+Shift+C copies details and Escape closes the dialog.</value></data>
+  <data name="UpdateCheck.HelpText" xml:space="preserve"><value>Escape cancels the check or closes the result. Ctrl+Shift+C copies the result details.</value></data>
+  <data name="UpdateCheck.Cancel" xml:space="preserve"><value>Cancel update check</value></data>
+  <data name="UpdateCheck.Status.Cancelled" xml:space="preserve"><value>Update check cancelled.</value></data>
   <data name="UpdateCheck.ManualInstallFallback" xml:space="preserve"><value>Download and install the update manually.</value></data>
   <data name="UpdateCheck.Primary.DownloadAsset" xml:space="preserve"><value>Download package</value></data>
   <data name="UpdateCheck.Primary.DownloadAssetHelp" xml:space="preserve"><value>Opens the update package download in your browser for manual installation.</value></data>

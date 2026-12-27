@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Avalonia.Controls;
+using Vehimap.Application;
 using Vehimap.Application.Models;
 using Vehimap.Desktop.ViewModels;
 using Vehimap.Desktop.Views;
@@ -23,6 +24,9 @@ internal interface IAppShellDialogService
     Task<AboutDialogAction> ShowAboutAsync(Window owner, AboutDialogViewModel model);
 
     Task<UpdateDialogAction> ShowUpdateAsync(Window owner, UpdateDialogViewModel model);
+
+    Task<(UpdateDialogAction Action, UpdateCheckResult? Result)> ShowUpdateCheckAsync(
+        Window owner, Func<CancellationToken, Task<UpdateDialogViewModel>> check, CancellationToken cancellationToken);
 
     Task<UpdateInstallResult> ShowUpdateInstallProgressAsync(
         Window owner,

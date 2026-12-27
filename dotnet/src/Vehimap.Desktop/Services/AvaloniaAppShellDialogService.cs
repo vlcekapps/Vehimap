@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Avalonia.Controls;
+using Vehimap.Application;
 using Vehimap.Application.Models;
 using Vehimap.Desktop.Localization;
 using Vehimap.Desktop.ViewModels;
@@ -115,6 +116,35 @@ internal sealed class AvaloniaAppShellDialogService : IAppShellDialogService
         };
 
         return await dialog.ShowDialog<UpdateDialogAction>(owner);
+    }
+
+    public async Task<(UpdateDialogAction Action, UpdateCheckResult? Result)> ShowUpdateCheckAsync(
+        Window owner, Func<CancellationToken, Task<UpdateDialogViewModel>> check, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var dialog = new UpdateCheckWindow
+        {
+            DataContext = new UpdateDialogViewModel(null, DesktopLocalization.Localizer)
+        };
+        void CancelPendingCheck(object? sender, EventArgs e) => request.Cancel();
+        dialog.Closed += CancelPendingCheck;
+        try
+        {
+            var action = dialog.ShowDialog<UpdateDialogAction>(owner);
+            request.Token.ThrowIfCancellationRequested();
+            // A cancelled read must not hold the UI open, even if the transport finishes late.
+            var model = await check(request.Token).WaitAsync(request.Token);
+            request.Token.ThrowIfCancellationRequested();
+            dialog.Closed -= CancelPendingCheck;
+            dialog.ShowResult(model);
+            return (await action.WaitAsync(cancellationToken), model.Result);
+        }
+        finally
+        {
+            dialog.Closed -= CancelPendingCheck;
+            if (dialog.IsVisible) dialog.Close(UpdateDialogAction.Close);
+        }
     }
 
     public async Task<UpdateInstallResult> ShowUpdateInstallProgressAsync(

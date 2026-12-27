@@ -9,6 +9,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Změněno
 
+- Zavření nadřazeného okna už nezahodí rozpracované změny v editoru, nastavení, dokončení údržby ani výběr položek balíčku vozidla. Pokud se zavření editoru nepodaří, můžete dál upravovat a ukládat.
+- Kontrolu aktualizací lze zrušit už při čekání na server. Výsledek se zobrazí ve stejném okně s fokusem na „Kopírovat detaily“. Pokud se hlavní okno před instalací skryje nebo otevře jiný dialog, instalátor se nespustí.
+
 - Desktop si po dobu běhu pamatuje původní datovou složku. Pokud při opětovném načítání chybí databáze, pozastaví úpravy místo přepnutí na jinou evidenci nebo založení prázdné databáze. Samotné pracovní soubory SQLite bez databáze také brání vytvoření nové sady.
 - Při chybě načtení lze v nabídce Soubor otevřít a zkopírovat podrobnosti. Opětovné načtení je dostupné z nabídky, akcí na liště i přes F5. Nouzová obnova rozlišuje nedokončený návrat původních souborů od úspěšné výměny s nedokončeným úklidem.
 

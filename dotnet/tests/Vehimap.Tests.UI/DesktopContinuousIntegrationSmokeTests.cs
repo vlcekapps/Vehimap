@@ -187,7 +187,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
 
             session.ClickMenuItem("AppMenuRoot", "UpdateCheckButton");
             Assert.NotNull(session.WaitForElementByAccessibilityId("UpdateCloseButton", 35));
-            session.WaitForFocusedAutomationId(12, "CopyUpdateDetailsButton", "PrimaryActionButton");
+            session.WaitForFocusedAutomationId(12, "CopyUpdateDetailsButton");
             session.SendKeysToActiveElement(Keys.Escape);
             session.WaitForElementToDisappearByAccessibilityId("UpdateCheckWindow");
             session.WaitForFocusedAutomationId(12, "VehicleListBox");

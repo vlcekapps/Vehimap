@@ -227,11 +227,6 @@ internal sealed class EditorDialogLifecycle<TViewModel>
             return;
         }
 
-        if (_viewModel is { } viewModel)
-        {
-            ExecuteCancel(viewModel);
-        }
-
         Close(false);
     }
 
@@ -261,19 +256,16 @@ internal sealed class EditorDialogLifecycle<TViewModel>
         if (_saveInProgress)
         {
             e.Cancel = true;
-            return;
         }
-        if (!_closeRequested && _viewModel is { } viewModel && _isEditing(viewModel))
-        {
-            ExecuteCancel(viewModel);
-        }
-
-        _closeRequested = true;
     }
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        _closeRequested = true;
+        var viewModel = _viewModel;
         UnsubscribeCurrentViewModel();
+        if (viewModel is not null && _isEditing(viewModel))
+            ExecuteCancel(viewModel);
     }
 
     private void ExecuteCancel(TViewModel viewModel)
@@ -289,6 +281,7 @@ internal sealed class EditorDialogLifecycle<TViewModel>
     {
         _closeRequested = true;
         _window.Close(result);
+        if (_window.IsVisible) _closeRequested = false;
     }
 
     private void UnsubscribeCurrentViewModel()

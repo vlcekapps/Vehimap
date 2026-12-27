@@ -603,6 +603,17 @@ speech validation was performed in this pass.
 - Windows local build `2.0.0-nightly.local.20261227173128`: 1,128 unit, 151 compatibility and 37 UI configuration tests passed. The storage subset passed 139 compatibility and 114 unit cases. Package readiness and license checks passed without installation.
 - Of the 74 opt-in UI cases skipped by the solution run, the separate Windows Appium Recovery profile passed 3/3. It checked startup, canceling deletion, and the damaged database flow including the new error details dialog, Tab, Escape and focus return. Local evidence: `dotnet/artifacts/windows-ui/62c94cda30c84cc3a827c4362406b199/windows-ui.trx`. The [speech and copy checks](ACCESSIBILITY.md#reading-a-loading-error) remain manual.
 
+## Modal ownership and update handoff
+
+- Closing an owner could discard an editor's draft before Avalonia knew whether the parent would actually close. All seven editor cases reproduced the failure. An owner-close request now leaves the form open; cancellation runs on actual close. Tests then save the same draft with Ctrl+S. Separate tests veto an editor close and retry Escape, and cover Settings, maintenance completion and the starter bundle.
+- The manifest request previously left the shell interactive until the result arrived. A delayed result could compete with a new dialog. The check now runs inside the result window. Cancel, Escape, title-bar close and caller cancellation abandon the request; a late response cannot reopen the window or update shell status. The result focuses Copy details rather than a download or installer action.
+- After download, recheck the owner, other modal windows, pending edits and writes before handoff. Discard a ready plan if the window was hidden or another dialog appeared. An update-triggered exit on the UI thread no longer posts another dispatcher turn. Tests use an inert launcher, not a live upgrade.
+
+Windows verification, local build `2.0.0-nightly.local.20261227190935`:
+
+- Release solution: 1,148 unit, 151 compatibility and 37 UI configuration tests passed. The storage subset passed 139 compatibility and 114 unit cases. Package metadata, installer checksum and published license checks passed. No installer was run.
+- The solution skipped 74 opt-in UI scenarios. Separate Windows Appium runs passed Dialogs 1/1 and Core 6/6 on isolated copies, including Copy details focus, Escape back to the list, F10, editing, saving, cancelling and startup. Neither run left a Vehimap process behind. Local TRX files under `dotnet/artifacts/windows-ui/`: `5a93fa7449874756b71758811472eae2/windows-ui.trx` and `28788b50155a4f3eb8cfc006a2212539/windows-ui.trx`. Delayed responses and owner close races were exercised in headless tests; [speech and taskbar interaction](ACCESSIBILITY.md#update-checks-and-unsaved-forms) remain manual.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

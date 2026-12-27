@@ -16,7 +16,7 @@ public sealed partial class UpdateDialogViewModel : ObservableObject
     private readonly AppCulturePreferences _culturePreferences;
 
     public UpdateDialogViewModel(
-        UpdateCheckResult result,
+        UpdateCheckResult? result,
         IAppLocalizer? localizer = null,
         AppCulturePreferences? culturePreferences = null,
         IAppDateFormatService? dateFormatService = null,
@@ -28,6 +28,13 @@ public sealed partial class UpdateDialogViewModel : ObservableObject
         _fileSizeFormatService = fileSizeFormatService ?? new AppFileSizeFormatService();
         _culturePreferences = culturePreferences ?? new AppCulturePreferences(CultureInfo.CurrentCulture.Name);
         Result = result;
+        if (result is null)
+        {
+            Heading = _localizer.GetString("UpdateCheck.Heading.Default");
+            Summary = _localizer.GetString("UpdateCheck.Status.Checking");
+            Details = ClipboardText = PrimaryActionLabel = PrimaryActionHelpText = AssetActionHelpText = string.Empty;
+            return;
+        }
         Heading = result.FailureReason is not null
             ? _localizer.GetString(preparationFailed ? "UpdateInstall.FailedHeading" : "UpdateCheck.Heading.Failed")
             : result.IsUpdateAvailable
@@ -54,7 +61,9 @@ public sealed partial class UpdateDialogViewModel : ObservableObject
         AssetActionHelpText = _localizer.GetString("UpdateCheck.AssetActionHelp");
     }
 
-    public UpdateCheckResult Result { get; }
+    public UpdateCheckResult? Result { get; }
+
+    public bool IsChecking => Result is null;
 
     public string Heading { get; }
 
@@ -73,9 +82,9 @@ public sealed partial class UpdateDialogViewModel : ObservableObject
     [ObservableProperty]
     private string statusMessage = string.Empty;
 
-    public bool ShowPrimaryAction => Result.IsUpdateAvailable && (Result.CanInstallAutomatically || !string.IsNullOrWhiteSpace(Result.NotesUrl) || !string.IsNullOrWhiteSpace(Result.AssetUrl));
+    public bool ShowPrimaryAction => Result is { IsUpdateAvailable: true } && (Result.CanInstallAutomatically || !string.IsNullOrWhiteSpace(Result.NotesUrl) || !string.IsNullOrWhiteSpace(Result.AssetUrl));
 
-    public bool ShowSecondaryAssetAction => Result.IsUpdateAvailable && !Result.CanInstallAutomatically && !string.IsNullOrWhiteSpace(Result.AssetUrl) && !string.IsNullOrWhiteSpace(Result.NotesUrl);
+    public bool ShowSecondaryAssetAction => Result is { IsUpdateAvailable: true, CanInstallAutomatically: false } && !string.IsNullOrWhiteSpace(Result.AssetUrl) && !string.IsNullOrWhiteSpace(Result.NotesUrl);
 
     private string BuildDetails(UpdateCheckResult result)
     {

@@ -59,7 +59,7 @@ internal static class ModalWorkspaceWindowHelpers
         var closeConfirmed = false;
         window.Closing += async (_, e) =>
         {
-            if (closeConfirmed || !HasPendingEdits(window.DataContext))
+            if (e.Cancel || closeConfirmed || !HasPendingEdits(window.DataContext))
             {
                 return;
             }

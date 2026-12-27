@@ -809,13 +809,11 @@ public sealed partial class MainWindowViewModel
         var appInfo = _session.GetAppInfo();
         try
         {
-            var result = await _session.CheckForUpdatesAsync(cancellationToken).ConfigureAwait(true);
-            ShellStatus = result.Message;
-            return result;
+            return await _session.CheckForUpdatesAsync(cancellationToken).ConfigureAwait(true);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            ShellStatus = LFO("AppShell.Update.CheckFailed", UserFacingError(ex));
+            var message = LFO("AppShell.Update.CheckFailed", UserFacingError(ex));
             return new UpdateCheckResult(
                 appInfo.AppVersion,
                 string.Empty,
@@ -826,8 +824,8 @@ public sealed partial class MainWindowViewModel
                 null,
                 null,
                 false,
-                ShellStatus,
-                ShellStatus);
+                message,
+                message);
         }
     }
 
