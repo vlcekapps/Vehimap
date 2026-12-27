@@ -538,6 +538,13 @@ Notice focus and keyboard navigation were tested headlessly, not with a screen
 reader. Verify [spoken recovery messages](ACCESSIBILITY.md#restore-notices)
 with NVDA and Narrator before beta.
 
+[Hosted Windows run 52097458945](https://github.com/vlcekapps/Vehimap/actions/runs/52097458945)
+passed all eight capacity scenarios at `c91ab679` on a disposable NTFS volume:
+five ordinary and three emergency restores. The verified original attachment
+tree was restored before space was freed after replacement failure and after
+cancellation. With the original tree unavailable, two failed reloads preserved
+the safety copy and journal until space was freed. All eight retries succeeded.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in
