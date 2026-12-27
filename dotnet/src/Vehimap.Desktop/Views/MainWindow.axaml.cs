@@ -376,6 +376,21 @@ public partial class MainWindow : Window
             return;
         }
 
+        // The shell listens in the tunnel. Let the focused workspace handle
+        // its own refresh/history bindings before the global window shortcuts.
+        if (e.KeyModifiers == KeyModifiers.Control && e.Key is Key.H or Key.R &&
+            e.Source is Control source && source.GetVisualAncestors().OfType<Control>()
+                .Any(control => control is IWorkspaceView && control.KeyBindings.Any(b => b.Gesture?.Matches(e) == true)))
+            return;
+
+        if (VehicleListBox.IsKeyboardFocusWithin &&
+            ((e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None) || (e.Key == Key.U && e.KeyModifiers == KeyModifiers.Control)))
+        {
+            e.Handled = true;
+            OpenVehicleEditorFromCommand(_viewModel?.EditSelectedVehicleCommand, DesktopFocusTarget.VehicleList);
+            return;
+        }
+
         if (e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None)
         {
             if (_viewModel?.IsCurrentWorkspaceEditShortcutContext == true)
@@ -1411,6 +1426,7 @@ public partial class MainWindow : Window
         }
 
         _vehicleEditorDialogOpen = true;
+        var returnToOrigin = viewModel.CaptureEditorReturn(returnFocusTarget);
         try
         {
             var dialog = new VehicleEditorWindow
@@ -1428,7 +1444,8 @@ public partial class MainWindow : Window
         finally
         {
             _vehicleEditorDialogOpen = false;
-            RequestFocus(viewModel.HasPendingEdits ? viewModel.GetPendingEditFocusTarget() : returnFocusTarget);
+            if (viewModel.HasPendingEdits) viewModel.RequestWorkspaceFocus(viewModel.GetPendingEditFocusTarget());
+            else returnToOrigin();
         }
     }
 
@@ -1441,6 +1458,7 @@ public partial class MainWindow : Window
         }
 
         _workspaceEditorDialogOpen = true;
+        var returnToOrigin = viewModel.CaptureEditorReturn(request.ReturnFocusTarget);
         try
         {
             Window dialog = request.Kind switch
@@ -1459,7 +1477,8 @@ public partial class MainWindow : Window
         {
             _workspaceEditorDialogOpen = false;
             // Card controls live in workspace name scopes, not in MainWindow's local focus map.
-            viewModel.RequestWorkspaceFocus(viewModel.HasPendingEdits ? viewModel.GetPendingEditFocusTarget() : request.ReturnFocusTarget);
+            if (viewModel.HasPendingEdits) viewModel.RequestWorkspaceFocus(viewModel.GetPendingEditFocusTarget());
+            else returnToOrigin();
         }
     }
 

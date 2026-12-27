@@ -192,6 +192,9 @@ public sealed partial class MainWindowViewModel
         AuditItems.Clear();
         DashboardAuditItems.Clear();
         DashboardUpcomingTimeline.Clear();
+        AuditWorkspace.SelectedDashboardAuditItem = null;
+        CostWorkspace.SelectedDashboardCostVehicle = null;
+        DashboardWorkspace.SelectedDashboardTimelineItem = null;
         CostVehicles.Clear();
         _currentCostSummary = null;
         VehicleCount = HistoryCount = FuelCount = RecordsCount = RemindersCount = MaintenanceCount = AuditCount = 0;

@@ -9,6 +9,8 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Změněno
 
+- Při otevření z auditu, přehledů nebo hledání Vehimap ověří vozidlo i konkrétní záznam. Pokud ho filtr skrývá, zpřístupní ho. Pokud už neexistuje, upozorní na to místo otevření jiného záznamu.
+- Na dashboardu se úprava vozidla řídí aktivním seznamem. Čtečka dostane v názvu akce i název vozidla. Po uložení nebo zrušení se fokus vrací do původního seznamu. Hledání vozidla bez výsledku už nepřepne kartu ani neskryje termíny celé flotily.
 - Při přerušení obnovy ze zálohy se Vehimap pokusí vrátit ověřené původní přílohy bez další velké kopie. Pokud návrat nelze bezpečně dokončit, zablokuje zápis až do nového načtení. Dokončenou obnovu s nedokončeným úklidem už nehlásí jako neúspěšnou.
 - Hlášení o problémech při obnově lze přečíst a zkopírovat v samostatném dialogu. Při nedostatku místa aplikace poradí, jak pokračovat. Import zálohy ani balíčku vozidla už nenabízí zahození rozpracované editace.
 

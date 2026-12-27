@@ -124,6 +124,10 @@ Každou noc ve 02:17 UTC je naplánované sestavení nové verze nightly. Po ús
 5. V přehledech používejte dashboard, audit dat a chytrého poradce, které upozorní na důležité nebo chybějící informace.
 6. Pravidelně používejte zálohu dat, zejména před většími změnami nebo aktualizacemi.
 
+Na dashboardu se klávesa `F2` vztahuje k vozidlu na vybraném řádku seznamu termínů, nákladů nebo auditu. V levém seznamu vozidel upravíte pomocí `F2` přímo vozidlo vybrané vlevo. Po zavření editoru se vrátíte do původního seznamu.
+
+Pokud při otevření související položky brání jejímu zobrazení filtr, Vehimap jej uvolní a oznámí to ve stavové zprávě. Když už položka neexistuje, neotevře místo ní jiný záznam.
+
 ## Jazyk A Jednotky
 
 Vehimap 2.0 nabízí češtinu a angličtinu. Jazyk vyberete v nastavení aplikace; po uložení aplikaci restartujte, aby se změna projevila všude. Volba `Podle systému` použije češtinu pro český systém, jinak angličtinu.

@@ -545,6 +545,39 @@ tree was restored before space was freed after replacement failure and after
 cancellation. With the original tree unavailable, two failed reloads preserved
 the safety copy and journal until space was freed. All eight retries succeeded.
 
+## 27 December 2026: cross-workspace selection and editor focus
+
+Direct navigation must not substitute a different vehicle or the first row
+when a specific record has disappeared. Check the owning vehicle, entity kind
+and record ID before changing selection. Keep the requested target across a
+discard prompt. When the destination exists but is filtered out, relax only
+the blocking filters and select the visible row. Do not write vehicle filter
+preferences just to reveal an item. Ordinary list refresh and returning from
+a resolved audit issue may select another visible row without opening it.
+
+The dashboard uses the last focused list for shared vehicle actions. A
+selection in the full audit outside the dashboard's eight visible issues
+does not authorize an action in the shorter list. Multiple warnings for one
+record are distinguished by category and title within the current session.
+Searching for a vehicle no longer resets fleet deadlines, the current tab
+or keyboard focus when there are no matches.
+
+Release tests: 1,112 unit, 146 compatibility and 37 UI configuration tests
+passed; 74 opt-in UI scenarios were skipped by that command. The storage
+gate passed 134 compatibility and 91 focused unit cases. Avalonia Headless
+exercised F2 with different vehicles selected in each list, Escape, Ctrl+S,
+Ctrl+H, Ctrl+R, the accessible edit name and an empty search. The local
+Windows build `2.0.0-nightly.local.20261227112825` passed packaging, metadata,
+checksum and license checks without installing the package.
+
+The separate Windows Appium Core run passed 6/6 on isolated copies: startup,
+F10, vehicle save and cancel focus, text cursor navigation and opening a combo
+box with the arrow key. No Vehimap process remained. Local evidence:
+`dotnet/artifacts/windows-ui/904046de516a4e1e872440eaae77ee48/windows-ui.trx`.
+This is not a live screen-reader test of dashboard navigation. Use the
+[manual focus checks](ACCESSIBILITY.md#vehicle-identity-and-focus-across-lists)
+with NVDA and Narrator before beta.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

@@ -339,7 +339,6 @@ public sealed partial class MainWindowViewModel
         HistoryEditorStatus = wasUnplannedRepair
             ? LO("UnplannedRepair.Created")
             : wasNew ? LO("HistoryEditor.Status.Created") : LO("HistoryEditor.Status.Updated");
-        SelectedHistory = FindById(SelectedVehicleHistory, item => item.Id, historyId);
         RequestFocus(wasUnplannedRepair ? DesktopFocusTarget.RecordUnplannedRepairAction : DesktopFocusTarget.HistoryList);
     }
 
@@ -526,7 +525,6 @@ public sealed partial class MainWindowViewModel
         FuelEditorStatus = wasNew
             ? LO("FuelEditor.Status.Created")
             : LO("FuelEditor.Status.Updated");
-        SelectedFuel = FindById(SelectedVehicleFuel, item => item.Id, fuelId);
         RequestFocus(DesktopFocusTarget.FuelList);
     }
 
@@ -717,7 +715,6 @@ public sealed partial class MainWindowViewModel
         MaintenanceEditorStatus = wasNew
             ? LO("MaintenanceEditor.Status.Created")
             : LO("MaintenanceEditor.Status.Updated");
-        SelectedMaintenance = FindById(SelectedVehicleMaintenance, item => item.Id, maintenanceId);
         RequestFocus(DesktopFocusTarget.MaintenanceList);
     }
 
@@ -891,7 +888,6 @@ public sealed partial class MainWindowViewModel
             : string.Empty;
         var message = LWF("MaintenanceCompletion.Status.Completed", FormatDateForDisplay(completedDate), odometerMessage, historyMessage);
         MaintenanceEditorStatus = message;
-        SelectedMaintenance = FindById(SelectedVehicleMaintenance, item => item.Id, updatedPlan.Id);
         RequestFocus(DesktopFocusTarget.MaintenanceList);
         return message;
     }

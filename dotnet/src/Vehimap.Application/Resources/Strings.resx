@@ -1256,6 +1256,10 @@ Vehicle: {2}
   <data name="WorkspaceStatus.AuditRefreshed" xml:space="preserve"><value>Data audit was refreshed.</value></data>
   <data name="WorkspaceStatus.CostRefreshed" xml:space="preserve"><value>Cost overview was refreshed.</value></data>
   <data name="WorkspaceStatus.DashboardRefreshed" xml:space="preserve"><value>Dashboard was refreshed.</value></data>
+  <data name="Navigation.TargetMissing" xml:space="preserve"><value>The selected item is no longer available. Refresh the list and select the item again.</value></data>
+  <data name="Navigation.VehicleRevealed" xml:space="preserve"><value>Vehicle list filters were temporarily relaxed to show the vehicle.</value></data>
+  <data name="Navigation.SearchCleared" xml:space="preserve"><value>The search in the destination list was cleared to show the item.</value></data>
+  <data name="DashboardWorkspace.TargetAction" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="WorkspaceStatus.FuelAnalysisTargetMissing" xml:space="preserve"><value>The related fuel entry could not be found in the current list.</value></data>
   <data name="WorkspaceStatus.FuelAnalysisTargetSelected" xml:space="preserve"><value>The related fuel entry was selected from the analysis summary.</value></data>
   <data name="WorkspaceStatus.GlobalSearchRefreshed" xml:space="preserve"><value>Global search was refreshed.</value></data>

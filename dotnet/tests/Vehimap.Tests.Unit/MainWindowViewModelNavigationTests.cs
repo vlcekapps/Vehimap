@@ -14,6 +14,178 @@ namespace Vehimap.Tests.Unit;
 
 public sealed class MainWindowViewModelNavigationTests
 {
+    [Theory]
+    [InlineData("history", "hist_1")]
+    [InlineData("fuel", "fuel_1")]
+    [InlineData("custom", "rem_1")]
+    [InlineData("maintenance", "mnt_1")]
+    [InlineData("record", "rec_2")]
+    public async Task Timeline_reveals_only_the_requested_row_inside_filtered_workspaces(string kind, string id)
+    {
+        var vm = CreateViewModel();
+        const string missing = "not in these rows";
+        vm.HistoryWorkspace.HistorySearchText = missing;
+        vm.FuelWorkspace.FuelSearchText = missing;
+        vm.ReminderWorkspace.ReminderSearchText = missing;
+        vm.MaintenanceWorkspace.MaintenanceSearchText = missing;
+        vm.RecordWorkspace.RecordSearchText = missing;
+        vm.TimelineWorkspace.SelectedTimelineItem = vm.TimelineWorkspace.SelectedVehicleTimeline
+            .Single(item => item.Kind == kind && item.EntryId == id);
+        await vm.OpenSelectedTimelineItemCommand.ExecuteAsync(null);
+
+        var selections = new[]
+        {
+            vm.HistoryWorkspace.SelectedHistory?.Id, vm.FuelWorkspace.SelectedFuel?.Id,
+            vm.ReminderWorkspace.SelectedReminder?.Id, vm.MaintenanceWorkspace.SelectedMaintenance?.Id,
+            vm.RecordWorkspace.SelectedRecord?.Id
+        };
+        Assert.Equal(id, Assert.Single(selections, value => value is not null));
+        var visible = vm.HistoryWorkspace.VisibleHistoryItems.Select(x => x.Id)
+            .Concat(vm.FuelWorkspace.VisibleFuelItems.Select(x => x.Id))
+            .Concat(vm.ReminderWorkspace.VisibleReminderItems.Select(x => x.Id))
+            .Concat(vm.MaintenanceWorkspace.VisibleMaintenanceItems.Select(x => x.Id))
+            .Concat(vm.RecordWorkspace.VisibleRecordItems.Select(x => x.Id));
+        Assert.Contains(id, visible);
+        Assert.Equal(4, new[] { vm.HistoryWorkspace.HistorySearchText, vm.FuelWorkspace.FuelSearchText,
+            vm.ReminderWorkspace.ReminderSearchText, vm.MaintenanceWorkspace.MaintenanceSearchText,
+            vm.RecordWorkspace.RecordSearchText }.Count(text => text == missing));
+    }
+
+    [Fact]
+    public async Task Vehicle_search_does_not_erase_fleet_deadlines_and_revealing_a_target_preserves_matching_filters()
+    {
+        VehimapDataSet? data = null;
+        var vm = CreateViewModel(configureDataSet: set =>
+        {
+            data = set;
+            set.Settings.SetValue("app", "vehicle_category_filter", "Osobní vozidla");
+            set.Settings.SetValue("app", "hide_inactive_vehicles", "1");
+        });
+        var due = vm.DashboardWorkspace.DashboardUpcomingTimeline.First(item => item.EntryId == "rem_1");
+        vm.DashboardWorkspace.SelectedDashboardTimelineItem = due;
+        vm.VehicleSearchText = "no such vehicle";
+        Assert.Empty(vm.Vehicles);
+        Assert.Contains(due, vm.DashboardWorkspace.DashboardUpcomingTimeline);
+        Assert.Same(due, vm.DashboardWorkspace.SelectedDashboardTimelineItem);
+        vm.ReminderWorkspace.ReminderSearchText = "servis";
+        await vm.OpenSelectedDashboardTimelineItemCommand.ExecuteAsync(null);
+        Assert.Equal("veh_1", vm.SelectedVehicle?.Id);
+        Assert.Equal("rem_1", vm.ReminderWorkspace.SelectedReminder?.Id);
+        Assert.Equal("servis", vm.ReminderWorkspace.ReminderSearchText);
+        Assert.Empty(vm.VehicleSearchText);
+        Assert.Equal("Osobní vozidla", vm.SelectedVehicleCategoryFilter.Value);
+        Assert.True(vm.HideInactiveVehicles);
+
+        vm.SelectedVehicleStatusFilter = vm.VehicleStatusFilters.Single(o => o.Value == "missing_green_card");
+        Assert.Empty(vm.Vehicles);
+        vm.GlobalSearchWorkspace.GlobalSearchText = "Asistence";
+        vm.GlobalSearchWorkspace.SelectedSearchResult = vm.GlobalSearchWorkspace.GlobalSearchResults.Single(x => x.EntityId == "rec_2");
+        await vm.OpenSelectedSearchResultCommand.ExecuteAsync(null);
+        Assert.Equal("rec_2", vm.RecordWorkspace.SelectedRecord?.Id);
+        Assert.Equal("all", vm.SelectedVehicleStatusFilter.Value);
+        Assert.Equal("missing_green_card", data!.Settings.GetValue("app", "vehicle_status_filter"));
+    }
+
+    [Fact]
+    public async Task Audit_never_edits_a_different_vehicle_or_falls_back_to_first_when_the_target_is_stale()
+    {
+        var vm = CreateViewModel(configureDataSet: set =>
+        {
+            set.Vehicles.Add(set.Vehicles[0] with { Id = "veh_2", Name = "Transit" });
+            set.Records.Add(set.Records[0] with { Id = "other", VehicleId = "veh_2" });
+        });
+        var audit = vm.AuditWorkspace.AuditItems.First(item => item.EntityId == "rec_2");
+        vm.SelectedVehicleTabIndex = DesktopTabIndexes.Audit;
+        vm.RecordWorkspace.RecordSearchText = "Asistence";
+        foreach (var target in new[] { audit with { EntityId = "missing" }, audit with { EntityId = "other" },
+            audit with { EntityId = "" }, audit with { VehicleId = "deleted" }, audit with { EntityKind = "unknown" } })
+        {
+            Assert.False(await vm.EditAuditItemAsync(target));
+            Assert.False(vm.HasPendingEdits);
+            Assert.Equal(DesktopTabIndexes.Audit, vm.SelectedVehicleTabIndex);
+            Assert.Equal("veh_1", vm.SelectedVehicle?.Id);
+            Assert.Equal("Asistence", vm.RecordWorkspace.RecordSearchText);
+            Assert.Equal(Vehimap.Desktop.Localization.DesktopLocalization.GetString("Navigation.TargetMissing"), vm.ShellStatus);
+        }
+    }
+
+    [Fact]
+    public void Dashboard_never_acts_on_an_issue_only_visible_in_the_full_audit()
+    {
+        var vm = CreateViewModel(configureDataSet: set =>
+        {
+            for (var i = 0; i < 10; i++)
+                set.Records.Add(set.Records[1] with { Id = $"record_{i}" });
+        });
+        var dashboard = vm.DashboardWorkspace;
+        dashboard.ActivateList(DesktopFocusTarget.DashboardAuditList);
+        vm.AuditWorkspace.SelectedDashboardAuditItem = vm.AuditWorkspace.AuditItems.First(item => !dashboard.AuditItems.Contains(item));
+        Assert.False(dashboard.OpenSelectedDashboardAuditItemCommand.CanExecute(null));
+        Assert.False(dashboard.EditSelectedDashboardVehicleCommand.CanExecute(null));
+        dashboard.SelectedDashboardAuditItem = dashboard.AuditItems.First();
+        Assert.True(dashboard.OpenSelectedDashboardAuditItemCommand.CanExecute(null));
+        Assert.True(dashboard.EditSelectedDashboardVehicleCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Refresh_keeps_the_specific_issue_when_one_entity_has_multiple_warnings()
+    {
+        var vm = CreateViewModel();
+        var first = vm.AuditWorkspace.AuditItems.First(item => item.EntityId == "rec_2");
+        var second = first with { Title = "Second issue" };
+        vm.AuditWorkspace.AuditItems.Add(second);
+        vm.AuditWorkspace.SelectedDashboardAuditItem = second;
+        vm.AuditWorkspace.RefreshVisibleAuditItems();
+        Assert.Same(second, vm.AuditWorkspace.SelectedDashboardAuditItem);
+    }
+
+    [Fact]
+    public async Task Audit_uses_entity_kind_even_if_the_record_id_equals_the_vehicle_id()
+    {
+        var vm = CreateViewModel(configureDataSet: set => set.Records[1] = set.Records[1] with { Id = "veh_1" });
+        var audit = vm.AuditWorkspace.AuditItems.First(item => item.EntityId == "veh_1" && item.EntityKind == "record");
+        Assert.True(await vm.EditAuditItemAsync(audit));
+        Assert.True(vm.RecordWorkspace.IsEditingRecord);
+        Assert.False(vm.VehicleDetailWorkspace.IsEditingVehicle);
+        Assert.Equal("veh_1", vm.RecordWorkspace.SelectedRecord?.Id);
+    }
+
+    [Fact]
+    public async Task Vehicle_cost_navigation_reveals_the_right_vehicle_without_clearing_a_matching_search()
+    {
+        var vm = CreateViewModel(configureDataSet: set =>
+            set.Vehicles.Add(set.Vehicles[0] with { Id = "veh_2", Name = "Transit", MakeModel = "Ford" }));
+        vm.SelectedVehicle = vm.Vehicles.Single(x => x.Id == "veh_2");
+        vm.CostWorkspace.CostSearchText = "Octavia";
+        Assert.Equal("veh_1", vm.CostWorkspace.SelectedDashboardCostVehicle?.VehicleId);
+        await vm.OpenSelectedVehicleCostsCommand.ExecuteAsync(null);
+        Assert.Equal("veh_2", vm.CostWorkspace.SelectedDashboardCostVehicle?.VehicleId);
+        Assert.Empty(vm.CostWorkspace.CostSearchText);
+        vm.CostWorkspace.CostSearchText = "Transit";
+        await vm.OpenSelectedVehicleCostsCommand.ExecuteAsync(null);
+        Assert.Equal("Transit", vm.CostWorkspace.CostSearchText);
+        Assert.Same(Assert.Single(vm.CostWorkspace.VisibleCostVehicles), vm.CostWorkspace.SelectedDashboardCostVehicle);
+    }
+
+    [Fact]
+    public async Task Saving_and_advancing_a_reminder_never_selects_an_invisible_row()
+    {
+        var vm = CreateViewModel();
+        vm.ReminderWorkspace.ReminderSearchText = "servis";
+        vm.EditSelectedReminderCommand.Execute(null);
+        vm.ReminderWorkspace.ReminderEditorTitle = "Check battery";
+        vm.ReminderWorkspace.ReminderEditorNote = "";
+        await vm.SaveReminderCommand.ExecuteAsync(null);
+        Assert.False(vm.ReminderWorkspace.IsEditingReminder);
+        Assert.Empty(vm.ReminderWorkspace.ReminderSearchText);
+        Assert.Same(Assert.Single(vm.ReminderWorkspace.VisibleReminderItems), vm.ReminderWorkspace.SelectedReminder);
+        vm.ReminderWorkspace.ReminderSearchText = "2099";
+        await vm.AdvanceSelectedReminderCommand.ExecuteAsync(null);
+        Assert.Empty(vm.ReminderWorkspace.ReminderSearchText);
+        Assert.Contains("2100", vm.ReminderWorkspace.SelectedReminder?.DueDate);
+        Assert.Same(Assert.Single(vm.ReminderWorkspace.VisibleReminderItems), vm.ReminderWorkspace.SelectedReminder);
+    }
+
     [Fact]
     public void Dashboard_audit_command_opens_matching_record_tab_and_requests_focus()
     {

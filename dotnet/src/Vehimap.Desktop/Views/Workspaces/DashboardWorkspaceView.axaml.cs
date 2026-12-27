@@ -14,8 +14,17 @@ public partial class DashboardWorkspaceView : WorkspaceViewBase<DashboardWorkspa
     public DashboardWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
+        TrackList("DashboardAuditListBox", DesktopFocusTarget.DashboardAuditList);
+        TrackList("DashboardCostListBox", DesktopFocusTarget.DashboardCostList);
+        TrackList("DashboardTimelineListBox", DesktopFocusTarget.DashboardTimelineList);
         RegisterShiftTabBackNavigation("DashboardRefreshButton", "DashboardAuditOpenButton", "DashboardCostOpenButton", "DashboardTimelineOpenButton");
         DataContextChanged += OnDashboardDataContextChanged;
+    }
+
+    private void TrackList(string name, DesktopFocusTarget target)
+    {
+        var list = this.FindControl<ListBox>(name)!;
+        list.GotFocus += (_, _) => ViewModel?.ActivateList(target);
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() => DesktopFocusTarget.DashboardAuditList;

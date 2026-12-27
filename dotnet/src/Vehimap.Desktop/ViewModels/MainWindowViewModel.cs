@@ -466,20 +466,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
             ReminderWorkspace.RefreshVisibleReminderItems(preserveSelection: false);
             MaintenanceWorkspace.RefreshVisibleMaintenanceItems(preserveSelection: false);
             RecordWorkspace.RefreshVisibleRecordItems(preserveSelection: false);
-            DashboardUpcomingTimeline.Clear();
             SelectedHistory = null;
             SelectedFuel = null;
             SelectedReminder = null;
             SelectedMaintenance = null;
             TimelineWorkspace.SelectedTimelineItem = null;
-            AuditWorkspace.SelectedDashboardAuditItem = null;
-            CostWorkspace.SelectedDashboardCostVehicle = null;
-            DashboardWorkspace.SelectedDashboardTimelineItem = null;
             SelectedRecord = null;
-            DashboardWorkspace.DashboardTimelineSummary = LO("Overview.Summary.DashboardInitial");
-            DashboardWorkspace.SelectedDashboardTimelineDetail = LO("DashboardTimeline.Detail.Empty");
-            SelectedVehicleTabIndex = DetailTabIndex;
-            RequestFocus(DesktopFocusTarget.VehicleList);
+            // Rebuilding a filtered list can briefly clear its selection.
+            if (_dataSet.Vehicles.Count == 0)
+            {
+                SelectedVehicleTabIndex = DetailTabIndex;
+                RequestFocus(DesktopFocusTarget.VehicleList);
+            }
             return;
         }
 
@@ -702,7 +700,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanOpenSelectedTimelineItem))]
     private async Task OpenSelectedTimelineItemAsync()
     {
-        if (TimelineWorkspace.SelectedTimelineItem is null)
+        if (TimelineWorkspace.SelectedTimelineItem is not { } target)
         {
             return;
         }
@@ -712,7 +710,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        OpenTimelineItem(TimelineWorkspace.SelectedTimelineItem);
+        OpenTimelineItem(target);
     }
 
     public async Task<bool> HandleCurrentWorkspacePrimaryOpenShortcutAsync()
@@ -974,7 +972,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanOpenSelectedDashboardAuditItem))]
     private async Task OpenSelectedDashboardAuditItemAsync()
     {
-        await OpenAuditItemAsync(AuditWorkspace.SelectedDashboardAuditItem).ConfigureAwait(true);
+        await OpenAuditItemAsync(DashboardWorkspace.VisibleAuditSelection).ConfigureAwait(true);
     }
 
     internal async Task<bool> OpenAuditItemAsync(AuditItemViewModel? item)
@@ -989,8 +987,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return false;
         }
 
-        SelectVehicleAndOpenEntity(item.VehicleId, item.EntityKind, item.EntityId);
-        return true;
+        return SelectVehicleAndOpenEntity(item.VehicleId, item.EntityKind, item.EntityId);
     }
 
     internal async Task<bool> OpenAuditVehicleAsync(AuditItemViewModel? item)
@@ -1005,8 +1002,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return false;
         }
 
-        SelectVehicleAndOpenEntity(item.VehicleId, DesktopEntityKinds.Vehicle, item.VehicleId);
-        return true;
+        return SelectVehicleAndOpenEntity(item.VehicleId, DesktopEntityKinds.Vehicle, item.VehicleId);
     }
 
     internal async Task<bool> EditAuditItemAsync(AuditItemViewModel? item)
@@ -1016,7 +1012,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return false;
         }
 
-        if (IsVehicleAuditTarget(item))
+        var kind = DesktopEntityKinds.Normalize(item.EntityKind);
+        if (kind == DesktopEntityKinds.Vehicle)
         {
             if (!await ConfirmDiscardPendingEditsBeforeNavigationAsync(LO("PendingEdits.Action.EditAuditVehicle")).ConfigureAwait(true))
             {
@@ -1033,13 +1030,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return true;
         }
 
+        if (string.IsNullOrWhiteSpace(item.EntityId)
+            || kind is not (DesktopEntityKinds.History or DesktopEntityKinds.Fuel or DesktopEntityKinds.Record
+                or DesktopEntityKinds.Maintenance or DesktopEntityKinds.Reminder or ApplicationEntityKinds.Repair))
+            return NavigationTargetMissing();
+
         if (!await OpenAuditItemAsync(item).ConfigureAwait(true))
         {
             return false;
         }
 
+        if (kind == ApplicationEntityKinds.Repair) return true;
         SetNextWorkspaceEditorReturnFocusTarget(DesktopFocusTarget.AuditList);
-        StartEditForCurrentAuditTarget(item?.EntityKind ?? string.Empty);
+        StartEditForCurrentAuditTarget(kind);
         return true;
     }
 
@@ -1085,8 +1088,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanEditSelectedDashboardVehicle))]
     private async Task EditSelectedDashboardVehicleAsync()
     {
-        var vehicleId = GetSelectedDashboardVehicleId();
-        if (vehicleId is null)
+        if (DashboardWorkspace.VehicleTarget is not { } target)
         {
             return;
         }
@@ -1096,12 +1098,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        if (!SelectVehicleById(vehicleId))
+        if (!SelectVehicleById(target.Id))
         {
             return;
         }
 
-        SetNextVehicleEditorReturnFocusTarget(GetDashboardVehicleReturnFocusTarget(vehicleId));
+        SetNextVehicleEditorReturnFocusTarget(target.List);
         ExecuteWorkspaceShortcut(EditSelectedVehicleCommand);
     }
 
@@ -1148,15 +1150,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        if (!string.Equals(SelectedVehicle?.Id, vehicleId, StringComparison.Ordinal))
-        {
-            SelectedVehicle = Vehicles.FirstOrDefault(vehicle => string.Equals(vehicle.Id, vehicleId, StringComparison.Ordinal));
-        }
-
-        CostWorkspace.CostSearchText = string.Empty;
-        CostWorkspace.SelectedDashboardCostVehicle = CostVehicles.FirstOrDefault(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal));
-        SelectedVehicleTabIndex = CostTabIndex;
-        RequestFocus(CostWorkspace.SelectedDashboardCostVehicle is null ? DesktopFocusTarget.CostSearch : DesktopFocusTarget.CostList);
+        OpenVehicleCosts(vehicleId);
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenSelectedDashboardCostVehicle))]
@@ -1189,8 +1183,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return false;
         }
 
-        OpenTimelineItem(selectedTimelineItem);
-        return SelectedMaintenance is not null
+        return OpenTimelineItem(selectedTimelineItem)
+            && SelectedMaintenance is not null
             && string.Equals(SelectedMaintenance.Id, selectedTimelineItem.EntryId, StringComparison.Ordinal)
             && CanCompleteSelectedMaintenance;
     }
@@ -1198,7 +1192,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanOpenSelectedVehicleCosts))]
     private async Task OpenSelectedVehicleCostsAsync()
     {
-        if (SelectedVehicle is null)
+        if (SelectedVehicle is not { } vehicle)
         {
             return;
         }
@@ -1208,9 +1202,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        CostWorkspace.SelectedDashboardCostVehicle = FindById(CostVehicles, item => item.VehicleId, SelectedVehicle.Id);
+        OpenVehicleCosts(vehicle.Id);
+    }
+
+    private bool OpenVehicleCosts(string vehicleId)
+    {
+        if (!CostVehicles.Any(item => item.VehicleId == vehicleId)) return NavigationTargetMissing();
+        if (!SelectVehicleById(vehicleId)) return false;
+        if (!CostWorkspace.VisibleCostVehicles.Any(row => row.VehicleId == vehicleId))
+        {
+            CostWorkspace.CostSearchText = string.Empty;
+            ShellStatus = LO("Navigation.SearchCleared");
+        }
+        var target = CostWorkspace.VisibleCostVehicles.FirstOrDefault(row => row.VehicleId == vehicleId);
+        if (target is null) return NavigationTargetMissing();
+        CostWorkspace.SelectedDashboardCostVehicle = target;
         SelectedVehicleTabIndex = CostTabIndex;
         RequestFocus(DesktopFocusTarget.CostList);
+        return true;
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenSelectedDashboardTimelineItem))]
@@ -1233,7 +1242,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanOpenSelectedSearchResult))]
     private async Task OpenSelectedSearchResultAsync()
     {
-        if (GlobalSearchWorkspace.SelectedSearchResult is null)
+        if (GlobalSearchWorkspace.SelectedSearchResult is not { } result)
         {
             return;
         }
@@ -1243,10 +1252,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        SelectVehicleAndOpenEntity(
-            GlobalSearchWorkspace.SelectedSearchResult.VehicleId,
-            GlobalSearchWorkspace.SelectedSearchResult.EntityKind,
-            GlobalSearchWorkspace.SelectedSearchResult.EntityId);
+        SelectVehicleAndOpenEntity(result.VehicleId, result.EntityKind, result.EntityId);
     }
 
     private void Load(string? preferredVehicleId = null, int? preferredTabIndex = null, bool applyLaunchTabPreference = false,
@@ -1555,7 +1561,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         TimelineWorkspace.TimelineSummary = projection.Summary;
         TimelineWorkspace.SelectedTimelineItem = previousSelection is null
             ? SelectedVehicleTimeline.FirstOrDefault()
-            : FindTimelineItem(SelectedVehicleTimeline, previousSelection);
+            : FindTimelineItem(SelectedVehicleTimeline, previousSelection) ?? SelectedVehicleTimeline.FirstOrDefault();
         if (TimelineWorkspace.SelectedTimelineItem is null)
         {
             TimelineWorkspace.SelectedTimelineDetail = LO("TimelineWorkspace.Detail.Empty");
@@ -1667,134 +1673,109 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (!string.IsNullOrWhiteSpace(target.EntryId))
         {
-            return items.FirstOrDefault(item => string.Equals(item.EntryId, target.EntryId, StringComparison.Ordinal))
-                ?? items.FirstOrDefault();
+            return items.FirstOrDefault(item => item.VehicleId == target.VehicleId
+                && item.Kind == target.Kind && item.EntryId == target.EntryId);
         }
 
         return items.FirstOrDefault(item =>
                    string.Equals(item.Kind, target.Kind, StringComparison.Ordinal)
                    && string.Equals(item.Date, target.Date, StringComparison.Ordinal)
                    && string.Equals(item.Title, target.Title, StringComparison.Ordinal)
-                   && string.Equals(item.VehicleId, target.VehicleId, StringComparison.Ordinal))
-               ?? items.FirstOrDefault();
+                   && string.Equals(item.VehicleId, target.VehicleId, StringComparison.Ordinal));
     }
 
-    private string? GetSelectedDashboardVehicleId()
-    {
-        if (!string.IsNullOrWhiteSpace(CostWorkspace.SelectedDashboardCostVehicle?.VehicleId))
-        {
-            return CostWorkspace.SelectedDashboardCostVehicle.VehicleId;
-        }
+    private string? GetSelectedDashboardVehicleId() => DashboardWorkspace.VehicleTarget?.Id;
 
-        if (!string.IsNullOrWhiteSpace(DashboardWorkspace.SelectedDashboardTimelineItem?.VehicleId))
-        {
-            return DashboardWorkspace.SelectedDashboardTimelineItem.VehicleId;
-        }
-
-        if (!string.IsNullOrWhiteSpace(AuditWorkspace.SelectedDashboardAuditItem?.VehicleId))
-        {
-            return AuditWorkspace.SelectedDashboardAuditItem.VehicleId;
-        }
-
-        return null;
-    }
-
-    private void OpenTimelineItem(VehicleTimelineItemViewModel item)
+    private bool OpenTimelineItem(VehicleTimelineItemViewModel item)
     {
         var plan = _navigationCoordinator.BuildForTimeline(item);
-        ApplyNavigationPlan(plan, item);
+        return ApplyNavigationPlan(plan, item);
     }
 
-    private void SelectVehicleAndOpenEntity(string vehicleId, string entityKind, string entityId)
+    private bool SelectVehicleAndOpenEntity(string vehicleId, string entityKind, string entityId)
     {
-        if (string.IsNullOrWhiteSpace(vehicleId))
-        {
-            return;
-        }
-
         if (ApplicationEntityKinds.Normalize(entityKind) == ApplicationEntityKinds.Repair)
         {
-            if (SelectVehicleById(vehicleId)) RepairsRequested?.Invoke(entityId);
-            return;
+            if (!_dataSet.Repairs.Any(item => item.VehicleId == vehicleId && item.Id == entityId))
+                return NavigationTargetMissing();
+            if (!SelectVehicleById(vehicleId)) return false;
+            RepairsRequested?.Invoke(entityId);
+            return true;
         }
 
         var plan = _navigationCoordinator.BuildForEntity(vehicleId, entityKind, entityId);
-        ApplyNavigationPlan(plan);
+        return ApplyNavigationPlan(plan);
     }
 
-    private bool SelectVehicleById(string vehicleId)
+    private bool NavigationTargetMissing()
     {
-        if (string.IsNullOrWhiteSpace(vehicleId))
-        {
-            return false;
-        }
-
-        var vehicle = Vehicles.FirstOrDefault(item => string.Equals(item.Id, vehicleId, StringComparison.Ordinal));
-        if (vehicle is null)
-        {
-            return false;
-        }
-
-        SelectedVehicle = vehicle;
-        return true;
+        ShellStatus = LO("Navigation.TargetMissing");
+        return false;
     }
 
-    private DesktopFocusTarget GetDashboardVehicleReturnFocusTarget(string vehicleId)
+    private bool ApplyNavigationPlan(DesktopNavigationPlan plan, VehicleTimelineItemViewModel? timelineSelection = null)
     {
-        if (string.Equals(CostWorkspace.SelectedDashboardCostVehicle?.VehicleId, vehicleId, StringComparison.Ordinal))
+        // Check the owner and the kind before changing the current selection. IDs
+        // may coincide between tables, and an audit row may have gone stale.
+        if (!string.IsNullOrWhiteSpace(plan.EntityId))
         {
-            return DesktopFocusTarget.DashboardCostList;
+            var exists = plan.SelectionKind switch
+            {
+                DesktopNavigationSelectionKind.History => _dataSet.HistoryEntries.Any(x => x.VehicleId == plan.VehicleId && x.Id == plan.EntityId),
+                DesktopNavigationSelectionKind.Fuel => _dataSet.FuelEntries.Any(x => x.VehicleId == plan.VehicleId && x.Id == plan.EntityId),
+                DesktopNavigationSelectionKind.Reminder => _dataSet.Reminders.Any(x => x.VehicleId == plan.VehicleId && x.Id == plan.EntityId),
+                DesktopNavigationSelectionKind.Maintenance => _dataSet.MaintenancePlans.Any(x => x.VehicleId == plan.VehicleId && x.Id == plan.EntityId),
+                DesktopNavigationSelectionKind.Record => _dataSet.Records.Any(x => x.VehicleId == plan.VehicleId && x.Id == plan.EntityId),
+                _ => true
+            };
+            if (!exists) return NavigationTargetMissing();
         }
 
-        if (string.Equals(DashboardWorkspace.SelectedDashboardTimelineItem?.VehicleId, vehicleId, StringComparison.Ordinal))
-        {
-            return DesktopFocusTarget.DashboardTimelineList;
-        }
-
-        return DesktopFocusTarget.DashboardAuditList;
-    }
-
-    private static bool IsVehicleAuditTarget(AuditItemViewModel item)
-    {
-        return string.IsNullOrWhiteSpace(item.EntityKind)
-            || string.Equals(DesktopEntityKinds.Normalize(item.EntityKind), DesktopEntityKinds.Vehicle, StringComparison.Ordinal)
-            || string.Equals(item.EntityId, item.VehicleId, StringComparison.Ordinal);
-    }
-
-    private void ApplyNavigationPlan(DesktopNavigationPlan plan, VehicleTimelineItemViewModel? timelineSelection = null)
-    {
-        if (!string.IsNullOrWhiteSpace(plan.VehicleId)
-            && !string.Equals(SelectedVehicle?.Id, plan.VehicleId, StringComparison.Ordinal))
-        {
-            SelectedVehicle = Vehicles.FirstOrDefault(vehicle => string.Equals(vehicle.Id, plan.VehicleId, StringComparison.Ordinal));
-        }
-
+        if (!SelectVehicleById(plan.VehicleId) || !SelectVisibleEntry(plan.TabIndex, plan.EntityId)) return false;
         if (timelineSelection is not null)
         {
-            TimelineWorkspace.SelectedTimelineItem = FindTimelineItem(SelectedVehicleTimeline, timelineSelection);
+            TimelineWorkspace.SelectedTimelineItem = FindTimelineItem(SelectedVehicleTimeline, timelineSelection)
+                ?? TimelineWorkspace.SelectedTimelineItem;
         }
 
         SelectedVehicleTabIndex = plan.TabIndex;
-        switch (plan.SelectionKind)
+        RequestFocus(plan.FocusTarget);
+        return true;
+    }
+
+    private bool SelectVisibleEntry(int tabIndex, string? id)
+    {
+        // An overview with no specific target keeps the visible list selection.
+        if (string.IsNullOrWhiteSpace(id)) return true;
+        switch (tabIndex)
         {
-            case DesktopNavigationSelectionKind.History:
-                SelectedHistory = FindById(SelectedVehicleHistory, item => item.Id, plan.EntityId ?? string.Empty);
-                break;
-            case DesktopNavigationSelectionKind.Fuel:
-                SelectedFuel = FindById(SelectedVehicleFuel, item => item.Id, plan.EntityId ?? string.Empty);
-                break;
-            case DesktopNavigationSelectionKind.Reminder:
-                SelectedReminder = FindById(SelectedVehicleReminders, item => item.Id, plan.EntityId ?? string.Empty);
-                break;
-            case DesktopNavigationSelectionKind.Maintenance:
-                SelectedMaintenance = FindById(SelectedVehicleMaintenance, item => item.Id, plan.EntityId ?? string.Empty);
-                break;
-            case DesktopNavigationSelectionKind.Record:
-                SelectedRecord = FindById(SelectedVehicleRecords, item => item.Id, plan.EntityId ?? string.Empty);
-                break;
+            case HistoryTabIndex:
+                return Reveal(HistoryWorkspace.VisibleHistoryItems, x => x.Id, () => HistoryWorkspace.HistorySearchText = string.Empty, x => SelectedHistory = x);
+            case FuelTabIndex:
+                return Reveal(FuelWorkspace.VisibleFuelItems, x => x.Id, () => FuelWorkspace.FuelSearchText = string.Empty, x => SelectedFuel = x);
+            case ReminderTabIndex:
+                return Reveal(ReminderWorkspace.VisibleReminderItems, x => x.Id, () => ReminderWorkspace.ReminderSearchText = string.Empty, x => SelectedReminder = x);
+            case MaintenanceTabIndex:
+                return Reveal(MaintenanceWorkspace.VisibleMaintenanceItems, x => x.Id, () => MaintenanceWorkspace.MaintenanceSearchText = string.Empty, x => SelectedMaintenance = x);
+            case RecordTabIndex:
+                return Reveal(RecordWorkspace.VisibleRecordItems, x => x.Id, () => RecordWorkspace.RecordSearchText = string.Empty, x => SelectedRecord = x);
+            default:
+                return true;
         }
 
-        RequestFocus(plan.FocusTarget);
+        bool Reveal<T>(IEnumerable<T> visible, Func<T, string> key, Action clearSearch, Action<T> select) where T : class
+        {
+            var target = visible.FirstOrDefault(item => key(item) == id);
+            if (target is null)
+            {
+                clearSearch();
+                target = visible.FirstOrDefault(item => key(item) == id);
+                if (target is null) return NavigationTargetMissing();
+                ShellStatus = LO("Navigation.SearchCleared");
+            }
+            select(target);
+            return true;
+        }
     }
 
     private void StartEditForCurrentAuditTarget(string entityKind)
@@ -1817,9 +1798,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 break;
             case DesktopEntityKinds.Reminder:
                 ExecuteWorkspaceShortcut(EditSelectedReminderCommand);
-                break;
-            default:
-                ExecuteWorkspaceShortcut(EditSelectedVehicleCommand);
                 break;
         }
     }

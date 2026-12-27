@@ -14,5 +14,11 @@ public sealed record AuditItemViewModel(
     public string AccessibleLabel =>
         $"{Severity}, {VehicleName}, {Title}, {Category}, {Message}";
 
+    // One entity may have several issues, each with a separate category or title.
+    internal static AuditItemViewModel? FindIssue(IEnumerable<AuditItemViewModel> rows, AuditItemViewModel? previous) =>
+        previous is null ? null : rows.FirstOrDefault(row => row.VehicleId == previous.VehicleId
+            && row.EntityKind == previous.EntityKind && row.EntityId == previous.EntityId
+            && row.Category == previous.Category && row.Title == previous.Title);
+
     public override string ToString() => AccessibleLabel;
 }

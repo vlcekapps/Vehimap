@@ -76,31 +76,31 @@
                 Margin="0,0,10,8"
                 Command="{Binding OpenSelectedDashboardVehicleCommand}"
                 Content="{i18n:Loc DashboardWorkspace.OpenVehicle}"
-                AutomationProperties.Name="{i18n:Loc DashboardWorkspace.OpenVehicleName}"
+                AutomationProperties.Name="{Binding OpenVehicleName}"
                 AutomationProperties.AutomationId="DashboardOpenVehicleButton" />
         <Button x:Name="DashboardVehicleHistoryButton"
                 Margin="0,0,10,8"
                 Command="{Binding OpenSelectedDashboardVehicleHistoryCommand}"
                 Content="{i18n:Loc DashboardWorkspace.VehicleHistory}"
-                AutomationProperties.Name="{i18n:Loc DashboardWorkspace.VehicleHistoryName}"
+                AutomationProperties.Name="{Binding VehicleHistoryName}"
                 AutomationProperties.AutomationId="DashboardVehicleHistoryButton" />
         <Button x:Name="DashboardVehicleCostsButton"
                 Margin="0,0,10,8"
                 Command="{Binding OpenSelectedDashboardVehicleCostsCommand}"
                 Content="{i18n:Loc DashboardWorkspace.VehicleCosts}"
-                AutomationProperties.Name="{i18n:Loc DashboardWorkspace.VehicleCostsName}"
+                AutomationProperties.Name="{Binding VehicleCostsName}"
                 AutomationProperties.AutomationId="DashboardVehicleCostsButton" />
         <Button x:Name="DashboardCompleteMaintenanceButton"
                 Margin="0,0,10,8"
                 Command="{Binding CompleteSelectedDashboardMaintenanceCommand}"
                 Content="{i18n:Loc DashboardWorkspace.CompleteMaintenance}"
-                AutomationProperties.Name="{i18n:Loc DashboardWorkspace.CompleteMaintenanceName}"
+                AutomationProperties.Name="{Binding CompleteMaintenanceName}"
                 AutomationProperties.AutomationId="DashboardCompleteMaintenanceButton" />
         <Button x:Name="DashboardEditVehicleButton"
                 Margin="0,0,10,8"
                 Command="{Binding EditSelectedDashboardVehicleCommand}"
                 Content="{i18n:Loc DashboardWorkspace.EditVehicle}"
-                AutomationProperties.Name="{i18n:Loc DashboardWorkspace.EditVehicleName}"
+                AutomationProperties.Name="{Binding EditVehicleName}"
                 AutomationProperties.AutomationId="DashboardEditVehicleButton" />
       </WrapPanel>
     </StackPanel>

@@ -40,7 +40,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanOpenSelectedUpcomingOverviewItem))]
     private async Task OpenSelectedUpcomingOverviewItemAsync()
     {
-        if (UpcomingOverviewWorkspace.SelectedUpcomingOverviewItem is null)
+        if (UpcomingOverviewWorkspace.SelectedUpcomingOverviewItem is not { } target)
         {
             return;
         }
@@ -50,13 +50,13 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        OpenOverviewTimelineItem(UpcomingOverviewWorkspace.SelectedUpcomingOverviewItem);
+        OpenOverviewTimelineItem(target);
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenSelectedUpcomingOverviewVehicle))]
     private async Task OpenSelectedUpcomingOverviewVehicleAsync()
     {
-        if (UpcomingOverviewWorkspace.SelectedUpcomingOverviewItem is null)
+        if (UpcomingOverviewWorkspace.SelectedUpcomingOverviewItem is not { } target)
         {
             return;
         }
@@ -66,16 +66,13 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        SelectVehicleAndOpenEntity(
-            UpcomingOverviewWorkspace.SelectedUpcomingOverviewItem.VehicleId,
-            DesktopEntityKinds.Vehicle,
-            UpcomingOverviewWorkspace.SelectedUpcomingOverviewItem.VehicleId);
+        SelectVehicleAndOpenEntity(target.VehicleId, DesktopEntityKinds.Vehicle, target.VehicleId);
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenSelectedOverdueOverviewItem))]
     private async Task OpenSelectedOverdueOverviewItemAsync()
     {
-        if (OverdueOverviewWorkspace.SelectedOverdueOverviewItem is null)
+        if (OverdueOverviewWorkspace.SelectedOverdueOverviewItem is not { } target)
         {
             return;
         }
@@ -85,13 +82,13 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        OpenTimelineItem(OverdueOverviewWorkspace.SelectedOverdueOverviewItem);
+        OpenTimelineItem(target);
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenSelectedOverdueOverviewVehicle))]
     private async Task OpenSelectedOverdueOverviewVehicleAsync()
     {
-        if (OverdueOverviewWorkspace.SelectedOverdueOverviewItem is null)
+        if (OverdueOverviewWorkspace.SelectedOverdueOverviewItem is not { } target)
         {
             return;
         }
@@ -101,10 +98,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        SelectVehicleAndOpenEntity(
-            OverdueOverviewWorkspace.SelectedOverdueOverviewItem.VehicleId,
-            DesktopEntityKinds.Vehicle,
-            OverdueOverviewWorkspace.SelectedOverdueOverviewItem.VehicleId);
+        SelectVehicleAndOpenEntity(target.VehicleId, DesktopEntityKinds.Vehicle, target.VehicleId);
     }
 
     private void RefreshFleetOverviews()

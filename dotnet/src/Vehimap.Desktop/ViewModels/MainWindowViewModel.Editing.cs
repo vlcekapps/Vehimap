@@ -143,7 +143,6 @@ public sealed partial class MainWindowViewModel
         ReminderEditorStatus = wasNew
             ? LO("ReminderEditor.Status.Created")
             : LO("ReminderEditor.Status.Updated");
-        SelectedReminder = FindById(SelectedVehicleReminders, item => item.Id, reminderId);
         RequestFocus(DesktopFocusTarget.ReminderList);
     }
 
@@ -217,7 +216,6 @@ public sealed partial class MainWindowViewModel
         }
 
         ReminderEditorStatus = LFO("ReminderEditor.Status.Advanced", FormatDateForDisplay(nextDueDate));
-        SelectedReminder = FindById(SelectedVehicleReminders, item => item.Id, updatedReminder.Id);
         RequestFocus(DesktopFocusTarget.ReminderList);
     }
 
@@ -444,7 +442,6 @@ public sealed partial class MainWindowViewModel
         RecordEditorStatus = existingRecord is null
             ? LO("RecordEditor.Status.Created")
             : LO("RecordEditor.Status.Updated");
-        SelectedRecord = FindById(SelectedVehicleRecords, item => item.Id, recordId);
         RequestFocus(DesktopFocusTarget.RecordList);
     }
 
@@ -666,31 +663,17 @@ public sealed partial class MainWindowViewModel
 
         SelectedVehicleTabIndex = tabIndex;
 
-        if (tabIndex == ReminderTabIndex)
+        // RefreshShellFromSessionState has already rebuilt the visible, sorted
+        // lists. Never put a hidden row back into a bound selection.
+        SelectVisibleEntry(tabIndex, tabIndex switch
         {
-            PopulateVehicleReminders(vehicleId);
-            SelectedReminder = FindById(SelectedVehicleReminders, item => item.Id, reminderId ?? string.Empty);
-        }
-        else if (tabIndex == HistoryTabIndex)
-        {
-            PopulateVehicleHistory(vehicleId);
-            SelectedHistory = FindById(SelectedVehicleHistory, item => item.Id, historyId ?? string.Empty);
-        }
-        else if (tabIndex == FuelTabIndex)
-        {
-            PopulateVehicleFuel(vehicleId);
-            SelectedFuel = FindById(SelectedVehicleFuel, item => item.Id, fuelId ?? string.Empty);
-        }
-        else if (tabIndex == MaintenanceTabIndex)
-        {
-            PopulateVehicleMaintenance(vehicleId);
-            SelectedMaintenance = FindById(SelectedVehicleMaintenance, item => item.Id, maintenanceId ?? string.Empty);
-        }
-        else if (tabIndex == RecordTabIndex)
-        {
-            PopulateVehicleRecords(vehicleId);
-            SelectedRecord = FindById(SelectedVehicleRecords, item => item.Id, recordId ?? string.Empty);
-        }
+            ReminderTabIndex => reminderId,
+            HistoryTabIndex => historyId,
+            FuelTabIndex => fuelId,
+            MaintenanceTabIndex => maintenanceId,
+            RecordTabIndex => recordId,
+            _ => null
+        });
 
         RequestBackgroundRefresh();
         return true;

@@ -111,6 +111,25 @@ internal sealed class DesktopProjectionService
             BuildVehicleListSummary(filteredVehicles.Count, dataSet.Vehicles.Count, filters));
     }
 
+    internal DesktopVehicleListFilters RelaxFiltersForVehicle(
+        DesktopVehicleListFilters filters, Vehicle vehicle, VehicleMeta? meta, IReadOnlyCollection<AuditItem> auditItems,
+        IReadOnlyList<VehicleTimelineItem> deadlines)
+    {
+        var issues = auditItems.Where(item => item.VehicleId == vehicle.Id).ToArray();
+        var distanceAlert = issues.Where(item => item.DistanceAttention >= DeadlineAttention.Upcoming)
+            .MaxBy(item => item.DistanceAttention);
+        var summary = BuildVehicleStatusSummary(vehicle, meta, issues.Length, deadlines, distanceAlert);
+        return filters with
+        {
+            SearchText = MatchesVehicleSearch(vehicle, meta, summary, filters.SearchText) ? filters.SearchText : string.Empty,
+            SelectedCategory = MatchesVehicleCategory(vehicle, filters.SelectedCategory)
+                ? filters.SelectedCategory : MainWindowViewModel.VehicleCategoryAllFilterKey,
+            StatusFilter = MatchesVehicleStatusFilter(vehicle, deadlines, distanceAlert, filters.StatusFilter)
+                ? filters.StatusFilter : MainWindowViewModel.VehicleStatusAllFilterKey,
+            HideInactiveVehicles = filters.HideInactiveVehicles && !IsVehicleInactive(meta)
+        };
+    }
+
     public IReadOnlyList<AuditItemViewModel> BuildAuditItems(IReadOnlyList<AuditItem> auditItems) =>
         auditItems
             .Select(item => new AuditItemViewModel(

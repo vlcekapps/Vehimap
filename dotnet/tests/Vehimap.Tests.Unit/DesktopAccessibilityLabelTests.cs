@@ -56,7 +56,8 @@ public sealed class DesktopAccessibilityLabelTests
         Assert.Contains("AutomationProperties.HelpText=\"{Binding HistoryEditorTypeExample}\"", editor);
         Assert.Contains("AutomationProperties.IsRequiredForForm=\"True\"", editor);
         Assert.Contains("AutomationProperties.HeadingLevel=\"1\"", editor);
-        Assert.Contains("viewModel.RequestWorkspaceFocus(viewModel.HasPendingEdits ? viewModel.GetPendingEditFocusTarget() : request.ReturnFocusTarget)", ReadViewFile("MainWindow.axaml.cs"));
+        Assert.Contains("viewModel.CaptureEditorReturn(request.ReturnFocusTarget)", ReadViewFile("MainWindow.axaml.cs"));
+        Assert.Contains("viewModel.CaptureEditorReturn(returnFocusTarget)", ReadViewFile("MainWindow.axaml.cs"));
     }
 
     [Fact]

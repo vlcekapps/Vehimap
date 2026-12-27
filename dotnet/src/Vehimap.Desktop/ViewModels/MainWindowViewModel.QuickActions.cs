@@ -234,15 +234,13 @@ public sealed partial class MainWindowViewModel
         if (attentionItems.FirstOrDefault() is { } timelineItem)
         {
             ShellStatus = LFO("QuickActions.Status.OpenedBackgroundTimeline", timelineItem.VehicleName, timelineItem.Title, timelineItem.Date);
-            OpenTimelineItem(timelineItem);
-            return true;
+            return OpenTimelineItem(timelineItem);
         }
 
         if (NotificationAuditItems.FirstOrDefault() is { } auditItem)
         {
             ShellStatus = LFO("QuickActions.Status.OpenedBackgroundAudit", auditItem.VehicleName, auditItem.Title);
-            SelectVehicleAndOpenEntity(auditItem.VehicleId, auditItem.EntityKind, auditItem.EntityId);
-            return true;
+            return SelectVehicleAndOpenEntity(auditItem.VehicleId, auditItem.EntityKind, auditItem.EntityId);
         }
 
         ShellStatus = LO("QuickActions.Status.NoBackgroundNotification");

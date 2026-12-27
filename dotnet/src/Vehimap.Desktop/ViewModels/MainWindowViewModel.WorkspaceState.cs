@@ -437,7 +437,7 @@ public sealed partial class MainWindowViewModel
     private string RecordEditorPathInputHelp => RecordWorkspace.RecordEditorPathInputHelp;
 
     public bool CanOpenSelectedTimelineItem => TimelineWorkspace.SelectedTimelineItem is not null;
-    public bool CanOpenSelectedDashboardAuditItem => AuditWorkspace.SelectedDashboardAuditItem is not null;
+    public bool CanOpenSelectedDashboardAuditItem => DashboardWorkspace.VisibleAuditSelection is not null;
     public bool CanOpenSelectedDashboardCostVehicle => CostWorkspace.SelectedDashboardCostVehicle is not null;
     public bool CanOpenSelectedDashboardTimelineItem => DashboardWorkspace.SelectedDashboardTimelineItem is not null;
     public bool CanOpenSelectedDashboardVehicle => GetSelectedDashboardVehicleId() is not null;
@@ -471,17 +471,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        if (!string.IsNullOrWhiteSpace(FuelWorkspace.FuelSearchText))
-        {
-            FuelWorkspace.FuelSearchText = string.Empty;
-        }
-        else
-        {
-            FuelWorkspace.RefreshVisibleFuelItems();
-        }
-
-        var target = FuelWorkspace.VisibleFuelItems.FirstOrDefault(item => string.Equals(item.Id, fuelEntryId, StringComparison.Ordinal));
-        if (target is null)
+        if (!SelectedVehicleFuel.Any(item => item.Id == fuelEntryId) || !SelectVisibleEntry(FuelTabIndex, fuelEntryId))
         {
             FuelEditorStatus = LO("WorkspaceStatus.FuelAnalysisTargetMissing");
             RequestFocus(DesktopFocusTarget.FuelList);
@@ -489,7 +479,6 @@ public sealed partial class MainWindowViewModel
         }
 
         SelectedVehicleTabIndex = FuelTabIndex;
-        SelectedFuel = target;
         FuelEditorStatus = LO("WorkspaceStatus.FuelAnalysisTargetSelected");
         RequestFocus(DesktopFocusTarget.FuelList);
     }
@@ -508,17 +497,12 @@ public sealed partial class MainWindowViewModel
 
         if (string.Equals(DesktopEntityKinds.Normalize(item.EntityKind), DesktopEntityKinds.Costs, StringComparison.Ordinal))
         {
-            SelectSmartAdvisorVehicle(item.VehicleId);
-            SelectedVehicleTabIndex = CostTabIndex;
-            CostWorkspace.SelectedDashboardCostVehicle = CostVehicles.FirstOrDefault(vehicle =>
-                string.Equals(vehicle.VehicleId, item.VehicleId, StringComparison.Ordinal));
-            CostWorkspace.RefreshVisibleCostVehicles();
+            if (!OpenVehicleCosts(item.VehicleId)) return false;
             ShellStatus = LO("WorkspaceStatus.SmartAdvisorOpenedCosts");
-            RequestFocus(DesktopFocusTarget.CostList);
             return true;
         }
 
-        SelectVehicleAndOpenEntity(item.VehicleId, item.EntityKind, item.EntityId);
+        if (!SelectVehicleAndOpenEntity(item.VehicleId, item.EntityKind, item.EntityId)) return false;
         ShellStatus = LO("WorkspaceStatus.SmartAdvisorOpenedEntity");
         return true;
     }
@@ -535,22 +519,11 @@ public sealed partial class MainWindowViewModel
             return false;
         }
 
-        SelectSmartAdvisorVehicle(item.VehicleId);
+        if (!SelectVehicleById(item.VehicleId)) return false;
         SelectedVehicleTabIndex = DetailTabIndex;
         ShellStatus = LO("WorkspaceStatus.SmartAdvisorOpenedVehicle");
         RequestFocus(DesktopFocusTarget.VehicleList);
         return true;
-    }
-
-    private void SelectSmartAdvisorVehicle(string vehicleId)
-    {
-        if (string.IsNullOrWhiteSpace(vehicleId))
-        {
-            return;
-        }
-
-        SelectedVehicle = Vehicles.FirstOrDefault(vehicle => string.Equals(vehicle.Id, vehicleId, StringComparison.Ordinal))
-            ?? SelectedVehicle;
     }
 
     internal void NotifyHistoryWorkspaceSelectionChanged()
@@ -697,14 +670,8 @@ public sealed partial class MainWindowViewModel
     internal void NotifyAuditWorkspaceSelectionChanged()
     {
         DashboardWorkspace.NotifyDashboardAuditSelectionChanged();
-        OnPropertyChanged(nameof(CanOpenSelectedDashboardVehicleHistory));
-        OnPropertyChanged(nameof(CanOpenSelectedDashboardVehicleCosts));
         OpenSelectedDashboardAuditItemCommand.NotifyCanExecuteChanged();
-        OpenSelectedDashboardVehicleCommand.NotifyCanExecuteChanged();
-        EditSelectedDashboardVehicleCommand.NotifyCanExecuteChanged();
-        OpenSelectedDashboardVehicleHistoryCommand.NotifyCanExecuteChanged();
-        OpenSelectedDashboardVehicleCostsCommand.NotifyCanExecuteChanged();
-        DashboardWorkspace.NotifyDashboardActionStateChanged();
+        NotifyDashboardVehicleTargetChanged();
     }
 
     internal void RefreshAuditWorkspace()
@@ -734,16 +701,10 @@ public sealed partial class MainWindowViewModel
     internal void NotifyCostWorkspaceSelectionChanged()
     {
         DashboardWorkspace.NotifyDashboardCostSelectionChanged();
-        OnPropertyChanged(nameof(CanOpenSelectedDashboardVehicleHistory));
-        OnPropertyChanged(nameof(CanOpenSelectedDashboardVehicleCosts));
         OpenSelectedDashboardCostVehicleCommand.NotifyCanExecuteChanged();
-        OpenSelectedDashboardVehicleCommand.NotifyCanExecuteChanged();
-        EditSelectedDashboardVehicleCommand.NotifyCanExecuteChanged();
-        OpenSelectedDashboardVehicleHistoryCommand.NotifyCanExecuteChanged();
-        OpenSelectedDashboardVehicleCostsCommand.NotifyCanExecuteChanged();
         ExportSelectedVehicleCostDetailCommand.NotifyCanExecuteChanged();
         ExportSelectedVehicleCostReportCommand.NotifyCanExecuteChanged();
-        DashboardWorkspace.NotifyDashboardActionStateChanged();
+        NotifyDashboardVehicleTargetChanged();
     }
 
     internal void RefreshCostWorkspace()
@@ -777,6 +738,13 @@ public sealed partial class MainWindowViewModel
     internal void NotifyDashboardWorkspaceTimelineSelectionChanged()
     {
         OpenSelectedDashboardTimelineItemCommand.NotifyCanExecuteChanged();
+        NotifyDashboardVehicleTargetChanged();
+    }
+
+    internal void NotifyDashboardVehicleTargetChanged()
+    {
+        OnPropertyChanged(nameof(CanOpenSelectedDashboardVehicle));
+        OnPropertyChanged(nameof(CanEditSelectedDashboardVehicle));
         OnPropertyChanged(nameof(CanOpenSelectedDashboardVehicleHistory));
         OnPropertyChanged(nameof(CanOpenSelectedDashboardVehicleCosts));
         OpenSelectedDashboardVehicleCommand.NotifyCanExecuteChanged();
@@ -788,7 +756,7 @@ public sealed partial class MainWindowViewModel
 
     internal void RefreshDashboardWorkspace()
     {
-        var previousAuditKey = BuildDashboardAuditSelectionKey(AuditWorkspace.SelectedDashboardAuditItem);
+        var previousAudit = DashboardWorkspace.VisibleAuditSelection;
         var previousCostVehicleId = CostWorkspace.SelectedDashboardCostVehicle?.VehicleId ?? string.Empty;
         var previousTimelineItem = DashboardWorkspace.SelectedDashboardTimelineItem;
 
@@ -821,12 +789,13 @@ public sealed partial class MainWindowViewModel
 
         PopulateDashboardTimeline();
 
-        AuditWorkspace.SelectedDashboardAuditItem = FindById(DashboardAuditItems, BuildDashboardAuditSelectionKey, previousAuditKey);
+        AuditWorkspace.SelectedDashboardAuditItem = AuditItemViewModel.FindIssue(DashboardAuditItems, previousAudit)
+            ?? DashboardAuditItems.FirstOrDefault();
         CostWorkspace.SelectedDashboardCostVehicle = FindById(CostVehicles, item => item.VehicleId, previousCostVehicleId);
         CostWorkspace.RefreshVisibleCostVehicles();
         DashboardWorkspace.SelectedDashboardTimelineItem = previousTimelineItem is null
             ? DashboardUpcomingTimeline.FirstOrDefault()
-            : FindTimelineItem(DashboardUpcomingTimeline, previousTimelineItem);
+            : FindTimelineItem(DashboardUpcomingTimeline, previousTimelineItem) ?? DashboardUpcomingTimeline.FirstOrDefault();
 
         DashboardWorkspace.NotifyDashboardSummariesChanged();
         ExportFleetCostSummaryCommand.NotifyCanExecuteChanged();
@@ -841,6 +810,11 @@ public sealed partial class MainWindowViewModel
 
     private DesktopFocusTarget GetDashboardRefreshFocusTarget()
     {
+        if (DashboardWorkspace.ActiveList == DesktopFocusTarget.DashboardTimelineList && DashboardUpcomingTimeline.Count > 0)
+            return DesktopFocusTarget.DashboardTimelineList;
+        if (DashboardWorkspace.ActiveList == DesktopFocusTarget.DashboardCostList && CostVehicles.Count > 0)
+            return DesktopFocusTarget.DashboardCostList;
+
         if (DashboardAuditItems.Count > 0)
         {
             return DesktopFocusTarget.DashboardAuditList;
@@ -853,9 +827,6 @@ public sealed partial class MainWindowViewModel
 
         return DesktopFocusTarget.DashboardTimelineList;
     }
-
-    private static string BuildDashboardAuditSelectionKey(AuditItemViewModel? item) =>
-        item is null ? string.Empty : $"{item.VehicleId}|{item.EntityKind}|{item.EntityId}";
 
     internal void HandleGlobalSearchWorkspaceSearchChanged()
     {

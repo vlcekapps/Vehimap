@@ -124,6 +124,10 @@ A new nightly build is scheduled every day at 02:17 UTC. Once the release succee
 5. Use the overview screens, dashboard, data audit, and smart advisor to find important or missing information.
 6. Back up your data regularly, especially before major changes or updates.
 
+On the dashboard, `F2` edits the vehicle on the selected row of the due dates, costs, or audit list you are using. In the vehicle list on the left, `F2` edits the vehicle selected there. Closing the editor returns you to the original list.
+
+If a filter hides a related item you open, Vehimap relaxes the filter and displays a status message. If the item no longer exists, Vehimap will not open a different record in its place.
+
 ## Language And Units
 
 Vehimap 2.0 offers Czech and English. Choose the language in the application settings, then restart the application after saving so the change takes effect everywhere. The system-language option uses Czech on a Czech system and English otherwise.

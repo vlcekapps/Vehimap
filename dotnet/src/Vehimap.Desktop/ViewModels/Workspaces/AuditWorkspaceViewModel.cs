@@ -103,14 +103,8 @@ public sealed partial class AuditWorkspaceViewModel : WorkspaceViewModelBase
             VisibleAuditItems.Add(item);
         }
 
-        SelectedDashboardAuditItem = previousSelection is not null
-            ? VisibleAuditItems.FirstOrDefault(item =>
-                string.Equals(item.VehicleId, previousSelection.VehicleId, StringComparison.Ordinal)
-                && string.Equals(item.EntityKind, previousSelection.EntityKind, StringComparison.Ordinal)
-                && string.Equals(item.EntityId, previousSelection.EntityId, StringComparison.Ordinal))
-            : null;
-
-        SelectedDashboardAuditItem ??= VisibleAuditItems.FirstOrDefault();
+        SelectedDashboardAuditItem = AuditItemViewModel.FindIssue(VisibleAuditItems, previousSelection)
+            ?? VisibleAuditItems.FirstOrDefault();
         UpdateFilteredSummary();
     }
 

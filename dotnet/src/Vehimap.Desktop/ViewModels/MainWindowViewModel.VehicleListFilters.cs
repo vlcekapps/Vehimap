@@ -99,15 +99,20 @@ public sealed partial class MainWindowViewModel
         RequestFocus(DesktopFocusTarget.VehicleSearch);
     }
 
-    private void ResetVisibleVehicleFilters()
+    private DesktopVehicleListFilters CurrentVehicleFilters =>
+        new(VehicleSearchText, SelectedVehicleCategoryFilter.Value, SelectedVehicleStatusFilter.Value, HideInactiveVehicles);
+
+    private void ResetVisibleVehicleFilters(DesktopVehicleListFilters? keep = null)
     {
         _suppressVehicleListFilterRefresh = true;
         try
         {
-            VehicleSearchText = string.Empty;
-            SelectedVehicleCategoryFilter = AllVehicleCategoriesOption;
-            SelectedVehicleStatusFilter = AllVehicleStatusFilterOption;
-            HideInactiveVehicles = false;
+            VehicleSearchText = keep?.SearchText ?? string.Empty;
+            if (keep is null || keep.SelectedCategory != SelectedVehicleCategoryFilter.Value)
+                SelectedVehicleCategoryFilter = AllVehicleCategoriesOption;
+            if (keep is null || keep.StatusFilter != SelectedVehicleStatusFilter.Value)
+                SelectedVehicleStatusFilter = AllVehicleStatusFilterOption;
+            HideInactiveVehicles = keep?.HideInactiveVehicles ?? false;
         }
         finally
         {
@@ -117,16 +122,32 @@ public sealed partial class MainWindowViewModel
         NotifyVehicleListFilterStateChanged();
     }
 
+    private bool SelectVehicleById(string vehicleId)
+    {
+        if (string.IsNullOrWhiteSpace(vehicleId) || !_session.IsLoaded) return NavigationTargetMissing();
+        var visible = Vehicles.FirstOrDefault(vehicle => vehicle.Id == vehicleId);
+        if (visible is not null)
+        {
+            SelectedVehicle = visible;
+            return true;
+        }
+
+        var vehicle = _dataSet.Vehicles.FirstOrDefault(item => item.Id == vehicleId);
+        if (vehicle is null) return NavigationTargetMissing();
+        // Explicit navigation can cross a filter, but is not a change to the user's saved preferences.
+        var deadlines = _timelineService.BuildVehicleTimeline(_dataSet, vehicleId, DateOnly.FromDateTime(DateTime.Today));
+        ResetVisibleVehicleFilters(_projectionService.RelaxFiltersForVehicle(
+            CurrentVehicleFilters, vehicle, _metaByVehicleId.GetValueOrDefault(vehicleId), _auditItems, deadlines));
+        RefreshVehicleList(vehicleId);
+        if (SelectedVehicle?.Id != vehicleId) return NavigationTargetMissing();
+        ShellStatus = LO("Navigation.VehicleRevealed");
+        return true;
+    }
+
     private bool RevealCommittedVehicle(string vehicleId)
     {
-        if (SelectVehicleById(vehicleId) || !_dataSet.Vehicles.Any(v => v.Id == vehicleId))
-            return false;
-
-        // A successful save must not turn into a retry or select another vehicle
-        // because the saved vehicle no longer matches the current filters.
-        ResetVisibleVehicleFilters();
-        RefreshVehicleList(vehicleId);
-        return true;
+        var hidden = !Vehicles.Any(item => item.Id == vehicleId);
+        return SelectVehicleById(vehicleId) && hidden;
     }
 
     private void ApplyVehicleListFilterPreferences()
@@ -267,13 +288,10 @@ public sealed partial class MainWindowViewModel
             _metaByVehicleId,
             _auditItems,
             _timelineService,
-            new DesktopVehicleListFilters(
-                VehicleSearchText,
-                SelectedVehicleCategoryFilter.Value,
-                SelectedVehicleStatusFilter.Value,
-                HideInactiveVehicles),
+            CurrentVehicleFilters,
             DateOnly.FromDateTime(DateTime.Today));
 
+        var selectionId = preferredVehicleId ?? SelectedVehicle?.Id;
         Vehicles.Clear();
         foreach (var vehicle in projection.Items)
         {
@@ -282,7 +300,6 @@ public sealed partial class MainWindowViewModel
 
         VehicleListSummary = projection.Summary;
 
-        var selectionId = preferredVehicleId ?? SelectedVehicle?.Id;
         var nextSelection = FindById(Vehicles, item => item.Id, selectionId ?? string.Empty);
         ReplaceSelectedVehicle(nextSelection);
     }

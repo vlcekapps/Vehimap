@@ -10,6 +10,7 @@ namespace Vehimap.Desktop.ViewModels.Workspaces;
 public sealed partial class DashboardWorkspaceViewModel : WorkspaceViewModelBase
 {
     private bool _syncingShowDashboardOnLaunch;
+    internal DesktopFocusTarget? ActiveList { get; private set; }
 
     public DashboardWorkspaceViewModel(MainWindowViewModel root)
         : base(root)
@@ -32,6 +33,39 @@ public sealed partial class DashboardWorkspaceViewModel : WorkspaceViewModelBase
 
     public string WindowTitle => Root.DashboardWindowTitle;
 
+    // Each dashboard list can have a selection. After the user enters one,
+    // do not silently substitute another list's selection, even if it is empty.
+    internal (string Id, string Name, DesktopFocusTarget List)? VehicleTarget
+    {
+        get
+        {
+            if (ActiveList is null or DesktopFocusTarget.DashboardCostList && SelectedDashboardCostVehicle is { } cost)
+                return (cost.VehicleId, cost.VehicleName, DesktopFocusTarget.DashboardCostList);
+            if (ActiveList is null or DesktopFocusTarget.DashboardTimelineList && SelectedDashboardTimelineItem is { } date)
+                return (date.VehicleId, date.VehicleName, DesktopFocusTarget.DashboardTimelineList);
+            if (ActiveList is null or DesktopFocusTarget.DashboardAuditList && VisibleAuditSelection is { } audit)
+                return (audit.VehicleId, audit.VehicleName, DesktopFocusTarget.DashboardAuditList);
+            return null;
+        }
+    }
+
+    internal void ActivateList(DesktopFocusTarget list)
+    {
+        if (ActiveList == list) return;
+        ActiveList = list;
+        Root.NotifyDashboardVehicleTargetChanged();
+    }
+
+    public string OpenVehicleName => ActionName("DashboardWorkspace.OpenVehicleName");
+    public string VehicleHistoryName => ActionName("DashboardWorkspace.VehicleHistoryName");
+    public string VehicleCostsName => ActionName("DashboardWorkspace.VehicleCostsName");
+    public string EditVehicleName => ActionName("DashboardWorkspace.EditVehicleName");
+    public string CompleteMaintenanceName => ActionName("DashboardWorkspace.CompleteMaintenanceName", SelectedDashboardTimelineItem?.VehicleName);
+
+    private string ActionName(string key) => ActionName(key, VehicleTarget?.Name);
+    private static string ActionName(string key, string? name) =>
+        string.IsNullOrWhiteSpace(name) ? L(key) : LF("DashboardWorkspace.TargetAction", L(key), name);
+
     public string AuditSummary => Root.AuditWorkspace.AuditSummary;
 
     public string CostSummary => Root.CostWorkspace.CostSummary;
@@ -39,6 +73,10 @@ public sealed partial class DashboardWorkspaceViewModel : WorkspaceViewModelBase
     public string CostComparison => Root.CostWorkspace.CostComparison;
 
     public ObservableCollection<AuditItemViewModel> AuditItems { get; } = [];
+
+    // The full audit shares selection with this shorter dashboard list.
+    internal AuditItemViewModel? VisibleAuditSelection =>
+        SelectedDashboardAuditItem is { } item && AuditItems.Contains(item) ? item : null;
 
     public ObservableCollection<CostVehicleItemViewModel> CostVehicles => Root.CostWorkspace.CostVehicles;
 
@@ -126,6 +164,11 @@ public sealed partial class DashboardWorkspaceViewModel : WorkspaceViewModelBase
 
     internal void NotifyDashboardActionStateChanged()
     {
+        OnPropertyChanged(nameof(OpenVehicleName));
+        OnPropertyChanged(nameof(VehicleHistoryName));
+        OnPropertyChanged(nameof(VehicleCostsName));
+        OnPropertyChanged(nameof(EditVehicleName));
+        OnPropertyChanged(nameof(CompleteMaintenanceName));
         OnPropertyChanged(nameof(CanCompleteSelectedDashboardMaintenance));
         CompleteSelectedDashboardMaintenanceCommand.NotifyCanExecuteChanged();
     }
@@ -167,6 +210,5 @@ public sealed partial class DashboardWorkspaceViewModel : WorkspaceViewModelBase
                 Root.FormatWorkspaceValue(value.Detail, "-"));
 
         Root.NotifyDashboardWorkspaceTimelineSelectionChanged();
-        NotifyDashboardActionStateChanged();
     }
 }

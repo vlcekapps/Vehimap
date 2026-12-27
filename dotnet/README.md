@@ -14,6 +14,12 @@ Dialogy pro soubory patří aktivnímu oknu. Při ukládání se kontroluje skut
 
 Regrese `ExportFileSafetyTests` jsou součástí `Test-DotnetStorageNightlyGate.ps1`. Testy servisní knížky ověřují pohyb mezi sekcemi ve skutečném okně Avalonie bez obrazovky. Co před betou ještě ověřit na Windows, popisuje [audit před betou](docs/PRE-BETA-AUDIT.md).
 
+## Navigace a úpravy před betou
+
+Přechod na konkrétní položku ověřuje druh evidence, ID vozidla a ID záznamu. Vyhledávání se vyčistí jen tehdy, když skrývá cíl. Přímý přechod sám o sobě neukládá změnu filtrů vozidel. Běžné obnovení seznamu bez konkrétního cíle může dál vybrat první dostupný řádek.
+
+Na dashboardu rozhoduje naposledy použitý seznam, ne pořadí vybraných položek v ostatních seznamech. Regresní test `DashboardNavigationTests.cs` ověřuje skutečné klávesové události v Avalonia Headless. Ruční kontrola se čtečkou je v [checklistu přístupnosti](docs/ACCESSIBILITY.md).
+
 ## Zálohy před betou
 
 Při běžné obnově odlišujeme chybu před nahrazením dat, nedokončený návrat k původním datům a úspěšný zápis, po kterém zbývá úklid nebo nové načtení. V nejednoznačném stavu se staré přehledy skryjí a zápis zůstane zablokovaný do úspěšného načtení. Obnovu neopakujte jen kvůli hlášení o úklidu. [Postup ověření obnovy a volného místa](docs/RESTORE-RECOVERY.md#volume-capacity) zahrnuje i návrat k původním přílohám bez další kopie.

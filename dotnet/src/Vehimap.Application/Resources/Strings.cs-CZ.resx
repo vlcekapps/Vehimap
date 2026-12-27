@@ -1256,6 +1256,10 @@ Vozidlo: {2}
   <data name="WorkspaceStatus.AuditRefreshed" xml:space="preserve"><value>Audit dat byl obnoven.</value></data>
   <data name="WorkspaceStatus.CostRefreshed" xml:space="preserve"><value>Nákladový přehled byl obnoven.</value></data>
   <data name="WorkspaceStatus.DashboardRefreshed" xml:space="preserve"><value>Dashboard byl obnoven.</value></data>
+  <data name="Navigation.TargetMissing" xml:space="preserve"><value>Vybraná položka už není dostupná. Obnovte seznam a vyberte položku znovu.</value></data>
+  <data name="Navigation.VehicleRevealed" xml:space="preserve"><value>Pro zobrazení vozidla byly dočasně uvolněny filtry seznamu vozidel.</value></data>
+  <data name="Navigation.SearchCleared" xml:space="preserve"><value>Pro zobrazení položky bylo zrušeno hledání v cílovém seznamu.</value></data>
+  <data name="DashboardWorkspace.TargetAction" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="WorkspaceStatus.FuelAnalysisTargetMissing" xml:space="preserve"><value>Související tankování se nepodařilo najít v aktuálním seznamu.</value></data>
   <data name="WorkspaceStatus.FuelAnalysisTargetSelected" xml:space="preserve"><value>Související tankování bylo vybráno ze souhrnu analýzy.</value></data>
   <data name="WorkspaceStatus.GlobalSearchRefreshed" xml:space="preserve"><value>Globální hledání bylo obnoveno.</value></data>

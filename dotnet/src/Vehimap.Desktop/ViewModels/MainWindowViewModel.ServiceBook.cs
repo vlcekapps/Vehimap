@@ -87,7 +87,7 @@ public sealed partial class MainWindowViewModel
             return false;
         }
 
-        SelectVehicleAndOpenEntity(item.VehicleId, item.EntityKind, item.EntityId);
+        if (!SelectVehicleAndOpenEntity(item.VehicleId, item.EntityKind, item.EntityId)) return false;
         ShellStatus = LFO("ServiceBook.Status.ItemOpened", item.Primary);
         return true;
     }
