@@ -62,6 +62,43 @@ public sealed partial class MainWindowViewModelEditingTests
         }, timeout.Token);
     }
 
+    [Fact]
+    public async Task Restore_notice_focuses_copyable_message_and_offers_only_close()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(MainWindowViewModelEditingTests));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await session.Dispatch(async () =>
+        {
+            var dialogs = new AvaloniaAppShellDialogService();
+            var owner = new Window();
+            owner.Show();
+            try
+            {
+                var text = string.Join(Environment.NewLine, Enumerable.Repeat("Test message", 20));
+                var result = dialogs.ShowRestoreNoticeAsync(owner, text);
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                var window = Assert.IsType<ConfirmationWindow>(Assert.Single(owner.OwnedWindows));
+                var message = window.FindControl<TextBox>("MessageBox")!;
+                Assert.True(message.IsFocused);
+                Assert.True(message.IsReadOnly);
+                Assert.Equal(text, message.Text);
+                Assert.Equal(0, message.CaretIndex);
+                Assert.Equal(Vehimap.Desktop.Localization.DesktopLocalization.GetString("Recovery.NoticeMessage"),
+                    AutomationProperties.GetName(message));
+                Assert.False(window.FindControl<Button>("ConfirmButton")!.IsVisible);
+                SendChord(window, PhysicalKey.Tab, RawInputModifiers.None);
+                Assert.True(window.FindControl<Button>("CancelButton")!.IsFocused);
+                SendChord(window, PhysicalKey.Tab, RawInputModifiers.Shift);
+                Assert.True(message.IsFocused);
+                SendChord(window, PhysicalKey.Escape, RawInputModifiers.None);
+                await result.WaitAsync(timeout.Token);
+                Assert.Empty(owner.OwnedWindows);
+            }
+            finally { owner.Close(); }
+            return true;
+        }, timeout.Token);
+    }
+
     [Theory]
     [InlineData("restore")]
     [InlineData("emergency")]

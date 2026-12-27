@@ -117,7 +117,7 @@ internal static class DamagedDatabaseRestore
             checkpoint?.Invoke("recovery-committed");
             RecoverUnderLease(root);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             // Keep the committed journal and safety directory intact.
         }

@@ -37,10 +37,11 @@ public sealed class DesktopAppShellControllerTests
                 backupService: new SqliteBackupService());
             Assert.True(vm.CanRecoverDatabase);
             if (changed) await File.WriteAllTextAsync(database, "different");
-            var controller = new DesktopAppShellController(
-                new StubAppShellDialogService { ConfirmBackupResult = true }, new StubUpdateInstallLauncher());
+            var dialogs = new StubAppShellDialogService { ConfirmBackupResult = true };
+            var controller = new DesktopAppShellController(dialogs, new StubUpdateInstallLauncher());
             await controller.RecoverDatabaseAsync(null!, vm);
 
+            Assert.Equal(vm.ShellStatus, dialogs.RestoreNotice);
             Assert.Equal(!changed, vm.CanRecoverDatabase);
             Assert.False(vm.CanUseDataActions);
             Assert.Contains(root.DataPath, vm.LoadError);
@@ -116,6 +117,8 @@ public sealed class DesktopAppShellControllerTests
         var localizer = new ResourceAppLocalizer(System.Globalization.CultureInfo.GetCultureInfo(culture));
         var diskFull = new IOException("internal details", unchecked((int)0x80070070));
         Assert.Contains(space, UserFacingExceptionMessageService.Describe(diskFull, localizer));
+        Assert.Contains(space, UserFacingExceptionMessageService.Describe(
+            new RestoreRollbackPendingException(new DataStoreFullException(new InvalidOperationException())), localizer));
         Assert.Contains(attachment, UserFacingExceptionMessageService.Describe(new MissingRecoveryAttachmentException(), localizer));
     }
 
@@ -520,6 +523,71 @@ public sealed class DesktopAppShellControllerTests
     }
 
     [Fact]
+    public async Task Cancelled_vehicle_package_picker_does_not_escape_the_controller()
+    {
+        var root = new VehimapDataRoot("test", "data", true);
+        var vm = CreateViewModel(root, new StubLegacyDataStore(CreateDataSet()));
+        var controller = new DesktopAppShellController(new StubAppShellDialogService(), new StubUpdateInstallLauncher());
+        await controller.ImportVehiclePackageAsync(null!, vm, new CancellationToken(true));
+        Assert.Equal(DesktopLocalization.GetString("AppShell.Controller.ImportVehiclePackageCancelled"), vm.ShellStatus);
+        Assert.True(vm.CanImportVehiclePackage);
+    }
+
+    [Theory]
+    [InlineData("before")]
+    [InlineData("rollback")]
+    [InlineData("cleanup")]
+    [InlineData("reload")]
+    public async Task Ordinary_restore_distinguishes_retryable_failure_pending_rollback_and_completed_restore(string phase)
+    {
+        var root = new VehimapDataRoot("app", "data", true);
+        var full = new IOException("private details", unchecked((int)0x80070070));
+        var service = new StubBackupService
+        {
+            RestoreError = phase switch
+            {
+                "before" => full,
+                "rollback" => new RestoreRollbackPendingException(full),
+                _ => null
+            },
+            Result = new BackupRestoreResult("safety-copy", 0, phase == "cleanup", phase == "reload")
+        };
+        var vm = CreateViewModel(root, new StubLegacyDataStore(CreateDataSet()),
+            fileDialogService: new StubFileDialogService("backup.vehimapbak"), backupService: service);
+        var dialogs = new StubAppShellDialogService();
+        var controller = new DesktopAppShellController(dialogs, new StubUpdateInstallLauncher());
+        Assert.NotNull(vm.SelectedVehicle);
+        await controller.ImportBackupAsync(null!, vm);
+        Assert.Equal(vm.ShellStatus, dialogs.RestoreNotice);
+        Assert.DoesNotContain("private details", vm.ShellStatus);
+        Assert.Equal(phase == "before", vm.CanUseDataActions);
+        Assert.Equal(phase == "before", vm.CanUseWorkspaceNavigation);
+        Assert.Equal(phase != "before", vm.IsRestoreSuspended);
+        if (phase is "before" or "rollback")
+            Assert.Contains(DesktopLocalization.GetString("Error.Detail.DiskFull"), vm.ShellStatus);
+        else
+        {
+            Assert.Contains("safety-copy", vm.ShellStatus);
+            Assert.Contains(phase == "cleanup" ? DesktopLocalization.GetString("Recovery.PendingCleanup")
+                : DesktopLocalization.Localizer.Format("Recovery.ReloadRequired", "safety-copy"), vm.ShellStatus);
+        }
+        if (phase == "before") return;
+        Assert.Null(vm.SelectedVehicle);
+        Assert.Empty(vm.Vehicles);
+        Assert.False(vm.CanCreateVehicle);
+        Assert.False(vm.CanEditSelectedVehicle);
+        Assert.False(vm.CanRecoverDatabase);
+        Assert.Contains(vm.ShellStatus, vm.LoadError);
+        vm.ReloadCommand.Execute(null);
+        Assert.False(vm.IsRestoreSuspended);
+        Assert.True(vm.CanUseWorkspaceNavigation);
+        Assert.NotEqual(dialogs.RestoreNotice, vm.ShellStatus);
+        Assert.True(vm.CanUseDataActions);
+        Assert.Empty(vm.LoadError);
+        Assert.NotNull(vm.SelectedVehicle);
+    }
+
+    [Fact]
     public async Task Ordinary_restore_confirms_the_active_destination_before_reading_the_backup()
     {
         var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
@@ -664,7 +732,7 @@ public sealed class DesktopAppShellControllerTests
     }
 
     [Fact]
-    public async Task Import_backup_async_stops_when_pending_edits_are_not_discarded()
+    public async Task Import_backup_and_package_preserve_the_editor_without_offering_to_discard_its_changes()
     {
         var dialogService = new StubAppShellDialogService
         {
@@ -679,8 +747,11 @@ public sealed class DesktopAppShellControllerTests
 
         await controller.ImportBackupAsync(null!, viewModel);
 
-        Assert.True(dialogService.ConfirmDiscardPendingChangesCalled);
+        await controller.ImportVehiclePackageAsync(null!, viewModel);
+        Assert.True(viewModel.HasPendingEdits);
+        Assert.False(dialogService.ConfirmDiscardPendingChangesCalled);
         Assert.False(dialogService.ConfirmBackupImportCalled);
+        Assert.Null(dialogService.RestoreNotice);
     }
 
     [Fact]
@@ -930,7 +1001,7 @@ public sealed class DesktopAppShellControllerTests
     private sealed class StubFileDialogService(string? openedPath = null) : IFileDialogService
     {
         public Task<string?> PickOpenFileAsync(string title, string fileTypeName, string defaultExtension, CancellationToken cancellationToken = default)
-            => Task.FromResult(openedPath);
+            => cancellationToken.IsCancellationRequested ? Task.FromCanceled<string?>(cancellationToken) : Task.FromResult(openedPath);
 
         public Task<string?> PickSaveFileAsync(string title, string suggestedFileName, string fileTypeName, string defaultExtension, CancellationToken cancellationToken = default)
             => Task.FromResult<string?>(null);
@@ -954,6 +1025,8 @@ public sealed class DesktopAppShellControllerTests
 
     private sealed class StubBackupService : IBackupService
     {
+        public Exception? RestoreError { get; init; }
+        public BackupRestoreResult Result { get; init; } = new(null, 0);
         public string? ExportedPath { get; private set; }
 
         public Task<BackupExportResult> ExportAsync(string backupPath, VehimapDataRoot dataRoot, VehimapDataSet dataSet, CancellationToken cancellationToken = default)
@@ -966,7 +1039,7 @@ public sealed class DesktopAppShellControllerTests
             => Task.FromResult(new VehimapBackupBundle(new VehimapDataSet(), []));
 
         public Task<BackupRestoreResult> RestoreAsync(VehimapDataRoot dataRoot, VehimapBackupBundle backupBundle, CancellationToken cancellationToken = default)
-            => Task.FromResult(new BackupRestoreResult(null, 0));
+            => RestoreError is null ? Task.FromResult(Result) : Task.FromException<BackupRestoreResult>(RestoreError);
     }
 
     private sealed class StubUpdateService : IUpdateService
@@ -1049,6 +1122,14 @@ public sealed class DesktopAppShellControllerTests
 
     private sealed class StubAppShellDialogService : IAppShellDialogService
     {
+        public string? RestoreNotice { get; private set; }
+
+        public Task ShowRestoreNoticeAsync(Window owner, string message)
+        {
+            RestoreNotice = message;
+            return Task.CompletedTask;
+        }
+
         public SettingsDialogResult? SettingsResult { get; set; }
         public AboutDialogAction AboutResult { get; set; }
         public UpdateDialogAction UpdateResult { get; set; }

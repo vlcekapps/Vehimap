@@ -33,23 +33,21 @@
              ScrollViewer.VerticalScrollBarVisibility="Auto"
              AutomationProperties.Name="{i18n:Loc Confirmation.MessageName}"
              AutomationProperties.AutomationId="ConfirmationMessageBox" />
-    <StackPanel Grid.Row="2"
-                Margin="0,18,0,0"
-                Orientation="Horizontal"
-                HorizontalAlignment="Right"
-                Spacing="10">
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,14,0,0">
       <Button x:Name="ConfirmButton"
-              MinWidth="140"
+              IsVisible="{Binding RequiresDecision}"
+              HorizontalAlignment="Right"
               Click="OnConfirmClick"
-              Content="{Binding ConfirmLabel}"
               AutomationProperties.Name="{Binding ConfirmLabel}"
-              AutomationProperties.AutomationId="ConfirmationConfirmButton" />
-      <Button x:Name="CancelButton" MinWidth="120"
+              AutomationProperties.AutomationId="ConfirmationConfirmButton">
+        <TextBlock Text="{Binding ConfirmLabel}" TextWrapping="Wrap" />
+      </Button>
+      <Button x:Name="CancelButton" Grid.Column="1" MinWidth="100"
               Click="OnCancelClick"
               Content="{Binding CancelLabel}"
               AutomationProperties.AcceleratorKey="Esc"
               AutomationProperties.Name="{Binding CancelLabel}"
               AutomationProperties.AutomationId="ConfirmationCancelButton" />
-    </StackPanel>
+    </Grid>
   </Grid>
 </Window>

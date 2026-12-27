@@ -31,10 +31,10 @@ internal static class RestoreCapacityProbe
             || !File.Exists(Path.Combine(path, token + ".fixture")))
             return 3;
 
-        foreach (var phase in new[] { "staging", "safety", "replacement", "rollback" })
+        foreach (var phase in new[] { "staging", "safety", "replacement", "rollback", "rollback-copy" })
         {
             await RunCaseAsync(drive, phase);
-            Console.WriteLine($"PASS {phase}: capacity error, original database and attachment verified, retry succeeded.");
+            Console.WriteLine($"PASS {phase}: constrained space, original database and attachment verified, retry succeeded.");
         }
         foreach (var phase in new[] { "attachment", "database", "rollback" })
         {
@@ -123,8 +123,15 @@ internal static class RestoreCapacityProbe
             lastPhase = checkpoint;
             if (phase == "replacement" && checkpoint == "attachments-installed")
                 LimitFreeSpace(drive, filler);
-            if (phase == "rollback" && checkpoint == "database-installed")
+            if (phase is "rollback" or "rollback-copy" && checkpoint == "database-installed")
             {
+                if (phase == "rollback-copy")
+                {
+                    // This test must exercise the copy fallback, not the rename fast path.
+                    var backup = Assert.Single(Directory.GetDirectories(Path.Combine(root.DataPath, "import-backups")));
+                    var moved = Path.Combine(backup, SqliteRestoreJournal.ReplacedAttachments);
+                    Directory.Move(moved, Path.Combine(backup, "unavailable-original"));
+                }
                 LimitFreeSpace(drive, filler);
                 cancel.Cancel(); // Trigger rollback, not a synthetic disk-full exception.
             }
@@ -132,11 +139,16 @@ internal static class RestoreCapacityProbe
 
         if (phase is "staging" or "safety") LimitFreeSpace(drive, filler);
         var failure = await Record.ExceptionAsync(() => service.RestoreAsync(root, bundle, cancel.Token));
-        AssertCapacityError(failure);
+        if (phase == "rollback")
+            Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        else if (phase == "rollback-copy")
+            AssertCapacityError(Assert.IsType<RestoreRollbackPendingException>(failure).InnerException);
+        else
+            AssertCapacityError(failure);
         Assert.Equal(phase switch
         {
             "replacement" => "attachments-installed",
-            "rollback" => "database-installed",
+            "rollback" or "rollback-copy" => "database-installed",
             _ => "before-restore"
         }, lastPhase);
         var backupRoot = Path.Combine(root.DataPath, "import-backups");
@@ -147,7 +159,7 @@ internal static class RestoreCapacityProbe
             Assert.Empty(Directory.GetDirectories(root.DataPath, ".restore-*"));
             if (phase == "safety") Assert.Empty(Directory.GetDirectories(backupRoot));
         }
-        else
+        else if (phase == "rollback-copy")
         {
             var backup = Assert.Single(Directory.GetDirectories(backupRoot));
             Assert.True(SqliteRestoreJournal.Exists(root));
@@ -159,6 +171,15 @@ internal static class RestoreCapacityProbe
                 Assert.Equal(journal, await File.ReadAllBytesAsync(Path.Combine(root.DataPath, SqliteRestoreJournal.FileName)));
                 Assert.True(originalBytes.AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(backup, "attachments", "record.txt"))));
             }
+        }
+        else
+        {
+            // The original 4 MiB directory fits by rename even with only 2 MiB free.
+            Assert.False(SqliteRestoreJournal.Exists(root));
+            var backup = Assert.Single(Directory.GetDirectories(backupRoot));
+            Assert.False(Directory.Exists(Path.Combine(backup, SqliteRestoreJournal.ReplacedAttachments)));
+            Assert.True(originalBytes.AsSpan().SequenceEqual(File.ReadAllBytes(liveFile)));
+            Assert.True(originalBytes.AsSpan().SequenceEqual(File.ReadAllBytes(Path.Combine(backup, "attachments", "record.txt"))));
         }
 
         File.Delete(filler);

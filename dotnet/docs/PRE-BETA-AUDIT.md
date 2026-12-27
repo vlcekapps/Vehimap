@@ -512,6 +512,32 @@ visible startup controls, F10, ordinary tab order, workspace headings and
 accessible tray actions. No Vehimap process remained. Local evidence:
 `dotnet/artifacts/windows-ui/3cc279f1917a47c3aca43dfb323eff9b/windows-ui.trx`.
 
+## 27 December 2026: restore outcomes and attachment rollback
+
+Ordinary restore now distinguishes a failure before replacement, an unfinished
+rollback, pending cleanup after commit and a session that needs reloading after
+commit. Until a successful reload the latter three block further imports and
+hide stale workspace content. An incomplete committed journal cannot silently
+create a new empty database. A matching original attachment tree can be reused
+without consuming the independent safety snapshot. See [the restore protocol](RESTORE-RECOVERY.md).
+
+The first compatibility run caught a test expecting an I/O failure rather than
+the invalid-data error for a missing safety file. The corrected test checks
+that the journal survives the rejected write and the original rows and bytes
+return once the file is available. The repeated Release suite passed 1,099 unit,
+146 compatibility and 37 UI tests; 74 opt-in UI cases were skipped. The storage
+gate passed 134 compatibility and 91 focused unit cases. The local Windows
+nightly `2.0.0-nightly.local.20261227104419` passed packaging, metadata,
+checksum and license checks. The installer was not run.
+
+The isolated Appium Recovery profile passed 3/3: startup controls, failed
+database location with ordinary import blocked, and cancelling vehicle deletion
+with return to detail. No Vehimap process remained. Local evidence:
+`dotnet/artifacts/windows-ui/a8671e1614f84410b53f10efac85267b/windows-ui.trx`.
+Notice focus and keyboard navigation were tested headlessly, not with a screen
+reader. Verify [spoken recovery messages](ACCESSIBILITY.md#restore-notices)
+with NVDA and Narrator before beta.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

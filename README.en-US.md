@@ -168,6 +168,8 @@ The data audit finds missing or suspicious information. The smart advisor builds
 
 Data can be exported to a backup and restored later. Newer Vehimap versions use a local database and can safely migrate older data when upgrading.
 
+If Nightly asks you to restart after a restore, **do not run the restore again**. If the disk is full, first free space outside Vehimap's data folder. Leave the entire folder intact. After restarting, check your vehicles and document attachments. To copy the message, including any paths, press Ctrl+A followed by Ctrl+C.
+
 In the 2.0 desktop nightly, keep the suggested file extension when saving. If the destination changes during export, choose another name. Cost reports and the service book show attachment file names rather than local folder paths. Review file names and personal notes before sharing a report.
 
 In desktop nightly 2.0, a normal restore asks for a second confirmation if the backup lacks managed attachments. The default **Cancel** option leaves your current data and files intact. If you choose **Restore incomplete backup**, Vehimap will not fill gaps from your old data. Check Audit for affected documents and `data/import-backups/` for the original files.

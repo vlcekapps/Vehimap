@@ -2011,6 +2011,12 @@ Stav: {5}</value></data>
   <data name="AppShell.ExportBackup.MissingManagedAttachments.Other" xml:space="preserve"><value>Bylo přeskočeno {0} chybějících spravovaných příloh.</value></data>
   <data name="AppShell.ExportBackup.Failed" xml:space="preserve"><value>Export zálohy se nepodařil: {0}</value></data>
   <data name="Recovery.Title" xml:space="preserve"><value>Nouzová obnova ze zálohy</value></data>
+  <data name="Recovery.NoticeTitle" xml:space="preserve"><value>Výsledek obnovy ze zálohy</value></data>
+  <data name="Recovery.NoticeMessage" xml:space="preserve"><value>Zpráva o obnově dat</value></data>
+  <data name="Recovery.NoticeHelp" xml:space="preserve"><value>Text můžete přečíst nebo zkopírovat. Klávesou Escape okno zavřete.</value></data>
+  <data name="Recovery.SpaceAdvice" xml:space="preserve"><value>Po uvolnění místa restartujte Vehimap. Neměňte soubory v datové složce ani znovu nespouštějte obnovu, dokud se data nenačtou.</value></data>
+  <data name="Recovery.PendingRollback" xml:space="preserve"><value>Návrat k původním datům ještě není dokončený. {0} Zachovejte celou datovou složku a restartujte Vehimap. Obnovu ze zálohy neopakujte.</value></data>
+  <data name="Recovery.PendingCleanup" xml:space="preserve"><value>Data byla obnovena, ale zbývá dokončit úklid. Restartujte Vehimap a obnovu neopakujte.</value></data>
   <data name="Recovery.StartupHint" xml:space="preserve"><value>V nabídce Soubor zvolte Nouzová obnova ze zálohy. Použijte úplnou zálohu včetně spravovaných příloh.</value></data>
   <data name="Recovery.Unreadable" xml:space="preserve"><value>Databáze je poškozená nebo není kompatibilní s touto verzí Vehimapu.</value></data>
   <data name="Recovery.InProgress" xml:space="preserve"><value>Probíhá obnova dat ze zálohy.</value></data>

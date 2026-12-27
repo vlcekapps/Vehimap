@@ -8,6 +8,8 @@ using Vehimap.Desktop.Services;
 
 namespace Vehimap.Desktop.ViewModels;
 
+internal sealed record RestoreOutcome(string Message, bool RequiresAttention = false);
+
 public sealed partial class MainWindowViewModel
 {
     internal async Task<string?> PickBackupExportPathAsync(CancellationToken cancellationToken = default)
@@ -98,29 +100,32 @@ public sealed partial class MainWindowViewModel
         return ShellStatus;
     }
 
-    internal async Task<string> ImportBackupAsync(string backupPath, CancellationToken cancellationToken = default,
+    internal async Task<RestoreOutcome> ImportBackupAsync(string backupPath, CancellationToken cancellationToken = default,
         Func<int, Task<bool>>? confirmIncomplete = null)
     {
         if (!_session.IsLoaded)
         {
-            return LO("AppShell.ImportBackup.NotLoaded");
+            return new(ShellStatus = LO("AppShell.ImportBackup.NotLoaded"), true);
         }
 
-        if (BlockDataActionIfEditing(LO("AppShell.Controller.ImportBackupAction"))) return ShellStatus;
+        if (BlockDataActionIfEditing(LO("AppShell.Controller.ImportBackupAction"))) return new(ShellStatus);
         _isRestoringBackup = true;
         NotifyPendingEditStateChanged();
         ShellStatus = ImportStatus;
+        BackupRestoreResult? restoreResult = null;
         try
         {
             var (bundle, missing) = await _session.ReadBackupAsync(backupPath, cancellationToken).ConfigureAwait(true);
             if (missing > 0 && (confirmIncomplete is null || !await confirmIncomplete(missing).ConfigureAwait(true)))
             {
                 ShellStatus = LO("AppShell.ImportBackup.IncompleteCancelled");
-                return ShellStatus;
+                return new(ShellStatus);
             }
 
             var previousLanguage = _session.CurrentSupportedSettings.Language;
-            var restoreResult = await _session.RestoreBackupAsync(bundle, cancellationToken).ConfigureAwait(true);
+            restoreResult = await _session.RestoreBackupAsync(bundle, cancellationToken).ConfigureAwait(true);
+            if (restoreResult.CleanupPending || restoreResult.ReloadRequired)
+                return SuspendRestoredSession(restoreResult);
             _isRestoringBackup = false;
             _packageRecoveryPending = false;
             RefreshShellFromSessionState(applyLaunchTabPreference: false);
@@ -145,14 +150,23 @@ public sealed partial class MainWindowViewModel
                 ShellStatus += " " + LO("AppShell.ImportBackup.LanguageChanged");
             ApplyDataStoreHealthStatusToShell();
             RequestBackgroundRefresh();
+            return new(ShellStatus, _session.LastDataStoreHealthReport?.HasWarningsOrErrors == true);
+        }
+        catch (Exception ex) when (restoreResult is not null && ex is not OutOfMemoryException)
+        {
+            return SuspendRestoredSession(restoreResult);
+        }
+        catch (RestoreRollbackPendingException ex)
+        {
+            return SuspendSession(LFO("Recovery.PendingRollback", UserFacingError(ex)));
         }
         catch (OperationCanceledException)
         {
-            ShellStatus = LO("AppShell.Controller.ImportBackupCancelled");
+            return new(ShellStatus = LO("AppShell.Controller.ImportBackupCancelled"));
         }
         catch (Exception ex)
         {
-            ShellStatus = LFO("AppShell.ImportBackup.Failed", UserFacingError(ex));
+            return new(ShellStatus = LFO("AppShell.ImportBackup.Failed", UserFacingError(ex)), true);
         }
         finally
         {
@@ -160,32 +174,58 @@ public sealed partial class MainWindowViewModel
             NotifyPendingEditStateChanged();
         }
 
-        return ShellStatus;
     }
 
-    internal async Task RecoverDatabaseAsync(string backupPath, DatabaseRecoveryTarget target, CancellationToken cancellationToken)
+    private RestoreOutcome SuspendRestoredSession(BackupRestoreResult result) =>
+        SuspendSession(result.CleanupPending
+            ? LO("Recovery.PendingCleanup") + " " + LFO("AppShell.ImportBackup.PreRestoreBackup", result.PreRestoreBackupPath)
+            : LFO("Recovery.ReloadRequired", result.PreRestoreBackupPath));
+
+    private RestoreOutcome SuspendSession(string message)
     {
-        if (!CanRecoverDatabase || target != RecoveryTarget) return;
+        // The on-disk state must be reloaded before the old projections can be used again.
+        IsRestoreSuspended = true;
+        _session.SuspendUntilReload();
+        _isRestoringBackup = false;
+        SelectedVehicle = null;
+        RefreshVehicleList();
+        AuditItems.Clear();
+        DashboardAuditItems.Clear();
+        DashboardUpcomingTimeline.Clear();
+        CostVehicles.Clear();
+        _currentCostSummary = null;
+        VehicleCount = HistoryCount = FuelCount = RecordsCount = RemindersCount = MaintenanceCount = AuditCount = 0;
+        LoadError = message + Environment.NewLine + LFO("Shell.LoadError.DataFolder", _session.AttemptedRoot?.DataPath ?? DataPath);
+        ShellStatus = message;
+        return new(message, true);
+    }
+
+    internal async Task<RestoreOutcome> RecoverDatabaseAsync(string backupPath, DatabaseRecoveryTarget target, CancellationToken cancellationToken)
+    {
+        if (!CanRecoverDatabase || target != RecoveryTarget) return new(ShellStatus);
         _isRestoringBackup = true;
         NotifyPendingEditStateChanged();
         ShellStatus = ImportStatus;
+        BackupRestoreResult? result = null;
         try
         {
-            var result = await Task.Run(() => _session.RecoverDatabaseAsync(backupPath, target, cancellationToken),
+            result = await Task.Run(() => _session.RecoverDatabaseAsync(backupPath, target, cancellationToken),
                 cancellationToken).ConfigureAwait(true);
             _isRestoringBackup = false;
             Load(applyLaunchTabPreference: true, recoveryRoot: target.Root);
-            ShellStatus = LFO(string.IsNullOrEmpty(LoadError) ? "Recovery.Success" : "Recovery.ReloadRequired",
-                result.PreRestoreBackupPath);
-            if (string.IsNullOrEmpty(LoadError))
-            {
-                ApplyDataStoreHealthStatusToShell();
-                RequestBackgroundRefresh();
-            }
+            if (!string.IsNullOrEmpty(LoadError)) return SuspendRestoredSession(result);
+            ShellStatus = LFO("Recovery.Success", result.PreRestoreBackupPath);
+            ApplyDataStoreHealthStatusToShell();
+            RequestBackgroundRefresh();
+            return new(ShellStatus, _session.LastDataStoreHealthReport?.HasWarningsOrErrors == true);
+        }
+        catch (Exception ex) when (result is not null && ex is not OutOfMemoryException)
+        {
+            return SuspendRestoredSession(result);
         }
         catch (OperationCanceledException) when (RecoveryTarget is not null)
         {
-            ShellStatus = LO("AppShell.Controller.ImportBackupCancelled");
+            return new(ShellStatus = LO("AppShell.Controller.ImportBackupCancelled"));
         }
         catch (Exception ex)
         {
@@ -200,6 +240,7 @@ public sealed partial class MainWindowViewModel
             {
                 ShellStatus = LFO("Recovery.RetryableFailure", UserFacingError(ex));
             }
+            return new(ShellStatus, true);
         }
         finally
         {

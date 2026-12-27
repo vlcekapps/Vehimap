@@ -14,6 +14,8 @@ internal interface IAppShellDialogService
 
     Task<bool> ConfirmIncompleteRestoreAsync(Window owner, string backupPath, string destinationFolder, int missing);
 
+    Task ShowRestoreNoticeAsync(Window owner, string message);
+
     Task<bool> ConfirmDiscardPendingChangesAsync(Window owner, string pendingEditLabel, string actionDescription);
 
     Task<DataStoreHealthDialogAction> ShowDataStoreHealthAsync(Window owner, DataStoreHealthDialogViewModel model);

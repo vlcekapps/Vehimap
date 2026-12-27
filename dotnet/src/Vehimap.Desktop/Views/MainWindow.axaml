@@ -626,7 +626,7 @@
         </Grid>
       </Border>
 
-      <Border x:Name="WorkspacePane" Grid.Column="1" Margin="16,0,0,0" Padding="16" BorderBrush="{DynamicResource PanelOutline}" BorderThickness="1" CornerRadius="10" AutomationProperties.LandmarkType="Main" AutomationProperties.AccessibilityView="Control">
+      <Border x:Name="WorkspacePane" Grid.Column="1" IsVisible="{Binding !IsRestoreSuspended}" Margin="16,0,0,0" Padding="16" BorderBrush="{DynamicResource PanelOutline}" BorderThickness="1" CornerRadius="10" AutomationProperties.LandmarkType="Main" AutomationProperties.AccessibilityView="Control">
         <Grid RowDefinitions="Auto,*">
           <Grid RowDefinitions="Auto,Auto,Auto">
             <TextBlock FontWeight="SemiBold"

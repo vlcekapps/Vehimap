@@ -102,6 +102,17 @@ internal sealed class DesktopSessionController
 
     public bool IsLoaded => DataRoot is not null;
 
+    internal void SuspendUntilReload()
+    {
+        DataRoot = null;
+        RecoveryTarget = null;
+        LastMigrationResult = null;
+        LastDataStoreHealthReport = null;
+        DataSet = new VehimapDataSet();
+        AuditItems = [];
+        _metaByVehicleId.Clear();
+    }
+
     public async Task<DesktopSessionLoadResult> LoadAsync(string appBasePath, CancellationToken cancellationToken = default,
         VehimapDataRoot? recoveryRoot = null)
     {
@@ -113,6 +124,7 @@ internal sealed class DesktopSessionController
             result = await _bootstrapper.LoadRootAsync(AttemptedRoot, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException && !IsLoaded && recoveryRoot is null
+            && !UserFacingExceptionMessageService.IsStorageFull(ex)
             && _backupService is IDamagedDatabaseRecovery recovery)
         {
             RecoveryTarget = await ProbeRecoveryAsync(recovery, AttemptedRoot, cancellationToken).ConfigureAwait(false);
@@ -229,7 +241,21 @@ internal sealed class DesktopSessionController
         // The replacement is committed. A late cancellation must not leave the old
         // session on screen or report that the user should repeat the restore.
         LastMigrationResult = null;
-        RestoreDataSet(CloneDataSet(bundle.Data));
+        if (result.CleanupPending || result.ReloadRequired)
+        {
+            SuspendUntilReload();
+            return result;
+        }
+        try
+        {
+            RestoreDataSet(CloneDataSet(bundle.Data));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The archive was installed, even if rebuilding projections failed.
+            SuspendUntilReload();
+            return result with { ReloadRequired = true };
+        }
         try
         {
             LastDataStoreHealthReport = await Task.Run(() => _dataStoreHealthService.CheckAsync(root, CancellationToken.None))

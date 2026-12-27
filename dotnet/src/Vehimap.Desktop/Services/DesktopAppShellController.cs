@@ -94,11 +94,7 @@ internal sealed class DesktopAppShellController
     {
         try
         {
-            if (!await ConfirmDiscardPendingChangesAsync(owner, shell, L("AppShell.Controller.ImportVehiclePackageAction")).ConfigureAwait(true))
-            {
-                shell.RequestWorkspaceFocus(shell.GetPendingEditFocusTarget());
-                return;
-            }
+            if (shell.BlockDataActionIfEditing(L("AppShell.Controller.ImportVehiclePackageAction")) || !shell.CanImportVehiclePackage) return;
 
             var packagePath = await shell.PickVehiclePackageImportPathAsync(cancellationToken).ConfigureAwait(true);
             if (string.IsNullOrWhiteSpace(packagePath))
@@ -109,6 +105,10 @@ internal sealed class DesktopAppShellController
 
             await shell.ImportVehiclePackageAsync(packagePath, cancellationToken).ConfigureAwait(true);
         }
+        catch (OperationCanceledException)
+        {
+            shell.ShellStatus = L("AppShell.Controller.ImportVehiclePackageCancelled");
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             shell.ShellStatus = LF("AppShell.Controller.ImportVehiclePackageStartFailed", UserFacingError(ex));
@@ -117,13 +117,10 @@ internal sealed class DesktopAppShellController
 
     public async Task ImportBackupAsync(Window owner, MainWindowViewModel shell, CancellationToken cancellationToken = default)
     {
+        RestoreOutcome outcome;
         try
         {
-            if (!await ConfirmDiscardPendingChangesAsync(owner, shell, L("AppShell.Controller.ImportBackupAction")).ConfigureAwait(true))
-            {
-                shell.RequestWorkspaceFocus(shell.GetPendingEditFocusTarget());
-                return;
-            }
+            if (shell.BlockDataActionIfEditing(L("AppShell.Controller.ImportBackupAction")) || !shell.CanUseDataActions) return;
 
             var backupPath = await shell.PickBackupImportPathAsync(cancellationToken).ConfigureAwait(true);
             if (string.IsNullOrWhiteSpace(backupPath))
@@ -139,22 +136,26 @@ internal sealed class DesktopAppShellController
                 return;
             }
 
-            await shell.ImportBackupAsync(backupPath, cancellationToken,
+            outcome = await shell.ImportBackupAsync(backupPath, cancellationToken,
                 missing => _dialogService.ConfirmIncompleteRestoreAsync(owner, backupPath, shell.DataPath, missing)).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
             shell.ShellStatus = L("AppShell.Controller.ImportBackupCancelled");
+            return;
         }
         catch (Exception ex)
         {
             shell.ShellStatus = LF("AppShell.Controller.ImportBackupStartFailed", UserFacingError(ex));
+            outcome = new(shell.ShellStatus, true);
         }
+        await ShowRestoreNoticeIfNeededAsync(owner, outcome);
     }
 
     public async Task RecoverDatabaseAsync(Window owner, MainWindowViewModel shell, CancellationToken cancellationToken = default)
     {
         if (!shell.CanRecoverDatabase || shell.RecoveryTarget is not { } target) return;
+        RestoreOutcome outcome;
         try
         {
             var path = await shell.PickBackupImportPathAsync(cancellationToken).ConfigureAwait(true);
@@ -164,15 +165,28 @@ internal sealed class DesktopAppShellController
                 shell.ShellStatus = L("AppShell.Controller.ImportBackupCancelled");
                 return;
             }
-            await shell.RecoverDatabaseAsync(path, target, cancellationToken).ConfigureAwait(true);
+            outcome = await shell.RecoverDatabaseAsync(path, target, cancellationToken).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
             shell.ShellStatus = L("AppShell.Controller.ImportBackupCancelled");
+            return;
         }
         catch (Exception ex)
         {
             shell.ShellStatus = LF("Recovery.Failed", UserFacingError(ex));
+            outcome = new(shell.ShellStatus, true);
+        }
+        await ShowRestoreNoticeIfNeededAsync(owner, outcome);
+    }
+
+    private async Task ShowRestoreNoticeIfNeededAsync(Window owner, RestoreOutcome outcome)
+    {
+        if (!outcome.RequiresAttention) return;
+        try { await _dialogService.ShowRestoreNoticeAsync(owner, outcome.Message); }
+        catch (InvalidOperationException)
+        {
+            // The owner may already be closing. Keep the original result in the shell.
         }
     }
 

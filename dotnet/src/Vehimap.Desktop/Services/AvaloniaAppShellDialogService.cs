@@ -49,6 +49,17 @@ internal sealed class AvaloniaAppShellDialogService : IAppShellDialogService
         return confirmation.ShowDialog<bool>(owner);
     }
 
+    public Task ShowRestoreNoticeAsync(Window owner, string message)
+    {
+        var localizer = DesktopLocalization.Localizer;
+        var window = new ConfirmationWindow
+        {
+            DataContext = new ConfirmationDialogViewModel(localizer.GetString("Recovery.NoticeTitle"),
+                message, null, localizer.GetString("Common.Close"))
+        };
+        return window.ShowDialog<bool>(owner);
+    }
+
     public async Task<bool> ConfirmDiscardPendingChangesAsync(Window owner, string pendingEditLabel, string actionDescription)
     {
         var localizer = DesktopLocalization.Localizer;

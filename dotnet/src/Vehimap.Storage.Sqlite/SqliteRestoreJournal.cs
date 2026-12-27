@@ -16,6 +16,7 @@ internal sealed record RestoreJournalEnvelope(RestoreJournal Journal, string Sha
 internal static class SqliteRestoreJournal
 {
     internal const string FileName = ".restore-journal.json";
+    internal const string ReplacedAttachments = "replaced-attachments";
 
     public static bool Exists(VehimapDataRoot root) => Path.Exists(Path.Combine(root.DataPath, FileName));
 
@@ -59,7 +60,13 @@ internal static class SqliteRestoreJournal
         {
             DamagedDatabaseRestore.Recover(root, journal, backupPath, checkpoint);
         }
-        else if (!journal.Committed)
+        else if (journal.Committed)
+        {
+            if (!File.Exists(SafePath(root.DataPath, SqliteStoragePaths.DatabaseFileName)) ||
+                !Directory.Exists(SafePath(root.DataPath, SqliteStoragePaths.AttachmentsDirectoryName)))
+                throw new InvalidDataException("The committed replacement is incomplete.");
+        }
+        else
         {
             var databaseCopy = SafePath(backupPath, SqliteStoragePaths.DatabaseFileName);
             var attachmentCopy = SafePath(backupPath, SqliteStoragePaths.AttachmentsDirectoryName);
@@ -68,30 +75,37 @@ internal static class SqliteRestoreJournal
             if (journal.HadAttachments && (!Directory.Exists(attachmentCopy) || HashTree(attachmentCopy) != journal.AttachmentsHash))
                 throw new InvalidDataException("Restore safety attachments are missing or changed.");
 
-            // Copy before touching live paths. Never consume the safety copy; if this
-            // recovery is killed too, the next start repeats the same rollback.
-            var scratch = SafePath(backupPath, $"recovery-{Guid.NewGuid():N}");
+            // A rename needs no second copy of the whole attachment tree. Validate
+            // the candidate independently; never move the journal's safety copy.
+            var activeAttachments = SafePath(root.DataPath, SqliteStoragePaths.AttachmentsDirectoryName);
+            var original = SafePath(backupPath, ReplacedAttachments);
+            var alreadyRestored = journal.HadAttachments && Directory.Exists(activeAttachments)
+                && HashTree(activeAttachments) == journal.AttachmentsHash;
+            string? scratch = null;
             try
             {
-                if (journal.HadAttachments)
+                if (journal.HadAttachments && !alreadyRestored &&
+                    (!Directory.Exists(original) || HashTree(original) != journal.AttachmentsHash))
+                {
+                    scratch = SafePath(backupPath, $"recovery-{Guid.NewGuid():N}");
                     CopyDirectory(attachmentCopy, scratch, CancellationToken.None);
+                }
                 if (journal.HadDatabase)
                     SqliteDatabaseSnapshot.Replace(databaseCopy, SafePath(root.DataPath, SqliteStoragePaths.DatabaseFileName));
                 else
                     QuarantineNewDatabase(root, backupPath);
                 checkpoint?.Invoke("rollback-database");
 
-                var activeAttachments = SafePath(root.DataPath, SqliteStoragePaths.AttachmentsDirectoryName);
-                if (Directory.Exists(activeAttachments))
+                if (!alreadyRestored && Directory.Exists(activeAttachments))
                     Directory.Move(activeAttachments, SafePath(backupPath, $"interrupted-attachments-{Guid.NewGuid():N}"));
                 checkpoint?.Invoke("rollback-attachments-removed");
-                if (journal.HadAttachments)
-                    Directory.Move(scratch, activeAttachments);
+                if (journal.HadAttachments && !alreadyRestored)
+                    Directory.Move(scratch ?? original, activeAttachments);
             }
             catch
             {
                 // A failed copy must not consume the remaining space again on every restart.
-                if (journal.HadAttachments) TryDiscardScratch(scratch);
+                if (scratch is not null) TryDiscardScratch(scratch);
                 throw;
             }
             checkpoint?.Invoke("rollback-attachments-restored");

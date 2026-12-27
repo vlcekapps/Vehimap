@@ -194,10 +194,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
                     recoveryTarget, stagingRoot, _restoreCheckpoint, cancellationToken).ConfigureAwait(false);
                 return new BackupRestoreResult(backup, paths.Count);
             }
-            using var lease = SqliteStorageLease.Enter(dataRoot);
-            if (PackageImportJournal.Exists(dataRoot))
-                throw new IOException("Reload the dataset after an interrupted vehicle import before restoring a backup.");
-            SqliteRestoreJournal.RecoverUnderLease(dataRoot);
+            using var lease = SqliteStorageLease.EnterStable(dataRoot);
             if (expected is not null)
             {
                 var database = SqliteRestoreJournal.SafePath(dataRoot.DataPath, SqliteStoragePaths.DatabaseFileName);
@@ -228,7 +225,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
             {
                 _restoreCheckpoint?.Invoke("prepared");
                 if (hadAttachments)
-                    Directory.Move(attachmentsRoot, Path.Combine(preRestoreBackupPath, "replaced-attachments"));
+                    Directory.Move(attachmentsRoot, Path.Combine(preRestoreBackupPath, SqliteRestoreJournal.ReplacedAttachments));
                 _restoreCheckpoint?.Invoke("attachments-removed");
                 Directory.Move(SqliteStoragePaths.GetAttachmentsPath(stagingRoot), attachmentsRoot);
                 _restoreCheckpoint?.Invoke("attachments-installed");
@@ -238,17 +235,26 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
                 _restoreCheckpoint?.Invoke("database-installed");
                 cancellationToken.ThrowIfCancellationRequested();
                 SqliteRestoreJournal.Commit(dataRoot, journal);
-                _restoreCheckpoint?.Invoke("committed");
             }
             catch
             {
                 // A failed rollback keeps the journal and all safety files, so normal
                 // storage access fails closed or retries recovery on the next start.
-                SqliteRestoreJournal.RecoverUnderLease(dataRoot);
+                RollBackUnderLease(dataRoot);
                 throw;
             }
-            SqliteRestoreJournal.RecoverUnderLease(dataRoot);
             backupBundle.Data.PersistedSnapshot = verified.PersistedSnapshot;
+            // Never report a failed replacement once its commit marker is durable.
+            // Leave cleanup for the next load if the journal cannot be retired now.
+            try
+            {
+                _restoreCheckpoint?.Invoke("committed");
+                SqliteRestoreJournal.RecoverUnderLease(dataRoot);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                return new BackupRestoreResult(preRestoreBackupPath, paths.Count, CleanupPending: true);
+            }
             return new BackupRestoreResult(preRestoreBackupPath, paths.Count);
         }
         catch (Microsoft.Data.Sqlite.SqliteException ex) when (ex.SqliteErrorCode == 13)
@@ -260,6 +266,16 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         {
             // A journal from an earlier attempt never owns this attempt's staging directory.
             if (!installing || !SqliteRestoreJournal.Exists(dataRoot)) TryDeleteDirectory(stagingPath);
+        }
+    }
+
+    private static void RollBackUnderLease(VehimapDataRoot root)
+    {
+        try { SqliteRestoreJournal.RecoverUnderLease(root); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            throw new RestoreRollbackPendingException(ex is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 13 }
+                ? new DataStoreFullException(ex) : ex);
         }
     }
 

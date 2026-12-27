@@ -1257,6 +1257,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _session.LoadAsync(AppContext.BaseDirectory, recoveryRoot: recoveryRoot).GetAwaiter().GetResult();
             _packageRecoveryPending = false;
             RefreshShellFromSessionState(preferredVehicleId, preferredTabIndex, applyLaunchTabPreference);
+            if (IsRestoreSuspended)
+            {
+                IsRestoreSuspended = false;
+                ShellStatus = LO("Shell.Status.Ready");
+                NotifyPendingEditStateChanged();
+            }
             if (_session.LastMigrationResult is { } migrationResult
                 && (migrationResult.Migrated || !string.IsNullOrWhiteSpace(migrationResult.PreMigrationBackupPath)))
             {
@@ -1289,7 +1295,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     string.Empty,
                     LFO("Shell.LoadError.DatabasePath", databasePath),
                     LFO("Shell.LoadError.DataFolder", dataRoot.DataPath),
-                    LO("Shell.LoadError.CorruptDatabaseAdvice")
+                    UserFacingExceptionMessageService.IsStorageFull(exception)
+                        ? LO("Recovery.SpaceAdvice")
+                        : IsRestoreSuspended || exception is UnauthorizedAccessException or IOException
+                            ? LO("Recovery.RecheckRequired")
+                            : LO("Shell.LoadError.CorruptDatabaseAdvice")
                 ]);
         }
         catch

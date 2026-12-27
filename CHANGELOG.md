@@ -9,6 +9,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Změněno
 
+- Při přerušení obnovy ze zálohy se Vehimap pokusí vrátit ověřené původní přílohy bez další velké kopie. Pokud návrat nelze bezpečně dokončit, zablokuje zápis až do nového načtení. Dokončenou obnovu s nedokončeným úklidem už nehlásí jako neúspěšnou.
+- Hlášení o problémech při obnově lze přečíst a zkopírovat v samostatném dialogu. Při nedostatku místa aplikace poradí, jak pokračovat. Import zálohy ani balíčku vozidla už nenabízí zahození rozpracované editace.
+
 - Při spuštění na pozadí už Vehimap dodatečně neschová okno, které jste mezitím otevřeli. Když se nepodaří připravit ikonu na liště nebo načíst data, zobrazí hlavní okno. Opětovné spuštění respektuje rozpracovaný dialog a zachová místo, kde píšete.
 - Stable, Beta a Nightly mají oddělené automatické spouštění po přihlášení. Změna jazyka či jiného nastavení už nepřepisuje zástupce. Původní společnou položku lze vypnout z instalace, které patří.
 - Po půlnoci lze opět připomenout stejný termín i bez restartu. Když systémové oznámení selže, Vehimap zkusí vlastní přístupné okno bez převzetí fokusu. Neúspěšný pokus už neblokuje další připomenutí.

@@ -29,3 +29,6 @@ public interface IDamagedDatabaseRecovery
 public sealed record DatabaseRecoveryTarget(VehimapDataRoot Root, string Fingerprint);
 
 public sealed class MissingRecoveryAttachmentException() : IOException("Recovery requires all referenced managed attachments.");
+
+public sealed class RestoreRollbackPendingException(Exception cause)
+    : IOException("Restore rollback needs to complete before using the data folder.", cause);

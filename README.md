@@ -168,6 +168,8 @@ Audit dat hledá chybějící nebo podezřelé údaje. Chytrý poradce z existuj
 
 Data lze exportovat do zálohy a později obnovit. Novější verze Vehimapu používají lokální databázi a starší data umí při přechodu bezpečně převést.
 
+Pokud Nightly po obnově žádá o restart, **nespouštějte obnovu znovu**. Při nedostatku místa nejdřív uvolněte místo mimo datovou složku Vehimapu. Tu ponechte celou beze změn. Po restartu ověřte vozidla a přílohy dokladů. Text hlášení včetně cest lze zkopírovat pomocí Ctrl+A a Ctrl+C.
+
 V desktopové nightly 2.0 při ukládání ponechte navrženou příponu souboru. Pokud se cílový soubor během exportu změní, vyberte jiný název. Při sdílení přehledu nákladů nebo servisní knížky se u příloh uvádí jen název souboru, ne cesta v počítači. Před odesláním přesto zkontrolujte názvy a vlastní poznámky.
 
 V desktopové nightly 2.0 se při běžné obnově zobrazí další potvrzení, pokud v záloze chybí spravované přílohy. Výchozí volba **Zrušit** ponechá dosavadní data i soubory na místě. Pokud zvolíte **Obnovit neúplnou zálohu**, chybějící soubory se nedoplní z původních dat. Dotčené doklady najdete na kartě Audit a původní soubory v `data/import-backups/`.

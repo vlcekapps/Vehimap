@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using Vehimap.Desktop.Localization;
+using Vehimap.Desktop.ViewModels;
 
 namespace Vehimap.Desktop.Views;
 
@@ -14,10 +17,26 @@ public partial class ConfirmationWindow : Window
         AvaloniaXamlLoader.Load(this);
         KeyboardAccessibilityHelper.RegisterWindow(this);
         AddHandler(InputElement.KeyDownEvent, OnConfirmationKeyDown, RoutingStrategies.Tunnel);
-        Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+        Opened += (_, _) =>
         {
-            if (IsVisible) this.FindControl<Button>("CancelButton")?.Focus(NavigationMethod.Tab);
-        });
+            var message = this.FindControl<TextBox>("MessageBox")!;
+            var notice = DataContext is ConfirmationDialogViewModel { RequiresDecision: false };
+            if (notice)
+            {
+                AutomationProperties.SetHelpText(this, DesktopLocalization.GetString("Recovery.NoticeHelp"));
+                AutomationProperties.SetName(message, DesktopLocalization.GetString("Recovery.NoticeMessage"));
+            }
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!IsVisible) return;
+                if (notice)
+                {
+                    message.Focus(NavigationMethod.Tab);
+                    message.CaretIndex = 0;
+                }
+                else this.FindControl<Button>("CancelButton")?.Focus(NavigationMethod.Tab);
+            });
+        };
     }
 
     private void OnConfirmClick(object? sender, RoutedEventArgs e) => Close(true);

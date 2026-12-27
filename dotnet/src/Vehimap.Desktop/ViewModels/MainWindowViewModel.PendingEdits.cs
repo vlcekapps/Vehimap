@@ -40,9 +40,16 @@ public sealed partial class MainWindowViewModel
 
     public bool CanUseVehicleList => !HasPendingEdits;
 
-    public bool IsWorkspaceNavigationLocked => HasPendingEdits;
+    private bool _isRestoreSuspended;
+    public bool IsRestoreSuspended
+    {
+        get => _isRestoreSuspended;
+        private set => SetProperty(ref _isRestoreSuspended, value);
+    }
 
-    public bool CanUseWorkspaceNavigation => !HasPendingEdits;
+    public bool IsWorkspaceNavigationLocked => HasPendingEdits || IsRestoreSuspended;
+
+    public bool CanUseWorkspaceNavigation => !IsWorkspaceNavigationLocked;
 
     public string VehicleListLockStatus =>
         IsWritingData ? WriteStatus : HasPendingEdits
@@ -292,6 +299,7 @@ public sealed partial class MainWindowViewModel
 
     internal bool BlockWorkspaceNavigationIfEditing()
     {
+        if (IsRestoreSuspended) return true;
         if (!HasPendingEdits)
         {
             return false;

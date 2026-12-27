@@ -2011,6 +2011,12 @@ Status: {5}</value></data>
   <data name="AppShell.ExportBackup.MissingManagedAttachments.Other" xml:space="preserve"><value>{0} missing managed attachments were skipped.</value></data>
   <data name="AppShell.ExportBackup.Failed" xml:space="preserve"><value>Backup export failed: {0}</value></data>
   <data name="Recovery.Title" xml:space="preserve"><value>Emergency restore from backup</value></data>
+  <data name="Recovery.NoticeTitle" xml:space="preserve"><value>Backup restore result</value></data>
+  <data name="Recovery.NoticeMessage" xml:space="preserve"><value>Restore message</value></data>
+  <data name="Recovery.NoticeHelp" xml:space="preserve"><value>Read or copy the text. Press Escape to close this window.</value></data>
+  <data name="Recovery.SpaceAdvice" xml:space="preserve"><value>After freeing up space, restart Vehimap. Leave the data folder intact and do not start another restore before the data loads.</value></data>
+  <data name="Recovery.PendingRollback" xml:space="preserve"><value>Recovery of the original data is not complete. {0} Keep the entire data folder intact and restart Vehimap. Do not repeat the restore.</value></data>
+  <data name="Recovery.PendingCleanup" xml:space="preserve"><value>Data restored, but cleanup is still pending. Restart Vehimap without repeating the restore.</value></data>
   <data name="Recovery.StartupHint" xml:space="preserve"><value>Choose File > Emergency restore from backup. Use a complete backup including managed attachments.</value></data>
   <data name="Recovery.Unreadable" xml:space="preserve"><value>The database is damaged or incompatible with this version of Vehimap.</value></data>
   <data name="Recovery.InProgress" xml:space="preserve"><value>Restoring data from backup.</value></data>

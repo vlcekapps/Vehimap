@@ -15,6 +15,19 @@ namespace Vehimap.Tests.Unit;
 public sealed class MainWindowViewModelAppShellTests
 {
     [Fact]
+    public void Load_error_does_not_recommend_replacement_when_disk_is_full()
+    {
+        var root = new VehimapDataRoot("app", "data", true);
+        var error = new IOException("private details", new DataStoreFullException(new InvalidOperationException()));
+        var vm = CreateViewModel(root, new FailingLegacyDataStore(error));
+        Assert.Contains(DesktopLocalization.GetString("Error.Detail.DiskFull"), vm.LoadError);
+        Assert.Contains(DesktopLocalization.GetString("Recovery.SpaceAdvice"), vm.LoadError);
+        Assert.DoesNotContain(DesktopLocalization.GetString("Shell.LoadError.CorruptDatabaseAdvice"), vm.LoadError);
+        Assert.DoesNotContain("private details", vm.LoadError);
+        Assert.False(vm.CanRecoverDatabase);
+    }
+
+    [Fact]
     public void Load_error_hides_raw_legacy_parser_details_and_keeps_recovery_message_visible()
     {
         var dataRoot = new VehimapDataRoot(@"C:\vehimap-test", @"C:\vehimap-test\data", true);
@@ -276,7 +289,8 @@ public sealed class MainWindowViewModelAppShellTests
         var backgroundRefreshCount = 0;
         viewModel.BackgroundRefreshRequested += () => backgroundRefreshCount++;
 
-        var status = await viewModel.ImportBackupAsync(@"C:\backups\vehimap.vehimapbak");
+        var outcome = await viewModel.ImportBackupAsync(@"C:\backups\vehimap.vehimapbak");
+        var status = outcome.Message;
 
         Assert.Equal(1, backgroundRefreshCount);
         Assert.Equal(@"C:\backups\vehimap.vehimapbak", backupService.ImportedPath);
@@ -311,7 +325,9 @@ public sealed class MainWindowViewModelAppShellTests
         };
         var viewModel = CreateViewModel(dataRoot, new StubLegacyDataStore(dataSet), backupService: backupService);
 
-        var status = await viewModel.ImportBackupAsync(backupPath);
+        var outcome = await viewModel.ImportBackupAsync(backupPath);
+        Assert.True(outcome.RequiresAttention);
+        var status = outcome.Message;
 
         Assert.Contains("Obnova ze zálohy se nepodařila", status);
         Assert.Contains("Vybraná data jsou neplatná nebo poškozená", status);
