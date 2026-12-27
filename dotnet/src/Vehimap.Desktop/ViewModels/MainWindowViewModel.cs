@@ -667,7 +667,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     LO("AppShell.FileDialog.CalendarFileType"),
                     "ics",
                     ["*.ics"])
-                .ConfigureAwait(false);
+                .ConfigureAwait(true);
 
             if (string.IsNullOrWhiteSpace(savedPath))
             {

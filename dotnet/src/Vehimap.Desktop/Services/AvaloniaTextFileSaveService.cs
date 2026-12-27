@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using System.Text;
-using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Platform.Storage;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Services;
 
@@ -39,34 +36,24 @@ public sealed class AvaloniaTextFileSaveService : ITextFileSaveService
         IReadOnlyList<string> patterns,
         CancellationToken cancellationToken = default)
     {
-        if (Avalonia.Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } mainWindow })
+        var path = await AvaloniaFileDialogService.PickDestinationAsync(
+            title, suggestedFileName, fileTypeName, defaultExtension, patterns, cancellationToken).ConfigureAwait(true);
+        if (path is null) return null;
+        await WriteExportAsync(path, defaultExtension, content, cancellationToken).ConfigureAwait(false);
+        return path;
+    }
+
+    internal static async Task WriteExportAsync(string path, string defaultExtension, string content, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ExportFilePolicy.CheckDestination(path, defaultExtension);
+        using var output = new StagedExportFile(path);
+        await using (var stream = output.Create(asynchronous: true))
         {
-            return null;
+            await using var writer = new StreamWriter(stream, new UTF8Encoding(false, true));
+            await writer.WriteAsync(content.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
         }
-
-        var file = await mainWindow.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = title,
-            SuggestedFileName = suggestedFileName,
-            DefaultExtension = defaultExtension,
-            FileTypeChoices =
-            [
-                new FilePickerFileType(fileTypeName)
-                {
-                    Patterns = patterns.ToArray()
-                }
-            ]
-        }).ConfigureAwait(true);
-
-        if (file is null)
-        {
-            return null;
-        }
-
-        await using var stream = await file.OpenWriteAsync().ConfigureAwait(true);
-        await using var writer = new StreamWriter(stream, new UTF8Encoding(false));
-        await writer.WriteAsync(content.AsMemory(), cancellationToken).ConfigureAwait(true);
-        await writer.FlushAsync(cancellationToken).ConfigureAwait(true);
-        return file.Path.LocalPath;
+        output.Commit(cancellationToken);
     }
 }

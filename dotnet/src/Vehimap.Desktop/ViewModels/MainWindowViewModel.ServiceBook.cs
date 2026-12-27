@@ -114,7 +114,7 @@ public sealed partial class MainWindowViewModel
                     "html",
                     ["*.html", "*.htm"],
                     cancellationToken)
-                .ConfigureAwait(false);
+                .ConfigureAwait(true);
 
             if (string.IsNullOrWhiteSpace(savedPath))
             {
@@ -124,7 +124,7 @@ public sealed partial class MainWindowViewModel
 
             try
             {
-                await _fileLauncher.OpenAsync(savedPath, cancellationToken).ConfigureAwait(false);
+                await OpenSavedReportAsync(savedPath, cancellationToken).ConfigureAwait(true);
                 ShellStatus = LFO("ServiceBook.Status.ExportSavedOpened", savedPath);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -149,12 +149,6 @@ public sealed partial class MainWindowViewModel
             LFO("ServiceBook.Detail.Price", FormatServiceBookRecordPrice(item, supportedSettings)),
             LFO("ServiceBook.Detail.Note", item.Note)
         };
-
-        if (!string.IsNullOrWhiteSpace(item.StoredPath)
-            && !string.Equals(item.StoredPath, LO("ServiceBook.Value.NoStoredPath"), StringComparison.CurrentCultureIgnoreCase))
-        {
-            parts.Add(LFO("ServiceBook.Detail.StoredPath", item.StoredPath));
-        }
 
         return string.Join(". ", parts) + ".";
     }
@@ -207,9 +201,10 @@ public sealed partial class MainWindowViewModel
                 : LO("ServiceBook.Attachment.ExternalResolveFailed");
         }
 
+        var fileName = ExportFilePolicy.FileNameOnly(record.FilePath);
         return File.Exists(resolvedPath)
-            ? LFO("ServiceBook.Attachment.Available", resolvedPath)
-            : LFO("ServiceBook.Attachment.Missing", resolvedPath);
+            ? LFO("ServiceBook.Attachment.Available", fileName)
+            : LFO("ServiceBook.Attachment.Missing", fileName);
     }
 
     private string ResolveServiceBookRecordPath(VehicleRecord record) =>

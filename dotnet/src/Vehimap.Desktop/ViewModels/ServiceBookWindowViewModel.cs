@@ -103,9 +103,9 @@ public sealed partial class ServiceBookWindowViewModel : ObservableObject
         get => _selectedHistoryItem;
         set
         {
-            if (SetProperty(ref _selectedHistoryItem, value) && value is not null)
+            if (SetProperty(ref _selectedHistoryItem, value))
             {
-                ClearOtherSelections(ServiceBookSection.History);
+                SelectionChanged(value is null ? null : ServiceBookSection.History);
             }
         }
     }
@@ -115,9 +115,9 @@ public sealed partial class ServiceBookWindowViewModel : ObservableObject
         get => _selectedMaintenanceItem;
         set
         {
-            if (SetProperty(ref _selectedMaintenanceItem, value) && value is not null)
+            if (SetProperty(ref _selectedMaintenanceItem, value))
             {
-                ClearOtherSelections(ServiceBookSection.Maintenance);
+                SelectionChanged(value is null ? null : ServiceBookSection.Maintenance);
             }
         }
     }
@@ -127,9 +127,9 @@ public sealed partial class ServiceBookWindowViewModel : ObservableObject
         get => _selectedRecordItem;
         set
         {
-            if (SetProperty(ref _selectedRecordItem, value) && value is not null)
+            if (SetProperty(ref _selectedRecordItem, value))
             {
-                ClearOtherSelections(ServiceBookSection.Record);
+                SelectionChanged(value is null ? null : ServiceBookSection.Record);
             }
         }
     }
@@ -166,7 +166,7 @@ public sealed partial class ServiceBookWindowViewModel : ObservableObject
         StatusText = await _exportHtml(this).ConfigureAwait(true);
     }
 
-    private void ClearOtherSelections(ServiceBookSection selectedSection)
+    private void SelectionChanged(ServiceBookSection? selectedSection)
     {
         if (_syncingSelection)
         {
@@ -176,17 +176,17 @@ public sealed partial class ServiceBookWindowViewModel : ObservableObject
         _syncingSelection = true;
         try
         {
-            if (selectedSection != ServiceBookSection.History)
+            if (selectedSection is not null and not ServiceBookSection.History)
             {
                 SelectedHistoryItem = null;
             }
 
-            if (selectedSection != ServiceBookSection.Maintenance)
+            if (selectedSection is not null and not ServiceBookSection.Maintenance)
             {
                 SelectedMaintenanceItem = null;
             }
 
-            if (selectedSection != ServiceBookSection.Record)
+            if (selectedSection is not null and not ServiceBookSection.Record)
             {
                 SelectedRecordItem = null;
             }

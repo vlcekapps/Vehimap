@@ -23,6 +23,7 @@ Write-Host "Includes archive limits and package copy/commit rollback with shell 
 Write-Host "Includes killed vehicle imports, repeatable quarantine and staged repair history verification."
 Write-Host "Includes attachment replacement, shared references and vehicle selection after commit."
 Write-Host "Includes conflicting SQLite writes, editor retries and package import rollback."
+Write-Host "Includes export destination checks and preservation of existing files on failure."
 
 Push-Location $dotnetRoot
 try {
@@ -34,6 +35,7 @@ try {
     $storageTests = @(
         'Vehimap.Tests.Unit.RuntimeStorageWriteGuardTests'
         'Vehimap.Tests.Unit.DataArchiveSafetyTests'
+        'Vehimap.Tests.Unit.ExportFileSafetyTests'
         'Package_import_publishes_only_committed_data'
         'DesktopAppShellControllerTests.Emergency_restore'
         'DesktopAppShellControllerTests.Ordinary_restore'

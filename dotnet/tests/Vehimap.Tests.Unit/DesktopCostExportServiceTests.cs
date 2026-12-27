@@ -50,7 +50,8 @@ public sealed class DesktopCostExportServiceTests
 
         Assert.Contains("Milena &lt;test&gt;", html);
         Assert.Contains("Souhrn obdob&#237;", html);
-        Assert.Contains("<table><thead><tr><th>", html);
+        Assert.Equal(2, html.Split("<table aria-label=\"").Length - 1);
+        Assert.Equal(8, html.Split("<th scope=\"col\">").Length - 1);
         Assert.Contains("Natural 95", html);
         Assert.Contains("Povinn", html);
     }
@@ -121,6 +122,41 @@ public sealed class DesktopCostExportServiceTests
         Assert.Contains("Odometer: 6,307 mi", detail);
         Assert.DoesNotContain("Kč", fleet);
         Assert.DoesNotContain("Kč", detail);
+        Assert.Contains("1/15/2026", detail);
+        Assert.Contains("1/10/2026", detail);
+        Assert.Contains("03/2026", detail);
+        Assert.DoesNotContain("15.01.2026", detail);
+    }
+
+    [Theory]
+    [InlineData("=1+1")]
+    [InlineData("\t +1")]
+    [InlineData("\r\n-1")]
+    [InlineData("\uFEFF@sample")]
+    [InlineData("\"quoted\"")]
+    public void Spreadsheet_cells_stay_literal_and_private_paths_are_not_published(string input)
+    {
+        var service = new DesktopCostExportService();
+        var data = BuildDataSet();
+        data.Vehicles[0] = data.Vehicles[0] with { Name = input };
+        data.Records[0] = data.Records[0] with { Title = input, Note = input, ValidTo = "invalid", ValidFrom = "03/2026" };
+        var summary = BuildSummary();
+        var fleet = service.BuildFleetSummaryTsv(summary with { Vehicles = [summary.Vehicles[0] with { VehicleName = input }] });
+        var detail = service.BuildVehicleDetailTsv(data, "veh_1", summary.PeriodStart, summary.PeriodEnd);
+        var html = service.BuildVehicleReportHtml(data, summary, "veh_1", DateTime.Today);
+        Assert.StartsWith("'", fleet.Split('\n')[1]);
+        var row = detail.Split('\n')[1].Split('\t');
+        Assert.Equal(8, row.Length);
+        Assert.StartsWith("'", row[0]);
+        Assert.StartsWith("'", row[4]);
+        Assert.StartsWith("'", row[7]);
+        Assert.Equal("03/2026", row[2]);
+        foreach (var export in new[] { detail, html })
+        {
+            Assert.Contains("pojistka.pdf", export);
+            Assert.DoesNotContain("doklady\\", export);
+        }
+        Assert.Equal(input, data.Records[0].Note);
     }
 
     [Fact]

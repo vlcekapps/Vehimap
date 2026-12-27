@@ -322,6 +322,64 @@ public sealed class DesktopAppShellControllerTests
     }
 
     [Fact]
+    public async Task Printable_report_rejects_an_unexpected_launcher_target_even_if_the_picker_returns_it()
+    {
+        var launcher = new StubFileLauncher();
+        var model = CreateViewModel(new VehimapDataRoot(Path.GetTempPath(), Path.GetTempPath(), true),
+            new StubLegacyDataStore(CreateDataSet()), fileLauncher: launcher,
+            textFileSaveService: new CapturingTextFileSaveService(Path.Combine(Path.GetTempPath(), "overview.html.cmd")));
+        await model.OpenPrintableVehicleReportAsync();
+        Assert.Null(launcher.LastOpenedPath);
+        Assert.Contains(".html, .htm", model.ShellStatus);
+    }
+
+    [Fact]
+    public async Task Printable_report_distinguishes_saved_file_from_failed_browser_launch()
+    {
+        var report = Path.Combine(Path.GetTempPath(), "overview.html");
+        var model = CreateViewModel(new VehimapDataRoot(Path.GetTempPath(), Path.GetTempPath(), true),
+            new StubLegacyDataStore(CreateDataSet()), fileLauncher: new FailingFileLauncher(new IOException("internal error")),
+            textFileSaveService: new CapturingTextFileSaveService(report));
+        await model.OpenPrintableVehicleReportAsync();
+        Assert.Contains("byl uložen", model.ShellStatus);
+        Assert.Contains(report, model.ShellStatus);
+        Assert.DoesNotContain("internal error", model.ShellStatus);
+    }
+
+    [Fact]
+    public async Task Service_book_shares_attachment_availability_without_disclosing_directories()
+    {
+        var folder = Directory.CreateTempSubdirectory("vehimap-private-");
+        try
+        {
+            var data = CreateDataSet();
+            var path = Path.Combine(folder.FullName, "invoice.pdf");
+            await File.WriteAllTextAsync(path, "test");
+            data.Records.Add(new VehicleRecord("doc", "veh_1", "Doklad", "Faktura", "", "", "03/2026", "45",
+                VehicleRecordAttachmentMode.External, path, "Owner note"));
+            data.Records.Add(data.Records[0] with { Id = "missing", AttachmentMode = VehicleRecordAttachmentMode.Managed,
+                FilePath = "attachments/private-vehicle/missing.pdf" });
+            var save = new CapturingTextFileSaveService(Path.Combine(folder.FullName, "book.htm"));
+            var shell = CreateViewModel(new VehimapDataRoot(folder.FullName, folder.FullName, true),
+                new StubLegacyDataStore(data), fileLauncher: new StubFileLauncher(), textFileSaveService: save);
+            var book = Assert.IsType<ServiceBookWindowViewModel>(shell.BuildSelectedVehicleServiceBookModel());
+            await book.ExportHtmlCommand.ExecuteAsync(null);
+            var html = WebUtility.HtmlDecode(save.LastContent);
+            Assert.Contains("Owner note", html);
+            Assert.Contains("Příloha je dostupná: invoice.pdf", html);
+            Assert.Contains("Příloha není dostupná: missing.pdf", html);
+            Assert.DoesNotContain(folder.Name, html);
+            Assert.DoesNotContain("private-vehicle", html);
+            Assert.Equal(path, data.Records[0].FilePath);
+            Assert.Equal(shell.ShellStatus, book.StatusText);
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    [Fact]
     public async Task Open_printable_report_async_reports_cancelled_save()
     {
         var controller = new DesktopAppShellController(new StubAppShellDialogService(), new StubUpdateInstallLauncher());

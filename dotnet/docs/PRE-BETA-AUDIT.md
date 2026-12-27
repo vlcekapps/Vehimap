@@ -453,6 +453,25 @@ deletion. No Vehimap process remained. Local evidence:
 `dotnet/artifacts/windows-ui/9accad06601248e59300f0f9a9f006b9/windows-ui.trx`.
 The native picker, spoken output and actual installer execution were not tested.
 
+## Desktop exports and service book (27 December 2026)
+
+- Check the final file name and extension for HTML/HTM, TSV, ICS, backups and vehicle packages. A picker filter alone is insufficient. Recheck HTML before handing it to the OS. Report a saved file separately from a failed browser launch.
+- Stage in the destination directory, close the writer and validate archives before replacement. Reject existing read-only files and file links. Compare existence, size and last-write time to detect changes during preparation. This is not a lock: a same-size change with an unchanged timestamp or a change between the last check and replacement can go undetected. Power loss and network filesystem semantics are not covered.
+- Cost TSV keeps potential formulas as literal text. The cost and service book reports expose attachment names, not directory paths. This does **not** anonymize vehicle data, notes or file names. History and fuel dates follow display settings; a document month does not acquire an invented day.
+- Printed fleet totals include vehicles with blank or padded categories. HTML tables have localized names and scoped column headers. In the service book, moving between lists with Tab or Shift+Tab updates the shared detail and Open action; an empty book focuses Export.
+
+Regression coverage: `ExportFileSafetyTests` (also in the storage nightly gate),
+`DesktopAppShellControllerTests`, the cost, fleet and service book report tests,
+and `ServiceBookWindowViewModelTests` with headless Avalonia keyboard input.
+Windows Release verification: 1,081 unit, 138 compatibility and 37 UI tests
+passed. The storage gate reran 126 compatibility and 81 unit cases successfully.
+74 opt-in UI cases were skipped; no live Appium server was available.
+
+Before beta, check the native overwrite prompt and focus return from file dialogs
+in both shell and modal windows. Verify speech for the selected item, failed save
+and saved-but-not-opened status with NVDA and Narrator, and read the generated
+tables in a browser. These checks are distinct from the automated tests.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

@@ -1687,6 +1687,9 @@ Status: {5}</value></data>
   <data name="Error.Detail.AccessDenied" xml:space="preserve"><value>Access to the requested file or folder was denied.</value></data>
   <data name="Error.Detail.FileOrFolderUnavailable" xml:space="preserve"><value>The requested file or folder is not available.</value></data>
   <data name="Error.Detail.FileOperationFailed" xml:space="preserve"><value>A file operation could not be completed.</value></data>
+  <data name="Error.Detail.ExportConflict" xml:space="preserve"><value>The destination file changed during export. Choose a different name and export again.</value></data>
+  <data name="Error.Detail.ExportDestination" xml:space="preserve"><value>Choose a valid file name with one of these extensions: {0}.</value></data>
+  <data name="AppShell.PrintableReport.SavedOpenFailed" xml:space="preserve"><value>The report was saved to {0}, but could not be opened. {1}</value></data>
   <data name="Error.Detail.NetworkFailed" xml:space="preserve"><value>The network request could not be completed.</value></data>
   <data name="Error.Detail.InvalidData" xml:space="preserve"><value>The selected data is invalid or damaged.</value></data>
   <data name="Error.Detail.OperationFailed" xml:space="preserve"><value>The requested operation could not be completed.</value></data>

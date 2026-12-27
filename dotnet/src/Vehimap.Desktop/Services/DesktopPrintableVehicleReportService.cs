@@ -53,9 +53,12 @@ internal sealed class DesktopPrintableVehicleReportService
         DateTime generatedAt)
     {
         var deadlines = timelineService.BuildFleetDeadlines(dataSet, today);
-        var sections = GetPrintableCategories(dataSet)
-            .Select(category => BuildCategorySection(category, dataSet, metaByVehicleId, deadlines, _localizer))
-            .ToList();
+        var groups = dataSet.Vehicles.ToLookup(vehicle =>
+            string.IsNullOrWhiteSpace(vehicle.Category) ? L("GlobalSearch.Value.NoCategory") : FormatCategory(vehicle.Category, _localizer),
+            StringComparer.CurrentCultureIgnoreCase);
+        var categories = LegacyKnownValues.Categories.Select(category => FormatCategory(category, _localizer))
+            .Concat(groups.Select(group => group.Key).Order(StringComparer.CurrentCultureIgnoreCase))
+            .Distinct(StringComparer.CurrentCultureIgnoreCase);
 
         var builder = new StringBuilder();
         builder.AppendLine("<!DOCTYPE html>");
@@ -81,9 +84,9 @@ internal sealed class DesktopPrintableVehicleReportService
             "PrintableReport.Meta",
             _dateFormatService.FormatDateTime(generatedAt, _culturePreferences),
             LP("PrintableReport.VehicleCount", dataSet.Vehicles.Count, dataSet.Vehicles.Count)))}</p>");
-        foreach (var section in sections)
+        foreach (var category in categories)
         {
-            builder.Append(section);
+            builder.Append(BuildCategorySection(category, groups[category], metaByVehicleId, deadlines, _localizer));
         }
 
         builder.AppendLine("</body>");
@@ -91,55 +94,41 @@ internal sealed class DesktopPrintableVehicleReportService
         return builder.ToString();
     }
 
-    private static IReadOnlyList<string> GetPrintableCategories(VehimapDataSet dataSet)
-    {
-        var categories = new List<string>(LegacyKnownValues.Categories);
-        var known = new HashSet<string>(LegacyKnownValues.Categories, StringComparer.CurrentCultureIgnoreCase);
-        var extras = dataSet.Vehicles
-            .Select(vehicle => vehicle.Category?.Trim() ?? string.Empty)
-            .Where(category => !string.IsNullOrWhiteSpace(category) && !known.Contains(category))
-            .Distinct(StringComparer.CurrentCultureIgnoreCase)
-            .OrderBy(category => category, StringComparer.CurrentCultureIgnoreCase);
-
-        categories.AddRange(extras);
-        return categories;
-    }
-
     private string BuildCategorySection(
         string category,
-        VehimapDataSet dataSet,
+        IEnumerable<Vehicle> members,
         IReadOnlyDictionary<string, VehicleMeta> metaByVehicleId,
         IReadOnlyDictionary<string, IReadOnlyList<VehicleTimelineItem>> deadlines,
         IAppLocalizer localizer)
     {
-        var vehicles = dataSet.Vehicles
-            .Where(vehicle => string.Equals(vehicle.Category, category, StringComparison.CurrentCultureIgnoreCase))
+        var vehicles = members
             .OrderBy(vehicle => BuildDueSortKey(vehicle.NextTk))
             .ThenBy(vehicle => vehicle.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
         var builder = new StringBuilder();
-        builder.AppendLine($"  <h2>{Html(localizer.Format("PrintableReport.SectionHeading", FormatCategory(category, localizer), vehicles.Count))}</h2>");
+        var heading = Html(localizer.Format("PrintableReport.SectionHeading", category, vehicles.Count));
+        builder.AppendLine($"  <h2>{heading}</h2>");
         if (vehicles.Count == 0)
         {
             builder.AppendLine($"  <p class=\"empty\">{Html(localizer.GetString("PrintableReport.EmptyCategory"))}</p>");
             return builder.ToString();
         }
 
-        builder.AppendLine("  <table>");
+        builder.AppendLine($"  <table aria-label=\"{heading}\">");
         builder.AppendLine("    <thead><tr>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.Name"))}</th>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.Note"))}</th>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.MakeModel"))}</th>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.Plate"))}</th>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.Year"))}</th>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.Power"))}</th>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.VehicleState"))}</th>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.Tags"))}</th>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.LastTechnical"))}</th>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.NextTechnical"))}</th>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.GreenCardTo"))}</th>"
-            + $"<th>{Html(localizer.GetString("PrintableReport.Column.Status"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.Name"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.Note"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.MakeModel"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.Plate"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.Year"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.Power"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.VehicleState"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.Tags"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.LastTechnical"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.NextTechnical"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.GreenCardTo"))}</th>"
+            + $"<th scope=\"col\">{Html(localizer.GetString("PrintableReport.Column.Status"))}</th>"
             + "</tr></thead>");
         builder.AppendLine("    <tbody>");
         foreach (var vehicle in vehicles)

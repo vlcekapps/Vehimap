@@ -7,21 +7,19 @@ public static class AtomicArchiveWriter
 {
     public static void CreateFromDirectory(string sourceDirectory, string archivePath, CancellationToken cancellationToken = default)
     {
-        var targetPath = Path.GetFullPath(archivePath);
-        var parent = Path.GetDirectoryName(targetPath)!;
-        Directory.CreateDirectory(parent);
-        var temporaryPath = Path.Combine(parent, $".vehimap-archive-{Guid.NewGuid():N}.tmp");
-        try
+        using var output = new StagedExportFile(archivePath);
+        CreateFromDirectory(sourceDirectory, output, cancellationToken);
+    }
+
+    public static void CreateFromDirectory(string sourceDirectory, StagedExportFile output, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Directory.CreateDirectory(Path.GetDirectoryName(output.TemporaryPath)!);
+        using (var stream = output.Create())
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            ZipFile.CreateFromDirectory(sourceDirectory, temporaryPath, CompressionLevel.Optimal, includeBaseDirectory: false);
-            SafeDataArchive.Validate(temporaryPath, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            File.Move(temporaryPath, targetPath, overwrite: true);
+            ZipFile.CreateFromDirectory(sourceDirectory, stream, CompressionLevel.Optimal, includeBaseDirectory: false);
         }
-        finally
-        {
-            File.Delete(temporaryPath);
-        }
+        SafeDataArchive.Validate(output.TemporaryPath, cancellationToken);
+        output.Commit(cancellationToken);
     }
 }

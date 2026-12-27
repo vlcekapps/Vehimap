@@ -62,6 +62,8 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        ExportFilePolicy.CheckDestination(backupPath, "vehimapbak");
+        using var output = new StagedExportFile(backupPath);
         using var lease = SqliteStorageLease.EnterStable(dataRoot);
         var tempDirectory = CreateTemporaryDirectory("vehimap-backup");
         try
@@ -79,13 +81,7 @@ public sealed class SqliteBackupService : IBackupService, IDamagedDatabaseRecove
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            var targetDirectory = Path.GetDirectoryName(backupPath);
-            if (!string.IsNullOrWhiteSpace(targetDirectory))
-            {
-                Directory.CreateDirectory(targetDirectory);
-            }
-
-            AtomicArchiveWriter.CreateFromDirectory(tempDirectory, backupPath, cancellationToken);
+            AtomicArchiveWriter.CreateFromDirectory(tempDirectory, output, cancellationToken);
             return new BackupExportResult(backupPath, attachments.IncludedCount, attachments.MissingCount);
         }
         finally

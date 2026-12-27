@@ -77,8 +77,8 @@ public sealed class DesktopPrintableVehicleReportServiceTests
         Assert.Contains("Vytvořeno:", decodedHtml);
         Assert.Contains("03.04.2026 9:15", decodedHtml);
         Assert.Contains("Celkem 3 vozidla", decodedHtml);
-        Assert.Contains("<th>Název</th>", decodedHtml);
-        Assert.Contains("<th>Zelená karta do</th>", decodedHtml);
+        Assert.Contains("<th scope=\"col\">Název</th>", decodedHtml);
+        Assert.Contains("<th scope=\"col\">Zelená karta do</th>", decodedHtml);
         Assert.Equal(LegacyKnownValues.Categories.Length, CountOccurrences(html, "<h2>"));
         Assert.Contains("V této kategorii není žádné vozidlo.", decodedHtml);
         Assert.Contains("TK: Za 27 dní", decodedHtml);
@@ -124,8 +124,8 @@ public sealed class DesktopPrintableVehicleReportServiceTests
         Assert.Contains("1 vehicle total", decodedHtml);
         Assert.Contains("Passenger vehicles (1)", decodedHtml);
         Assert.Contains("Normal operation", decodedHtml);
-        Assert.Contains("<th>Name</th>", decodedHtml);
-        Assert.Contains("<th>Vehicle insurance valid to</th>", decodedHtml);
+        Assert.Contains("<th scope=\"col\">Name</th>", decodedHtml);
+        Assert.Contains("<th scope=\"col\">Vehicle insurance valid to</th>", decodedHtml);
         Assert.Contains("There is no vehicle in this category.", decodedHtml);
         Assert.Contains("Inspection: In 27 days", decodedHtml);
         Assert.Contains("Vehicle insurance: In 27 days", decodedHtml);
@@ -134,6 +134,28 @@ public sealed class DesktopPrintableVehicleReportServiceTests
         Assert.DoesNotContain("Běžný provoz", decodedHtml);
         Assert.DoesNotContain("Vytvořeno:", decodedHtml);
         Assert.DoesNotContain("TK: Za 27 dní", decodedHtml);
+    }
+
+    [Theory]
+    [InlineData("cs-CZ", "Osobní vozidla", "Bez kategorie")]
+    [InlineData("en-US", "Passenger vehicles", "No category")]
+    public void Printable_groups_aliases_and_lists_every_vehicle_once(string language, string passenger, string fallback)
+    {
+        var localizer = new ResourceAppLocalizer(CultureInfo.GetCultureInfo(language));
+        var data = new VehimapDataSet();
+        foreach (var category in new[] { "Osobní vozidla", " Passenger vehicles ", "   ", " Test <&> " })
+        {
+            var id = $"Test-{data.Vehicles.Count}";
+            data.Vehicles.Add(new Vehicle(id, id, category, "", "", "", "", "", "", "", "", ""));
+        }
+        var html = new DesktopPrintableVehicleReportService(localizer).BuildHtml(data,
+            new Dictionary<string, VehicleMeta>(), new LegacyTimelineService(localizer), new DateOnly(2026, 1, 1), DateTime.Today);
+        foreach (var vehicle in data.Vehicles)
+            Assert.Equal(1, CountOccurrences(html, $"<td>{vehicle.Name}</td>"));
+        Assert.Equal(3, CountOccurrences(html, "<table aria-label="));
+        Assert.Contains($"<table aria-label=\"{passenger} (2)\">", WebUtility.HtmlDecode(html));
+        Assert.Contains($"<table aria-label=\"{fallback} (1)\">", WebUtility.HtmlDecode(html));
+        Assert.Contains("<table aria-label=\"Test &lt;&amp;&gt; (1)\">", html);
     }
 
     private static int CountOccurrences(string text, string needle)

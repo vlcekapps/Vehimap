@@ -75,7 +75,7 @@ internal sealed class DesktopServiceBookExportService
     private void AppendSection(StringBuilder builder, string title, IReadOnlyList<ServiceBookItemViewModel> items)
     {
         builder.AppendLine("  <div class=\"card\">");
-        builder.AppendLine($"    <h2>{title}</h2>");
+        builder.AppendLine($"    <h2>{Html(title)}</h2>");
         if (items.Count == 0)
         {
             builder.AppendLine($"    <p class=\"empty\">{L("ServiceBook.Export.EmptySection")}</p>");
@@ -83,9 +83,9 @@ internal sealed class DesktopServiceBookExportService
             return;
         }
 
-        builder.AppendLine("    <table>");
+        builder.AppendLine($"    <table aria-label=\"{Html(title)}\">");
         builder.AppendLine(
-            $"      <thead><tr><th>{L("ServiceBook.Export.Column.Primary")}</th><th>{L("ServiceBook.Export.Column.Secondary")}</th><th>{L("ServiceBook.Export.Column.Detail")}</th><th>{L("ServiceBook.Export.Column.Status")}</th></tr></thead>");
+            $"      <thead><tr><th scope=\"col\">{Html(L("ServiceBook.Export.Column.Primary"))}</th><th scope=\"col\">{Html(L("ServiceBook.Export.Column.Secondary"))}</th><th scope=\"col\">{Html(L("ServiceBook.Export.Column.Detail"))}</th><th scope=\"col\">{Html(L("ServiceBook.Export.Column.Status"))}</th></tr></thead>");
         builder.AppendLine("      <tbody>");
         foreach (var item in items)
         {

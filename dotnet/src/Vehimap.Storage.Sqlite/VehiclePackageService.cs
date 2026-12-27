@@ -41,6 +41,8 @@ public sealed class VehiclePackageService : IVehiclePackageService
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        ExportFilePolicy.CheckDestination(packagePath, "vehimapvehicle");
+        using var output = new StagedExportFile(packagePath);
         using var lease = SqliteStorageLease.EnterStable(dataRoot);
         var vehicle = dataSet.Vehicles.FirstOrDefault(item => string.Equals(item.Id, vehicleId, StringComparison.Ordinal))
             ?? throw new InvalidOperationException(L("VehiclePackage.Error.SelectedVehicleMissing"));
@@ -62,13 +64,7 @@ public sealed class VehiclePackageService : IVehiclePackageService
             await WriteJsonAsync(Path.Combine(tempDirectory, ManifestFileName), manifest, cancellationToken).ConfigureAwait(false);
             await WriteJsonAsync(Path.Combine(tempDirectory, DataFileName), packageData, cancellationToken).ConfigureAwait(false);
 
-            var targetDirectory = Path.GetDirectoryName(packagePath);
-            if (!string.IsNullOrWhiteSpace(targetDirectory))
-            {
-                Directory.CreateDirectory(targetDirectory);
-            }
-
-            AtomicArchiveWriter.CreateFromDirectory(tempDirectory, packagePath, cancellationToken);
+            AtomicArchiveWriter.CreateFromDirectory(tempDirectory, output, cancellationToken);
             return new VehiclePackageExportResult(packagePath, vehicle.Id, vehicle.Name, attachmentResult.IncludedCount, attachmentResult.MissingCount);
         }
         finally

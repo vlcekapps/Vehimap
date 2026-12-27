@@ -168,6 +168,8 @@ The data audit finds missing or suspicious information. The smart advisor builds
 
 Data can be exported to a backup and restored later. Newer Vehimap versions use a local database and can safely migrate older data when upgrading.
 
+In the 2.0 desktop nightly, keep the suggested file extension when saving. If the destination changes during export, choose another name. Cost reports and the service book show attachment file names rather than local folder paths. Review file names and personal notes before sharing a report.
+
 In desktop nightly 2.0, a normal restore asks for a second confirmation if the backup lacks managed attachments. The default **Cancel** option leaves your current data and files intact. If you choose **Restore incomplete backup**, Vehimap will not fill gaps from your old data. Check Audit for affected documents and `data/import-backups/` for the original files.
 
 Give your manual backups distinct names. In `auto-backups`, names starting with `Vehimap_auto_` followed by a date and time are reserved for automatic backups. Missing attachments can temporarily increase the number of files beyond the configured limit.

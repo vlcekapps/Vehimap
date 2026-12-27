@@ -29,7 +29,7 @@ public sealed partial class MainWindowViewModel
                     LO("CostExport.TsvFileType"),
                     "tsv",
                     ["*.tsv"])
-                .ConfigureAwait(false);
+                .ConfigureAwait(true);
 
             SetCostExportStatus(string.IsNullOrWhiteSpace(savedPath)
                 ? LO("CostExport.FleetCancelled")
@@ -70,7 +70,7 @@ public sealed partial class MainWindowViewModel
                     LO("CostExport.TsvFileType"),
                     "tsv",
                     ["*.tsv"])
-                .ConfigureAwait(false);
+                .ConfigureAwait(true);
 
             SetCostExportStatus(string.IsNullOrWhiteSpace(savedPath)
                 ? LO("CostExport.DetailCancelled")
@@ -111,7 +111,7 @@ public sealed partial class MainWindowViewModel
                     LO("CostExport.HtmlFileType"),
                     "html",
                     ["*.html", "*.htm"])
-                .ConfigureAwait(false);
+                .ConfigureAwait(true);
 
             if (string.IsNullOrWhiteSpace(savedPath))
             {
@@ -121,7 +121,7 @@ public sealed partial class MainWindowViewModel
 
             try
             {
-                await _fileLauncher.OpenAsync(savedPath).ConfigureAwait(false);
+                await OpenSavedReportAsync(savedPath).ConfigureAwait(true);
                 SetCostExportStatus(LFO("CostExport.ReportSavedOpened", savedPath));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

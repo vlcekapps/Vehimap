@@ -6,7 +6,6 @@ using Vehimap.Application;
 using Vehimap.Application.Abstractions;
 using Vehimap.Application.Models;
 using Vehimap.Application.Services;
-using Vehimap.Domain.Enums;
 using Vehimap.Domain.Models;
 
 namespace Vehimap.Desktop.Services;
@@ -158,7 +157,7 @@ internal sealed class DesktopCostExportService
             var distance = row.DistanceKm.HasValue ? FormatDistance(row.DistanceKm.Value, decimalPlaces: 1) : L("Cost.Value.Unavailable");
             var costPerDistance = row.CostPerKm.HasValue ? FormatCostPerDistance(row.CostPerKm.Value) : L("Cost.Value.Unavailable");
             builder.AppendLine($"<p class=\"summary\">{Html(LF("CostExport.ReportSummaryLine", Money(row.TotalCost), distance, costPerDistance, FormatCostStatus(row.Status)))}</p>");
-            builder.AppendLine($"<table><thead><tr><th>{Html(L("CostExport.Column.Group"))}</th><th>{Html(L("CostExport.Column.Amount"))}</th></tr></thead><tbody>");
+            builder.AppendLine($"<table aria-label=\"{Html(L("CostExport.ReportSummaryHeading"))}\"><thead><tr><th scope=\"col\">{Html(L("CostExport.Column.Group"))}</th><th scope=\"col\">{Html(L("CostExport.Column.Amount"))}</th></tr></thead><tbody>");
             builder.AppendLine($"<tr><td>{Html(L("CostExport.EntryGroup.Fuel"))}</td><td>{Html(Money(row.FuelCost))}</td></tr>");
             builder.AppendLine($"<tr><td>{Html(L("CostExport.EntryGroup.History"))}</td><td>{Html(Money(row.HistoryCost))}</td></tr>");
             builder.AppendLine($"<tr><td>{Html(L("CostExport.EntryGroup.Records"))}</td><td>{Html(Money(row.RecordCost))}</td></tr>");
@@ -174,7 +173,10 @@ internal sealed class DesktopCostExportService
         }
         else
         {
-            builder.AppendLine($"<table><thead><tr><th>{Html(L("CostExport.Column.Date"))}</th><th>{Html(L("CostExport.Column.Group"))}</th><th>{Html(L("CostExport.Column.Title"))}</th><th>{Html(L("CostExport.Column.Amount"))}</th><th>{Html(L("CostExport.Column.ExtraInfo"))}</th><th>{Html(L("CostExport.Column.Note"))}</th></tr></thead><tbody>");
+            builder.AppendLine($"<table aria-label=\"{Html(L("CostExport.ReportDetailHeading"))}\"><thead><tr>");
+            foreach (var key in new[] { "CostExport.Column.Date", "CostExport.Column.Group", "CostExport.Column.Title", "CostExport.Column.Amount", "CostExport.Column.ExtraInfo", "CostExport.Column.Note" })
+                builder.AppendLine($"<th scope=\"col\">{Html(L(key))}</th>");
+            builder.AppendLine("</tr></thead><tbody>");
             foreach (var entry in entries)
             {
                 builder.AppendLine("<tr>");
@@ -232,7 +234,7 @@ internal sealed class DesktopCostExportService
                 TextPart(L("CostExport.Extra.Odometer"), FormatOdometer(entry.Odometer)),
                 entry.FullTank ? L("CostExport.Extra.FullTank") : string.Empty
             ]);
-            entries.Add(new CostExportEntry(date, entry.EntryDate, L("CostExport.EntryGroup.Fuel"), string.IsNullOrWhiteSpace(entry.FuelType) ? L("CostExport.Entry.FuelFallback") : FormatFuelType(entry.FuelType), amount, extra, entry.Note));
+            entries.Add(new CostExportEntry(date, _dateFormatService.FormatDate(date, _culturePreferences), L("CostExport.EntryGroup.Fuel"), string.IsNullOrWhiteSpace(entry.FuelType) ? L("CostExport.Entry.FuelFallback") : FormatFuelType(entry.FuelType), amount, extra, entry.Note));
         }
 
         foreach (var entry in dataSet.HistoryEntries)
@@ -245,7 +247,7 @@ internal sealed class DesktopCostExportService
 
             entries.Add(new CostExportEntry(
                 date,
-                entry.EventDate,
+                _dateFormatService.FormatDate(date, _culturePreferences),
                 L("CostExport.EntryGroup.History"),
                 string.IsNullOrWhiteSpace(entry.EventType) ? L("CostExport.Entry.HistoryFallback") : entry.EventType,
                 amount,
@@ -265,11 +267,11 @@ internal sealed class DesktopCostExportService
                 continue;
             }
 
-            var dateText = string.IsNullOrWhiteSpace(entry.ValidTo) ? entry.ValidFrom : entry.ValidTo;
+            var dateText = date.ToString("MM/yyyy", CultureInfo.InvariantCulture);
             var extra = JoinNonEmpty([
                 TextPart(L("CostExport.Extra.RecordType"), FormatRecordType(entry.RecordType)),
                 TextPart(L("CostExport.Extra.Provider"), entry.Provider),
-                TextPart(L("CostExport.Extra.Attachment"), entry.AttachmentMode == VehicleRecordAttachmentMode.Managed ? Path.GetFileName(entry.FilePath) : entry.FilePath)
+                TextPart(L("CostExport.Extra.Attachment"), ExportFilePolicy.FileNameOnly(entry.FilePath))
             ]);
             entries.Add(new CostExportEntry(
                 date,
@@ -383,8 +385,22 @@ internal sealed class DesktopCostExportService
     private bool IsResourceValue(string value, string key) =>
         LocalizedResourceValueMatcher.Matches(_localizer, value, key);
 
-    private static string Tsv(IEnumerable<string> fields) =>
-        string.Join('\t', fields.Select(field => (field ?? string.Empty).Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ')));
+    private static string Tsv(IEnumerable<string> fields) => string.Join('\t', fields.Select(TsvCell));
+
+    private static string TsvCell(string? value)
+    {
+        var cell = (value ?? string.Empty).Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
+        // Keep imported text literal, including leading quotes that could absorb a delimiter.
+        foreach (var ch in cell)
+        {
+            if (char.IsWhiteSpace(ch) || char.IsControl(ch) || char.GetUnicodeCategory(ch) == UnicodeCategory.Format)
+                continue;
+            return ch is '=' or '+' or '-' or '@' or '"' or '\uFF1D' or '\uFF0B' or '\uFF0D' or '\uFF20'
+                ? "'" + cell
+                : cell;
+        }
+        return cell;
+    }
 
     private static string TextPart(string label, string? value) =>
         string.IsNullOrWhiteSpace(value) ? string.Empty : $"{label}: {value.Trim()}";

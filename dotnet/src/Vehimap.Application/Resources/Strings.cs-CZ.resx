@@ -1687,6 +1687,9 @@ Stav: {5}</value></data>
   <data name="Error.Detail.AccessDenied" xml:space="preserve"><value>Přístup k požadovanému souboru nebo složce byl odepřen.</value></data>
   <data name="Error.Detail.FileOrFolderUnavailable" xml:space="preserve"><value>Požadovaný soubor nebo složka nejsou dostupné.</value></data>
   <data name="Error.Detail.FileOperationFailed" xml:space="preserve"><value>Souborovou operaci se nepodařilo dokončit.</value></data>
+  <data name="Error.Detail.ExportConflict" xml:space="preserve"><value>Cílový soubor se během exportu změnil. Zvolte jiný název a opakujte export.</value></data>
+  <data name="Error.Detail.ExportDestination" xml:space="preserve"><value>Zvolte platný název souboru s příponou: {0}.</value></data>
+  <data name="AppShell.PrintableReport.SavedOpenFailed" xml:space="preserve"><value>Přehled byl uložen do {0}, ale nepodařilo se ho otevřít. {1}</value></data>
   <data name="Error.Detail.NetworkFailed" xml:space="preserve"><value>Síťový požadavek se nepodařilo dokončit.</value></data>
   <data name="Error.Detail.InvalidData" xml:space="preserve"><value>Vybraná data jsou neplatná nebo poškozená.</value></data>
   <data name="Error.Detail.OperationFailed" xml:space="preserve"><value>Požadovanou operaci se nepodařilo dokončit.</value></data>

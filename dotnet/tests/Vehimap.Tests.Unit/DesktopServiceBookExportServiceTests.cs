@@ -43,6 +43,8 @@ public sealed class DesktopServiceBookExportServiceTests
         var html = service.BuildHtml(summary, history, maintenance, records, new DateTime(2026, 4, 3, 9, 15, 0));
 
         Assert.Contains("<title>Vehimap - Servisní knížka</title>", html);
+        Assert.Equal(3, html.Split("<table aria-label=\"").Length - 1);
+        Assert.Equal(12, html.Split("<th scope=\"col\">").Length - 1);
         Assert.Contains("historie a servisu", html);
         Assert.Contains("pl&#225;ny", html);
         Assert.Contains("doklady", html);

@@ -72,7 +72,7 @@ public sealed partial class MainWindowViewModel
 
         try
         {
-            var result = await _session.ExportBackupAsync(backupPath, cancellationToken).ConfigureAwait(false);
+            var result = await _session.ExportBackupAsync(backupPath, cancellationToken).ConfigureAwait(true);
             ShellStatus = LFO("AppShell.ExportBackup.Success", backupPath);
             if (result.IncludedManagedAttachmentCount > 0)
             {
@@ -249,7 +249,7 @@ public sealed partial class MainWindowViewModel
         {
             var result = await _vehiclePackageService
                 .ExportVehicleAsync(packagePath, _dataRoot, _dataSet, SelectedVehicle.Id, cancellationToken)
-                .ConfigureAwait(false);
+                .ConfigureAwait(true);
             ShellStatus = LFO("AppShell.VehiclePackage.ExportSuccess", result.VehicleName, result.PackagePath);
             if (result.IncludedAttachmentCount > 0)
             {
@@ -446,6 +446,12 @@ public sealed partial class MainWindowViewModel
     internal void ReloadForBackgroundMonitoring() =>
         Load(SelectedVehicle?.Id, SelectedVehicleTabIndex, applyLaunchTabPreference: false);
 
+    private Task OpenSavedReportAsync(string path, CancellationToken cancellationToken = default)
+    {
+        ExportFilePolicy.CheckDestination(path, "html");
+        return _fileLauncher.OpenAsync(path, cancellationToken);
+    }
+
     internal async Task<string> OpenPrintableVehicleReportAsync(CancellationToken cancellationToken = default)
     {
         if (!_session.IsLoaded)
@@ -473,7 +479,7 @@ public sealed partial class MainWindowViewModel
                     "html",
                     ["*.html", "*.htm"],
                     cancellationToken)
-                .ConfigureAwait(false);
+                .ConfigureAwait(true);
 
             if (string.IsNullOrWhiteSpace(reportPath))
             {
@@ -481,10 +487,17 @@ public sealed partial class MainWindowViewModel
                 return ShellStatus;
             }
 
-            await _fileLauncher.OpenAsync(reportPath, cancellationToken).ConfigureAwait(false);
-            ShellStatus = LFO("AppShell.PrintableReport.SavedAndOpened", reportPath);
+            try
+            {
+                await OpenSavedReportAsync(reportPath, cancellationToken).ConfigureAwait(true);
+                ShellStatus = LFO("AppShell.PrintableReport.SavedAndOpened", reportPath);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                ShellStatus = LFO("AppShell.PrintableReport.SavedOpenFailed", reportPath, UserFacingError(ex));
+            }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             ShellStatus = LFO("AppShell.PrintableReport.Failed", UserFacingError(ex));
         }

@@ -1,12 +1,101 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
 using Vehimap.Application.Models;
 using Vehimap.Desktop.ViewModels;
+using Vehimap.Desktop.Views;
 using Xunit;
 
 namespace Vehimap.Tests.Unit;
 
 public sealed class ServiceBookWindowViewModelTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Keyboard_focus_and_open_follow_the_current_service_book_section(bool empty)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(MainWindowViewModelEditingTests));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+        await session.Dispatch(async () =>
+        {
+            var history = new ServiceBookItemViewModel("v", "History", "h", "History", "First", "", "", "");
+            var maintenance = history with { EntityKind = "Maintenance", EntityId = "m", Primary = "Plan" };
+            var record = history with { EntityKind = "Record", EntityId = "r", Primary = "Document" };
+            string? opened = null;
+            var model = new ServiceBookWindowViewModel(CreateSummary(),
+                empty ? [] : [history], empty ? [] : [maintenance], empty ? [] : [record],
+                item => { opened = item?.EntityId; return true; }, _ => Task.FromResult("Saved"));
+            var window = new ServiceBookWindow { DataContext = model };
+            window.Show();
+            try
+            {
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                if (empty)
+                {
+                    var export = window.FindControl<Button>("ExportServiceBookHtmlButton")!;
+                    Assert.True(export.IsFocused);
+                    Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(export)));
+                    Press(PhysicalKey.S, RawInputModifiers.Control);
+                    Assert.Equal("Saved", model.StatusText);
+                    Press(PhysicalKey.Escape);
+                    Assert.False(window.IsVisible);
+                    Assert.Null(opened);
+                }
+                else
+                {
+                    CheckSection("History", history);
+                    Press(PhysicalKey.Tab);
+                    CheckSection("Maintenance", maintenance);
+                    Press(PhysicalKey.Tab);
+                    CheckSection("Record", record);
+                    Press(PhysicalKey.Tab, RawInputModifiers.Shift);
+                    CheckSection("Maintenance", maintenance);
+                    Press(PhysicalKey.Enter);
+                    Assert.Equal("m", opened);
+                    Assert.False(window.IsVisible);
+                }
+            }
+            finally
+            {
+                if (window.IsVisible) window.Close();
+            }
+            return true;
+
+            void Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
+            {
+                window.KeyPressQwerty(key, modifiers);
+                if (window.IsVisible) window.KeyReleaseQwerty(key, modifiers);
+            }
+
+            void CheckSection(string section, ServiceBookItemViewModel item)
+            {
+                var list = window.FindControl<ListBox>($"ServiceBook{section}ListBox")!;
+                Assert.True(list.IsKeyboardFocusWithin, section);
+                Assert.Same(item, model.SelectedServiceBookItem);
+                Assert.Equal(item.AccessibleLabel, model.SelectedItemDetail);
+            }
+        }, timeout.Token);
+    }
+
+    [Fact]
+    public void Clearing_the_selection_disables_open_and_updates_detail()
+    {
+        var item = new ServiceBookItemViewModel("v", "History", "h", "History", "First", "", "", "");
+        var model = new ServiceBookWindowViewModel(CreateSummary(), [item], [], [], _ => true, _ => Task.FromResult(""));
+        var changes = new List<string?>();
+        model.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+        var refreshed = false;
+        model.OpenSelectedServiceBookItemCommand.CanExecuteChanged += (_, _) => refreshed = true;
+        model.SelectedHistoryItem = null;
+        Assert.True(refreshed);
+        Assert.False(model.OpenSelectedServiceBookItemCommand.CanExecute(null));
+        Assert.Contains(nameof(model.SelectedItemDetail), changes);
+    }
+
     [Fact]
     public void Service_book_item_should_expose_human_readable_accessible_label()
     {

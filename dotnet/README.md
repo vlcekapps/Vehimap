@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Exporty před betou
+
+Dialogy pro soubory patří aktivnímu oknu. Při ukládání se kontroluje skutečná přípona, nikoli jen filtr dialogu. HTML, TSV, ICS, zálohy a balíčky vozidel používají dočasný soubor vedle cíle. Zápis do existujícího souboru jen pro čtení nebo přes odkaz je odmítnut. Kontrola změny velikosti a času zápisu omezuje kolize při souběžném exportu, nenahrazuje ale zámek souboru.
+
+Regrese `ExportFileSafetyTests` jsou součástí `Test-DotnetStorageNightlyGate.ps1`. Testy servisní knížky ověřují pohyb mezi sekcemi ve skutečném okně Avalonie bez obrazovky. Co před betou ještě ověřit na Windows, popisuje [audit před betou](docs/PRE-BETA-AUDIT.md).
+
 ## Zálohy před betou
 
 Obnova z nabídky Soubor i z akcí na liště kontroluje přílohy téže načtené zálohy a před výměnou porovná původně načtená data se současnou databází. U neúplné zálohy je třeba další výslovný souhlas. Nouzová obnova takovou zálohu nepřijme. Po úspěšném zápisu případné selhání diagnostiky není důvod k opakování obnovy.

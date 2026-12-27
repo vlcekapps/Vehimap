@@ -19,8 +19,11 @@ public static class UserFacingExceptionMessageService
         var resolvedLocalizer = localizer ?? new ResourceAppLocalizer();
         if (IsStorageFull(exception)) return resolvedLocalizer.GetString("Error.Detail.DiskFull");
         var effectiveException = exception.GetBaseException();
+        if (effectiveException is ExportDestinationException destination)
+            return resolvedLocalizer.Format("Error.Detail.ExportDestination", destination.Extensions);
         var resourceKey = effectiveException switch
         {
+            ExportConflictException => "Error.Detail.ExportConflict",
             DataArchiveLimitException => "Error.Detail.ArchiveLimitExceeded",
             MissingRecoveryAttachmentException => "Recovery.MissingAttachment",
             DataStoreConflictException => "Error.Detail.DataStoreConflict",

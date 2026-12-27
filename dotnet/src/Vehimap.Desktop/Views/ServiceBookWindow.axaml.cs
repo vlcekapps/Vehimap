@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Vehimap.Desktop.ViewModels;
+using Vehimap.Desktop.Views.Workspaces;
 
 namespace Vehimap.Desktop.Views;
 
@@ -43,6 +44,18 @@ public partial class ServiceBookWindow : Window
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
+    private void OnSectionFocus(object? sender, FocusChangedEventArgs e)
+    {
+        // All three lists share Open. Tab into a different section must not open the old row.
+        if (sender is not ListBox { ItemCount: > 0 } list || e.NavigationMethod != NavigationMethod.Tab)
+            return;
+
+        if (e.Source is ListBoxItem row)
+            row.IsSelected = true;
+        else if (list.SelectedItem is null)
+            list.SelectedIndex = 0;
+    }
+
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled)
@@ -77,17 +90,7 @@ public partial class ServiceBookWindow : Window
 
             if (control is ListBox { ItemCount: > 0 } listBox)
             {
-                if (listBox.SelectedItem is null)
-                {
-                    listBox.SelectedIndex = 0;
-                }
-
-                if (listBox.SelectedItem is not null)
-                {
-                    listBox.ScrollIntoView(listBox.SelectedItem);
-                }
-                if (listBox.Focus(NavigationMethod.Tab, KeyModifiers.None)
-                    || listBox.Focus(NavigationMethod.Unspecified, KeyModifiers.None))
+                if (WorkspaceFocusHelpers.FocusListBox(listBox))
                 {
                     return;
                 }

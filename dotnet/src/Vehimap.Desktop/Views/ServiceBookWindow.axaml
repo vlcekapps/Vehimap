@@ -79,6 +79,7 @@
                    AutomationProperties.Name="{i18n:Loc ServiceBook.Window.HistoryEmpty}"
                    AutomationProperties.AutomationId="ServiceBookHistoryEmptyText" />
         <ListBox x:Name="ServiceBookHistoryListBox"
+                 GotFocus="OnSectionFocus"
                  MinHeight="120"
                  MaxHeight="220"
                  IsVisible="{Binding HasHistoryItems}"
@@ -120,6 +121,7 @@
                    AutomationProperties.Name="{i18n:Loc ServiceBook.Window.MaintenanceEmpty}"
                    AutomationProperties.AutomationId="ServiceBookMaintenanceEmptyText" />
         <ListBox x:Name="ServiceBookMaintenanceListBox"
+                 GotFocus="OnSectionFocus"
                  MinHeight="120"
                  MaxHeight="220"
                  IsVisible="{Binding HasMaintenanceItems}"
@@ -161,6 +163,7 @@
                    AutomationProperties.Name="{i18n:Loc ServiceBook.Window.RecordsEmpty}"
                    AutomationProperties.AutomationId="ServiceBookRecordsEmptyText" />
         <ListBox x:Name="ServiceBookRecordListBox"
+                 GotFocus="OnSectionFocus"
                  MinHeight="120"
                  MaxHeight="220"
                  IsVisible="{Binding HasRecordItems}"
@@ -209,6 +212,7 @@
               AutomationProperties.Name="{i18n:Loc ServiceBook.Window.OpenItemName}"
               AutomationProperties.AutomationId="OpenServiceBookItemButton" />
       <Button Grid.Column="2"
+              x:Name="ExportServiceBookHtmlButton"
               Width="170"
               Height="34"
               Margin="12,0,0,0"
