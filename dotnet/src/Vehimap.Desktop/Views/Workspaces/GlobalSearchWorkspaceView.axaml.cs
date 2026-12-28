@@ -11,7 +11,6 @@ public partial class GlobalSearchWorkspaceView : WorkspaceViewBase<GlobalSearchW
     public GlobalSearchWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("GlobalSearchTextBox");
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() => DesktopFocusTarget.GlobalSearchBox;

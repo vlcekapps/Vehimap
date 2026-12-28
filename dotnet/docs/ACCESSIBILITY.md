@@ -349,8 +349,13 @@ Avalonia shell. New entries require a regression test.
   Without the reverse boundary, Shift+Tab on a row could land back on the list
   rather than the last filter. `Reduced_viewport_keeps_shell_navigation_visible_and_selected_vehicle_intact`
   tests both starting points. Leave modified shortcuts and arrow navigation alone.
-- `WorkspaceViewBase.cs`: reverse tab boundary from embedded workspace content back to
-  the selected shell tab header when a workspace is hosted inside the main window.
+- Retired exception in `WorkspaceViewBase.cs`: no manual reverse jump to the shell
+  header. Shift+Tab on a list or action must reach the preceding enabled control,
+  even in a separate workspace window. `Workspace_traversal_returns_to_the_previous_control_in_shell_and_modal`
+  checks both directions on the 13 non-detail cards and in the reminders dialog.
+  With a reader, verify the previous control is announced, then return with Tab.
+  After a cancelled reminder, the selected row must remain reachable. A partial
+  reminder date must keep the editor open with focus on the date and a live error.
 - `KeyboardAccessibilityHelper.cs`: let text boxes keep standard cursor/editing keys,
   let combo boxes open with plain up/down arrows and provide the temporary `TextBox UIA
   text fallback` live region for caret context. The helper is registered on every

@@ -11,7 +11,6 @@ public partial class RecordWorkspaceView : WorkspaceViewBase<RecordWorkspaceView
     public RecordWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("RecordListBox");
         ApplyHostMode();
     }
 

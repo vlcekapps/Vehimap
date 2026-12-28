@@ -13,22 +13,19 @@ internal sealed class DesktopAppiumTestSession : IDisposable
     private const uint ClipboardUnicodeTextFormat = 13;
     private const uint GlobalMemoryMoveable = 0x0002;
     private const uint GlobalMemoryZeroInit = 0x0040;
-    private const string NativeWindowHandleAttribute = "NativeWindowHandle";
-    private const string NameAttribute = "Name";
     private const string WindowsKeysCommand = "vehimapWindowsKeys";
 
     private readonly WindowsDriver _driver;
-    private readonly string? _temporaryAppRoot;
-    private readonly bool _isolatedLaunchOnly;
+    private readonly string _temporaryAppRoot;
+    private uint _verifiedProcessId;
     private readonly bool _usesNovaWindows;
     private readonly string _appProcessName;
     private string? _windowAutomationId;
 
-    private DesktopAppiumTestSession(WindowsDriver driver, string? temporaryAppRoot, DesktopUiTestConfiguration configuration)
+    private DesktopAppiumTestSession(WindowsDriver driver, string temporaryAppRoot, DesktopUiTestConfiguration configuration)
     {
         _driver = driver;
         _temporaryAppRoot = temporaryAppRoot;
-        _isolatedLaunchOnly = configuration.IsolatedLaunchOnly;
         _usesNovaWindows = configuration.UsesNovaWindows;
         _appProcessName = Path.GetFileNameWithoutExtension(configuration.AppPath);
         if (!_usesNovaWindows)
@@ -37,12 +34,9 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         }
     }
 
-    public string? TemporaryDataPath =>
-        string.IsNullOrWhiteSpace(_temporaryAppRoot)
-            ? null
-            : Path.Combine(_temporaryAppRoot, "data");
+    public string TemporaryDataPath => Path.Combine(_temporaryAppRoot, "data");
 
-    public static bool TryStart(out DesktopAppiumTestSession? session, out string reason, bool requireIsolation = false,
+    public static bool TryStart(out DesktopAppiumTestSession? session, out string reason,
         bool damagedDatabase = false)
     {
         session = null;
@@ -56,20 +50,32 @@ internal sealed class DesktopAppiumTestSession : IDisposable
             return false;
         }
 
+        string? temporaryRoot = null;
+        WindowsDriver? driver = null;
         try
         {
-            if (requireIsolation || damagedDatabase) configuration = configuration with { IsolatedLaunchOnly = true };
             var isolatedLaunch = CreateIsolatedLaunchCopy(configuration.AppPath, damagedDatabase);
-            var driver = CreateDriver(configuration, isolatedLaunch);
-            driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(1);
+            temporaryRoot = isolatedLaunch.RootPath;
+            driver = CreateDriverByLaunchingApp(configuration, isolatedLaunch);
             session = new DesktopAppiumTestSession(driver, isolatedLaunch.RootPath, configuration);
+            driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(1);
+            // Never type into, capture or dismiss an owner's unrelated Vehimap window.
+            var main = session.WaitForElementByAccessibilityId("MainWindow");
+            var id = int.Parse(main.GetAttribute("ProcessId")!, System.Globalization.CultureInfo.InvariantCulture);
+            using var process = System.Diagnostics.Process.GetProcessById(id);
+            if (!IsExpectedExecutable(process.MainModule?.FileName, isolatedLaunch.AppPath))
+                throw new InvalidOperationException("The UI session does not belong to the isolated executable.");
+            session._verifiedProcessId = checked((uint)id);
             session.WaitForElementByAccessibilityId("VehicleListBox");
             return true;
         }
         catch (Exception ex)
         {
             reason = ex.Message;
-            session?.Dispose();
+            if (session is not null)
+                session.Dispose();
+            else if (temporaryRoot is not null)
+                CloseDriverAndCleanUp(driver, temporaryRoot, Path.GetFileNameWithoutExtension(configuration.AppPath));
             session = null;
             if (DesktopUiTestConfiguration.RequireAvailability)
             {
@@ -79,6 +85,9 @@ internal sealed class DesktopAppiumTestSession : IDisposable
             return false;
         }
     }
+
+    internal static bool IsExpectedExecutable(string? actual, string expected) =>
+        !string.IsNullOrEmpty(actual) && string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase);
 
     public IWebElement WaitForElementByAccessibilityId(string automationId, int timeoutSeconds = 12)
     {
@@ -111,6 +120,16 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         var row = GetSelectedListItem(listId);
         WaitUntilCondition(() => IsElementFocused(list) || IsElementFocused(row),
             $"Expected focus on {listId} or its selected item.");
+    }
+
+    public void TabTo(string automationId, int maxSteps = 30)
+    {
+        for (var step = 0; step < maxSteps; step++)
+        {
+            if (GetFocusedAutomationId() == automationId) return;
+            SendKeysToActiveElement(Keys.Tab);
+        }
+        WaitForFocusedAutomationId(2, automationId);
     }
 
     public IWebElement ClickSelectedListItem(string listId)
@@ -196,7 +215,9 @@ internal sealed class DesktopAppiumTestSession : IDisposable
 
     public void SendKeysByAccessibilityId(string automationId, string text, int timeoutSeconds = 12)
     {
-        WaitForElementByAccessibilityId(automationId, timeoutSeconds).SendKeys(text);
+        var element = WaitForElementByAccessibilityId(automationId, timeoutSeconds);
+        WaitForMainWindowForeground();
+        element.SendKeys(text);
     }
 
     public void ReplaceTextByAccessibilityId(string automationId, string text, int timeoutSeconds = 12)
@@ -248,6 +269,7 @@ internal sealed class DesktopAppiumTestSession : IDisposable
             return;
         }
 
+        WaitForMainWindowForeground();
         if (!TryOpenClipboard())
         {
             throw new InvalidOperationException("Schranku se nepodarilo otevrit pro zapis.");
@@ -350,21 +372,19 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         return GetFocusedAutomationIdFromAutomationTree();
     }
 
-    public void WaitForMainWindowForeground()
+    // UIA can report logical focus after another application has taken the keyboard.
+    // Check the verified process (including its modals), never activate a window.
+    private bool OwnsForeground()
     {
-        if (_usesNovaWindows)
-            return;
-
-        // UIA can expose the logical selection while a different process receives keys.
-        // Observe the foreground window, never activate it or resend a missed key.
-        var main = WaitForElementByAccessibilityId("MainWindow");
-        var expected = uint.Parse(main.GetAttribute("ProcessId")!, System.Globalization.CultureInfo.InvariantCulture);
-        WaitUntilCondition(() =>
-        {
-            var handle = GetForegroundWindow();
-            return handle != IntPtr.Zero && GetWindowThreadProcessId(handle, out var actual) != 0 && actual == expected;
-        }, "The Vehimap process did not receive foreground activation before keyboard navigation.");
+        var handle = GetForegroundWindow();
+        return handle != IntPtr.Zero && GetWindowThreadProcessId(handle, out var actual) != 0
+            && IsInputTarget(_verifiedProcessId, actual);
     }
+
+    internal static bool IsInputTarget(uint verified, uint actual) => verified != 0 && actual == verified;
+
+    public void WaitForMainWindowForeground() =>
+        WaitUntilCondition(OwnsForeground, "The isolated Vehimap process is not in the foreground.");
 
     public string WaitForFocusedAutomationId(int timeoutSeconds = 12, params string[] automationIds)
     {
@@ -401,6 +421,7 @@ internal sealed class DesktopAppiumTestSession : IDisposable
 
     public void SendKeysToActiveElement(string text)
     {
+        WaitForMainWindowForeground();
         // WinAppDriver supports session keys, but not W3C key input sources.
         // Sending to the session also avoids refocusing an editor on every key.
         // NULL releases modifiers after each chord, including Shift+Tab and Ctrl+C.
@@ -450,7 +471,7 @@ internal sealed class DesktopAppiumTestSession : IDisposable
     private void CaptureDiagnostics(string reason)
     {
         var evidencePath = Environment.GetEnvironmentVariable("VEHIMAP_UI_EVIDENCE_PATH");
-        if (!_isolatedLaunchOnly || string.IsNullOrWhiteSpace(evidencePath))
+        if (_verifiedProcessId == 0 || string.IsNullOrWhiteSpace(evidencePath))
         {
             return;
         }
@@ -470,41 +491,43 @@ internal sealed class DesktopAppiumTestSession : IDisposable
 
     public void Dispose()
     {
-        if (_isolatedLaunchOnly)
+        if (_verifiedProcessId != 0 && OwnsForeground())
         {
             ExitIsolatedApplication();
         }
+        CloseDriverAndCleanUp(_driver, _temporaryAppRoot, _appProcessName);
+    }
 
+    private static void CloseDriverAndCleanUp(WindowsDriver? driver, string root, string processName)
+    {
         try
         {
-            _driver.Quit();
+            driver?.Quit();
         }
-        catch
+        catch (WebDriverException ex)
         {
+            Console.Error.WriteLine($"UI driver shutdown failed: {ex.Message}");
         }
 
-        if (!string.IsNullOrWhiteSpace(_temporaryAppRoot))
+        // A broken Appium connection is not proof of process exit.
+        if (!WaitForApplicationExit(() => HasRunningApplication(processName), () => Thread.Sleep(100)))
         {
-            // A broken Appium connection is not proof of process exit. Preserve the
-            // complete test copy if shutdown failed instead of deleting a running app.
-            if (!WaitForApplicationExit(HasRunningApplication, () => Thread.Sleep(100)))
-            {
-                Console.Error.WriteLine($"Retaining isolated app because shutdown is unconfirmed: {_temporaryAppRoot}");
-                return;
-            }
-            try
-            {
-                Directory.Delete(_temporaryAppRoot, true);
-            }
-            catch
-            {
-            }
+            Console.Error.WriteLine($"Retaining isolated app because shutdown is unconfirmed: {root}");
+            return;
+        }
+        try
+        {
+            Directory.Delete(root, true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Could not remove isolated app: {ex.Message}");
         }
     }
 
-    private bool HasRunningApplication()
+    private static bool HasRunningApplication(string processName)
     {
-        var processes = System.Diagnostics.Process.GetProcessesByName(_appProcessName);
+        var processes = System.Diagnostics.Process.GetProcessesByName(processName);
         try { return processes.Length > 0; }
         finally { foreach (var process in processes) process.Dispose(); }
     }
@@ -560,7 +583,7 @@ internal sealed class DesktopAppiumTestSession : IDisposable
             {
                 SendKeysToActiveElement(Keys.Escape);
             }
-            catch (WebDriverException ex)
+            catch (Exception ex) when (ex is WebDriverException or TimeoutException)
             {
                 Console.Error.WriteLine($"Could not dismiss a test dialog: {ex.Message}");
                 return;
@@ -576,47 +599,25 @@ internal sealed class DesktopAppiumTestSession : IDisposable
             && string.Equals((string?)element.Attribute("IsModal"), "true", StringComparison.OrdinalIgnoreCase)
             && !string.Equals((string?)element.Attribute("IsOffscreen"), "true", StringComparison.OrdinalIgnoreCase));
 
-    private static (string AppPath, string RootPath) CreateIsolatedLaunchCopy(string sourceAppPath, bool damagedDatabase)
+    internal static (string AppPath, string RootPath) CreateIsolatedLaunchCopy(string sourceAppPath, bool damagedDatabase)
     {
-        var sourceRoot = Path.GetDirectoryName(sourceAppPath)
-            ?? throw new InvalidOperationException("Nelze určit zdrojovou složku publish buildu.");
-        var targetRoot = Path.Combine(Path.GetTempPath(), "vehimap-appium", Guid.NewGuid().ToString("N"));
-
-        CopyDirectory(sourceRoot, targetRoot);
-        SeedPortableData(Path.Combine(targetRoot, "data"), damagedDatabase);
-        SeedLocalUpdateManifests(Path.Combine(targetRoot, "update"));
-
-        return (Path.Combine(targetRoot, Path.GetFileName(sourceAppPath)), targetRoot);
-    }
-
-    private static WindowsDriver CreateDriver(
-        DesktopUiTestConfiguration configuration,
-        (string AppPath, string RootPath) isolatedLaunch)
-    {
-        Exception? launchError = null;
+        var sourceRoot = Path.GetDirectoryName(Path.GetFullPath(sourceAppPath))!;
+        var target = Directory.CreateTempSubdirectory("vehimap-appium-");
         try
         {
-            return CreateDriverByLaunchingApp(configuration, isolatedLaunch);
+            CopyPublishFiles(new DirectoryInfo(sourceRoot), target, isRoot: true);
+            var executable = Path.Combine(target.FullName, Path.GetFileName(sourceAppPath));
+            if (!File.Exists(executable)) throw new IOException("Missing isolated executable.");
+            SeedPortableData(Path.Combine(target.FullName, "data"), damagedDatabase);
+            SeedLocalUpdateManifests(Path.Combine(target.FullName, "update"));
+            return (executable, target.FullName);
         }
-        catch (Exception ex) when (ex is WebDriverException or InvalidOperationException)
+        catch
         {
-            // Driver comparisons must not attach to an unrelated, already running user instance.
-            if (!configuration.AllowRootWindowFallback)
-            {
-                throw;
-            }
-
-            launchError = ex;
+            // No process has been started at this point.
+            target.Delete(recursive: true);
+            throw;
         }
-
-        if (TryFindMainWindowHandleViaRootSession(configuration, out var windowHandle, out var rootError))
-        {
-            return CreateDriverFromWindowHandle(configuration, windowHandle);
-        }
-
-        throw new InvalidOperationException(
-            "WinAppDriver spustil nebo hledal aplikaci, ale nepodařilo se dohledat hlavní okno přes přímé spuštění ani přes Root UI Automation session.",
-            rootError ?? launchError);
     }
 
     private static WindowsDriver CreateDriverByLaunchingApp(
@@ -629,21 +630,9 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         if (!configuration.UsesNovaWindows)
         {
             options.AddAdditionalAppiumOption("ms:waitForAppLaunch", configuration.AppLaunchWaitSeconds);
-            if (configuration.ForceQuitIsolatedApplication)
-            {
-                // Closing Vehimap's main window minimizes it to the tray. Let the
-                // driver terminate only the isolated app it launched on session end.
-                options.AddAdditionalAppiumOption("ms:forcequit", true);
-            }
+            // Only direct launches of a fresh test executable are supported.
+            options.AddAdditionalAppiumOption("ms:forcequit", true);
         }
-
-        return new WindowsDriver(configuration.ServerUri, options, configuration.CommandTimeout);
-    }
-
-    private static WindowsDriver CreateDriverFromWindowHandle(DesktopUiTestConfiguration configuration, string windowHandle)
-    {
-        var options = CreateBaseWindowsOptions(configuration);
-        options.AddAdditionalAppiumOption("appTopLevelWindow", windowHandle);
 
         return new WindowsDriver(configuration.ServerUri, options, configuration.CommandTimeout);
     }
@@ -660,161 +649,26 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         return options;
     }
 
-    private static bool TryFindMainWindowHandleViaRootSession(
-        DesktopUiTestConfiguration configuration,
-        out string windowHandle,
-        out Exception? error)
+    private static void CopyPublishFiles(DirectoryInfo source, DirectoryInfo target, bool isRoot)
     {
-        windowHandle = string.Empty;
-        error = null;
-
-        WindowsDriver? rootDriver = null;
-        try
+        foreach (var entry in source.EnumerateFileSystemInfos())
         {
-            var rootOptions = CreateBaseWindowsOptions(configuration);
-            rootOptions.App = "Root";
+            if (isRoot && (entry.Name.Equals("data", StringComparison.OrdinalIgnoreCase)
+                || entry.Name.Equals("update", StringComparison.OrdinalIgnoreCase)))
+                continue;
 
-            rootDriver = new WindowsDriver(configuration.ServerUri, rootOptions, configuration.CommandTimeout);
-            rootDriver.Manage().Timeouts().ImplicitWait = TimeSpan.FromMilliseconds(250);
+            if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Linked files or directories are not supported in a UI test build.");
 
-            foreach (var element in FindVehimapWindowCandidates(rootDriver))
-            {
-                if (TryGetWindowHandle(element, out windowHandle))
-                {
-                    return true;
-                }
-            }
-        }
-        catch (Exception ex) when (ex is WebDriverException or InvalidOperationException)
-        {
-            error = ex;
-        }
-        finally
-        {
-            try
-            {
-                rootDriver?.Quit();
-            }
-            catch
-            {
-            }
-        }
-
-        return false;
-    }
-
-    private static IEnumerable<IWebElement> FindVehimapWindowCandidates(WindowsDriver rootDriver)
-    {
-        foreach (var title in new[] { "Vehimap Nightly", "Vehimap Beta", "Vehimap" })
-        {
-            foreach (var element in SafeFindElementsByName(rootDriver, title))
-            {
-                yield return element;
-            }
-        }
-
-        foreach (var element in SafeFindElements(rootDriver, "//*[contains(@Name,'Vehimap')]"))
-        {
-            yield return element;
-        }
-
-        foreach (var element in SafeFindElements(rootDriver, "//*[@NativeWindowHandle>'0' and contains(@Name,'Vehimap')]"))
-        {
-            yield return element;
-        }
-    }
-
-    private static IReadOnlyCollection<IWebElement> SafeFindElementsByName(WindowsDriver rootDriver, string name)
-    {
-        try
-        {
-            return rootDriver.FindElements("name", name);
-        }
-        catch (WebDriverException)
-        {
-            return Array.Empty<IWebElement>();
-        }
-    }
-
-    private static IReadOnlyCollection<IWebElement> SafeFindElements(WindowsDriver rootDriver, string xpath)
-    {
-        try
-        {
-            return rootDriver.FindElements(By.XPath(xpath));
-        }
-        catch (WebDriverException)
-        {
-            return Array.Empty<IWebElement>();
-        }
-    }
-
-    private static bool TryGetWindowHandle(IWebElement element, out string windowHandle)
-    {
-        windowHandle = string.Empty;
-
-        var name = element.GetAttribute(NameAttribute) ?? string.Empty;
-        if (!name.Contains("Vehimap", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        var nativeWindowHandle = element.GetAttribute(NativeWindowHandleAttribute) ?? string.Empty;
-        return TryConvertNativeWindowHandle(nativeWindowHandle, out windowHandle);
-    }
-
-    private static bool TryConvertNativeWindowHandle(string nativeWindowHandle, out string windowHandle)
-    {
-        windowHandle = string.Empty;
-        if (string.IsNullOrWhiteSpace(nativeWindowHandle))
-        {
-            return false;
-        }
-
-        if (long.TryParse(nativeWindowHandle, out var decimalHandle) && decimalHandle > 0)
-        {
-            windowHandle = decimalHandle.ToString("x");
-            return true;
-        }
-
-        var trimmed = nativeWindowHandle.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
-            ? nativeWindowHandle[2..]
-            : nativeWindowHandle;
-
-        if (long.TryParse(trimmed, System.Globalization.NumberStyles.HexNumber, null, out var hexHandle) && hexHandle > 0)
-        {
-            windowHandle = trimmed;
-            return true;
-        }
-
-        return false;
-    }
-
-    private static void CopyDirectory(string sourceRoot, string targetRoot)
-    {
-        Directory.CreateDirectory(targetRoot);
-
-        foreach (var directory in Directory.GetDirectories(sourceRoot, "*", SearchOption.AllDirectories))
-        {
-            var relative = Path.GetRelativePath(sourceRoot, directory);
-            Directory.CreateDirectory(Path.Combine(targetRoot, relative));
-        }
-
-        foreach (var file in Directory.GetFiles(sourceRoot, "*", SearchOption.AllDirectories))
-        {
-            var relative = Path.GetRelativePath(sourceRoot, file);
-            var destination = Path.Combine(targetRoot, relative);
-            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            File.Copy(file, destination, true);
+            if (entry is DirectoryInfo directory)
+                CopyPublishFiles(directory, target.CreateSubdirectory(entry.Name), isRoot: false);
+            else
+                File.Copy(entry.FullName, Path.Combine(target.FullName, entry.Name));
         }
     }
 
     private static void SeedPortableData(string dataPath, bool damagedDatabase)
     {
-        if (Directory.Exists(dataPath))
-        {
-            Directory.Delete(dataPath, true);
-        }
-
         Directory.CreateDirectory(dataPath);
         Directory.CreateDirectory(Path.Combine(dataPath, "attachments", "veh_1"));
         File.WriteAllText(
@@ -830,6 +684,9 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         var currentYear = now.Year;
         var futureDate = now.AddMonths(2);
         var pastDate = now.AddMonths(-2);
+        // A month-precision document expires at month end. Keep the reminder
+        // unambiguously more recent so both current-alert entry points agree.
+        var recentReminder = now.AddDays(-2);
         var historyDate = now.AddDays(-30);
         var firstFuelDate = now.AddDays(-45);
         var partialFuelDate = now.AddDays(-30);
@@ -866,7 +723,7 @@ rec_3	veh_1	Doklad	Appium copy attachment	Test	01/{{currentYear}}		100	managed	a
         File.WriteAllText(Path.Combine(dataPath, "reminders.tsv"), $$"""
 # Vehimap reminders v2
 rem_1	veh_1	Objednat servis	{{futureDate:dd.MM.yyyy}}	14	Neopakovat	Běžná servisní kontrola
-rem_2	veh_1	Propadlá připomínka	{{pastDate:dd.MM.yyyy}}	7	Neopakovat	Kontrola starého termínu
+rem_2	veh_1	Propadlá připomínka	{{recentReminder:dd.MM.yyyy}}	7	Neopakovat	Kontrola starého termínu
 """);
         File.WriteAllText(Path.Combine(dataPath, "maintenance.tsv"), $$"""
 # Vehimap maintenance v1

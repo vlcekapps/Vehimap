@@ -79,6 +79,10 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 - Desktopová nightly nabízí v menu Vozidlo a v Historii akci pro zaznamenání již provedené neplánované opravy. Samostatný dialog uloží datum, popis, tachometr, cenu a poznámku do historie; náklad i servisní knížka používají tento jediný záznam. Servisní plány se nezakládají ani neoznačují za dokončené. Rozhraní je česky i anglicky a zrušení nic nezapisuje.
 
 ### Opraveno
+
+- Na pracovních kartách už Shift+Tab nepřeskakuje sousední filtry a tlačítka. Stejné pořadí platí v samostatných oknech.
+- Při zadávání celého data už aplikace nedoplní chybějící den nebo rok. U starší připomínky bez přesného dne zůstane původní hodnota a vysvětlení, proč se neobjeví na časové ose. Detail vozidla používá stejné pořadí připomínek jako rychlá akce a datum ve zvoleném jazyce.
+- Rozpracovanou připomínku neovlivní příkaz pro posun na další termín. Rychlá kontrola chybějících zelených karet už nevybírá vozidlo podle přeloženého nadpisu.
 - Při aktualizaci ve Windows už instalátor znovu nenastavuje původní jazyk instalace. Zůstane zachovaná i pozdější volba „Podle systému“.
 - Kontrola aktualizací odmítne nejednoznačné údaje a odkazy, které neodpovídají vydání Vehimapu pro daný kanál a systém. Při výpadku serveru už neoznačí nainstalovanou verzi za nejnovější.
 - Stahování aktualizace můžete zrušit tlačítkem, klávesou Esc i zavřením okna. Zrušení už nevyvolá chybový dialog ani nespustí instalátor. Rozpracované úpravy je před instalací potřeba uložit nebo zrušit.

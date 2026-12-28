@@ -17,7 +17,6 @@ public partial class DashboardWorkspaceView : WorkspaceViewBase<DashboardWorkspa
         TrackList("DashboardAuditListBox", DesktopFocusTarget.DashboardAuditList);
         TrackList("DashboardCostListBox", DesktopFocusTarget.DashboardCostList);
         TrackList("DashboardTimelineListBox", DesktopFocusTarget.DashboardTimelineList);
-        RegisterShiftTabBackNavigation("DashboardRefreshButton", "DashboardAuditOpenButton", "DashboardCostOpenButton", "DashboardTimelineOpenButton");
         DataContextChanged += OnDashboardDataContextChanged;
     }
 

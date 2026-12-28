@@ -11,7 +11,6 @@ public partial class TimelineWorkspaceView : WorkspaceViewBase<TimelineWorkspace
     public TimelineWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("TimelineFilterComboBox");
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() => DesktopFocusTarget.TimelineSearch;

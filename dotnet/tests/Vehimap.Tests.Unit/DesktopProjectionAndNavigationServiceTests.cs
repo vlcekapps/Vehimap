@@ -704,6 +704,39 @@ public sealed class DesktopProjectionAndNavigationServiceTests
         Assert.StartsWith("30.04.2026", czech.BuildMaintenance(dataSet, "veh_1", new DateOnly(2026, 4, 1)).Items.Single().LastService, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("en-US", "4/30/2026", "valid full date")]
+    [InlineData("cs-CZ", "30.04.2026", "platného celého data")]
+    public void Detail_and_reminders_agree_on_complete_dates_only(string language, string displayDate, string warning)
+    {
+        var culture = CultureInfo.GetCultureInfo(language);
+        var service = new DesktopProjectionService(new ResourceAppLocalizer(culture), culture);
+        var vehicle = new VehicleListItemViewModel("v", "Test", "", "", "", "", "", "", "", "", "");
+        var today = new DateOnly(2026, 5, 1);
+        var partial = new VehicleReminder("a", "v", "Incomplete", "03/2026", "0", "", "");
+        var data = new VehimapDataSet { Reminders = [partial] };
+        var row = Assert.Single(service.BuildReminders(data, "v", today).Items);
+        Assert.Null(row.DueDateValue);
+        Assert.Equal("03/2026", row.DueDate);
+        Assert.Contains(warning, row.AccessibleLabel);
+        Assert.Contains(service.BuildVehicleDetail(data, vehicle, today: today).EvidenceSummaries,
+            item => item.Summary.Contains(warning, StringComparison.Ordinal));
+
+        var mixed = new VehimapDataSet
+        {
+            Reminders =
+            [
+                partial,
+                partial with { Id = "b", Title = "Oldest", DueDate = "2026-04-02" },
+                partial with { Id = "c", Title = "Latest", DueDate = "2026-04-30" },
+                partial with { Id = "d", Title = "Future", DueDate = "2026-05-02" }
+            ]
+        };
+        var summaries = service.BuildVehicleDetail(mixed, vehicle, today: today).EvidenceSummaries;
+        var nearest = Assert.Single(summaries, item => item.Summary.Contains("Latest", StringComparison.Ordinal));
+        Assert.Contains(displayDate, nearest.Summary);
+    }
+
     [Fact]
     public void Projection_service_localizes_fuel_analysis_summary_and_accessible_labels()
     {

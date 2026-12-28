@@ -9,14 +9,9 @@ internal sealed record DesktopUiTestConfiguration(
     string AppPath,
     TimeSpan CommandTimeout,
     string AutomationName = "Windows",
-    bool IsolatedLaunchOnly = false,
     int AppLaunchWaitSeconds = 45)
 {
     public bool UsesNovaWindows => AutomationName == "NovaWindows";
-
-    public bool AllowRootWindowFallback => !UsesNovaWindows && !IsolatedLaunchOnly;
-
-    public bool ForceQuitIsolatedApplication => !UsesNovaWindows && IsolatedLaunchOnly;
 
     internal static int ResolveAppLaunchWaitSeconds(string? value)
     {
@@ -79,29 +74,21 @@ internal sealed record DesktopUiTestConfiguration(
         }
 
         var automationName = ResolveAutomationName(Environment.GetEnvironmentVariable("VEHIMAP_UI_AUTOMATION_NAME"));
-        var isolatedLaunchOnly = string.Equals(
-            Environment.GetEnvironmentVariable("VEHIMAP_UI_ISOLATED_LAUNCH_ONLY"), "1", StringComparison.Ordinal);
-        if (isolatedLaunchOnly)
+        var runningProcesses = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(appPath));
+        try
         {
-            var runningProcesses = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(appPath));
-            try
+            if (runningProcesses.Length > 0)
             {
-                if (runningProcesses.Length > 0)
-                {
-                    reason = $"Close existing Vehimap processes before isolated UI tests (PID: {string.Join(", ", runningProcesses.Select(process => process.Id))}). No running application will be reused or terminated by this preflight.";
-                    return false;
-                }
-            }
-            finally
-            {
-                foreach (var process in runningProcesses)
-                {
-                    process.Dispose();
-                }
+                reason = $"Close existing Vehimap processes before isolated UI tests (PID: {string.Join(", ", runningProcesses.Select(process => process.Id))}). No running application will be reused or terminated by this preflight.";
+                return false;
             }
         }
+        finally
+        {
+            foreach (var process in runningProcesses) process.Dispose();
+        }
         var launchWaitSeconds = ResolveAppLaunchWaitSeconds(Environment.GetEnvironmentVariable("VEHIMAP_UI_LAUNCH_WAIT_SECONDS"));
-        configuration = new DesktopUiTestConfiguration(serverUri, appPath, TimeSpan.FromSeconds(90), automationName, isolatedLaunchOnly, launchWaitSeconds);
+        configuration = new DesktopUiTestConfiguration(serverUri, appPath, TimeSpan.FromSeconds(90), automationName, launchWaitSeconds);
         reason = string.Empty;
         return true;
     }

@@ -15,7 +15,6 @@ public partial class MaintenanceWorkspaceView : WorkspaceViewBase<MaintenanceWor
     public MaintenanceWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("MaintenanceListBox");
         DataContextChanged += OnMaintenanceDataContextChanged;
         ApplyHostMode();
     }

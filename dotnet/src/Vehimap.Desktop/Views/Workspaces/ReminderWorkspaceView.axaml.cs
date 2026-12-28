@@ -11,7 +11,6 @@ public partial class ReminderWorkspaceView : WorkspaceViewBase<ReminderWorkspace
     public ReminderWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("ReminderListBox");
         ApplyHostMode();
     }
 

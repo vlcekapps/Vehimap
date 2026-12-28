@@ -263,7 +263,7 @@ internal sealed class MobileVehicleEvidenceProjectionService
             .Select(item => new
             {
                 Item = item,
-                HasDate = TryParseReminderDate(item.DueDate, out var parsedDate),
+                HasDate = VehimapValueParser.TryParseEventDate(item.DueDate, out var parsedDate),
                 Date = parsedDate
             })
             .OrderByDescending(item => item.HasDate)
@@ -273,9 +273,9 @@ internal sealed class MobileVehicleEvidenceProjectionService
             {
                 var title = ValueOrFallback(item.Item.Title, localizer.GetString("Projection.Value.NoTitle"));
                 var dueDate = item.HasDate
-                    ? FormatReminderDueDate(item.Item.DueDate, item.Date, culture)
+                    ? _dateFormatService.FormatDate(item.Date, culture)
                     : ValueOrFallback(item.Item.DueDate, localizer.GetString("Projection.Value.NoDueDate"));
-                var status = BuildReminderStatus(item.Item, today, culture, localizer);
+                var status = ReminderStatusFormatter.Format(item.HasDate ? item.Date : null, today, localizer, _pluralizationService, culture);
                 var repeatMode = ValueOrFallback(
                     LegacyKnownValueDisplayService.FormatReminderRepeatMode(item.Item.RepeatMode, localizer),
                     localizer.GetString("Common.EmptyValue"));
@@ -457,38 +457,6 @@ internal sealed class MobileVehicleEvidenceProjectionService
             : normalized;
     }
 
-    private string FormatReminderDueDate(string source, DateOnly parsed, AppCulturePreferences culture) =>
-        VehimapValueParser.TryParseEventDate(source, out _)
-            ? _dateFormatService.FormatDate(parsed, culture)
-            : source.Trim();
-
-    private string BuildReminderStatus(
-        VehicleReminder reminder,
-        DateOnly today,
-        AppCulturePreferences culture,
-        IAppLocalizer localizer)
-    {
-        if (!TryParseReminderDate(reminder.DueDate, out var dueDate))
-        {
-            return localizer.GetString("Reminder.Status.NoUsableDate");
-        }
-
-        var delta = dueDate.DayNumber - today.DayNumber;
-        if (delta < 0)
-        {
-            var overdueDays = Math.Abs(delta);
-            return _pluralizationService.Format(localizer, culture, "Reminder.Status.Overdue", overdueDays, overdueDays);
-        }
-
-        if (delta == 0)
-        {
-            return localizer.GetString("Reminder.Status.Today");
-        }
-
-        return delta == 1
-            ? localizer.GetString("Reminder.Status.Tomorrow")
-            : _pluralizationService.Format(localizer, culture, "Reminder.Status.InDays", delta, delta);
-    }
 
     private string BuildReminderDays(
         string? value,
@@ -531,9 +499,6 @@ internal sealed class MobileVehicleEvidenceProjectionService
                 : localizer.GetString("Record.Projection.AttachmentState.ExternalMissing");
     }
 
-    private static bool TryParseReminderDate(string? value, out DateOnly date) =>
-        VehimapValueParser.TryParseEventDate(value, out date)
-        || VehimapValueParser.TryParseMonthYear(value, out date);
 
     private static AppCulturePreferences CreateCulturePreferences(DesktopSupportedSettingsSnapshot settings) =>
         new(settings.Language, settings.ThousandsSeparator, settings.DecimalSeparator);

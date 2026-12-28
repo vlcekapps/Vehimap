@@ -11,7 +11,6 @@ public partial class CostWorkspaceView : WorkspaceViewBase<CostWorkspaceViewMode
     public CostWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("CostPeriodPresetComboBox", "CostListBox");
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() => DesktopFocusTarget.CostList;

@@ -5,24 +5,13 @@ using Vehimap.Application.Services;
 using Vehimap.Domain.Models;
 using Vehimap.Storage.Sqlite;
 using Xunit;
+using static Vehimap.Tests.UI.IsolatedUiData;
 
 namespace Vehimap.Tests.UI;
 
 [Trait("UiProfile", "Extended")]
 public sealed class DesktopContinuousIntegrationSmokeTests
 {
-    private static readonly string[] LegacyFileNames =
-    [
-        "vehicles.tsv",
-        "history.tsv",
-        "fuel.tsv",
-        "records.tsv",
-        "vehicle_meta.tsv",
-        "reminders.tsv",
-        "maintenance.tsv",
-        "settings.ini"
-    ];
-
     [AppiumFact]
     [Trait("UiProfile", "Smoke")]
     public void Main_shell_exposes_visible_startup_controls_when_appium_is_available()
@@ -229,24 +218,6 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         }
     }
 
-    private static void AssertSqliteRuntimeDataOnly(string dataPath)
-    {
-        Assert.True(File.Exists(Path.Combine(dataPath, "vehimap.db")));
-        foreach (var fileName in LegacyFileNames)
-        {
-            Assert.False(File.Exists(Path.Combine(dataPath, fileName)));
-        }
-    }
-
-    private static VehimapDataSet ReadPersistedData(DesktopAppiumTestSession session)
-    {
-        Assert.NotNull(session.TemporaryDataPath);
-        var dataPath = session.TemporaryDataPath!;
-        AssertSqliteRuntimeDataOnly(dataPath);
-        var root = new VehimapDataRoot(Path.GetDirectoryName(dataPath)!, dataPath, true);
-        return new SqliteVehimapDataStore().LoadAsync(root).GetAwaiter().GetResult();
-    }
-
     [AppiumFact]
     public void Settings_dialog_keeps_focusable_error_state_for_invalid_values_when_appium_is_available()
     {
@@ -272,7 +243,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [AppiumFact]
     public void Vehicle_menu_opens_manual_starter_bundle_when_appium_is_available()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
         {
             throw new InvalidOperationException(reason);
         }
@@ -378,42 +349,14 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             throw new InvalidOperationException(reason);
         }
 
-        var session = startedSession!;
-        using (session)
-        {
-            session.ClickByAccessibilityId("DetailTabButton");
-            session.ClickByAccessibilityId("OpenVehicleDetailWindowButton");
-            session.ClickByAccessibilityId("CreateVehicleButton");
-
-            Assert.Equal("Název vozidla", session.GetNameByAccessibilityId("VehicleEditorNameBox"));
-            Assert.Equal("Kategorie vozidla", session.GetNameByAccessibilityId("VehicleEditorCategoryBox"));
-
-            session.SendKeysByAccessibilityId("VehicleEditorNameBox", "CI vozidlo");
-            session.SendKeysByAccessibilityId("VehicleEditorMakeModelBox", "Test model");
-            session.SendKeysByAccessibilityId("VehicleEditorNextTkBox", "12/2099");
-            session.SendKeysByAccessibilityId("VehicleEditorStateBox", "Běžný provoz");
-            session.SendKeysByAccessibilityId("VehicleEditorPowertrainBox", "Benzín");
-            session.SendKeysByAccessibilityId("VehicleEditorNoteBox", "Vytvořeno CI smoke testem");
-            session.ClickByAccessibilityId("SaveVehicleButton");
-
-            Assert.NotNull(session.WaitForElementByAccessibilityId("VehicleStarterBundleWindow"));
-            var summary = session.GetNameByAccessibilityId("BundleSummaryText");
-            Assert.Contains("Servis", summary, StringComparison.CurrentCulture);
-            Assert.Contains("Doklady", summary, StringComparison.CurrentCulture);
-            Assert.Contains("Připomínky", summary, StringComparison.CurrentCulture);
-            Assert.NotNull(session.WaitForElementByAccessibilityId("BundleItemsListBox"));
-            Assert.NotNull(session.WaitForElementByAccessibilityId("ApplyBundleButton"));
-
-            session.ClickByAccessibilityId("CancelBundleButton");
-            session.WaitForElementToDisappearByAccessibilityId("VehicleStarterBundleWindow");
-            session.ClickByAccessibilityId("CloseVehicleDetailWindowButton");
-        }
+        using var session = startedSession!;
+        WorkspaceKeyboardScenarios.CreateVehicleAndDismissBundle(session, "CI vozidlo", useShortcut: false);
     }
 
     [AppiumFact]
     public void Maintenance_workspace_opens_recommended_templates_when_appium_is_available()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
         {
             throw new InvalidOperationException(reason);
         }
@@ -422,7 +365,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         using (session)
         {
             session.WaitForMainWindowForeground();
-            session.SendKeysByAccessibilityId("VehicleSearchBox", "Milena");
+            WorkspaceKeyboardScenarios.SelectVehicleWithEntries(session);
             var before = ReadPersistedData(session);
             session.ClickByAccessibilityId("MaintenanceTabButton");
             session.ClickByAccessibilityId("OpenMaintenanceWindowButton");
@@ -471,7 +414,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [AppiumFact]
     public void Maintenance_workspace_opens_completion_dialog_when_appium_is_available()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
         {
             throw new InvalidOperationException(reason);
         }
@@ -480,7 +423,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         using (session)
         {
             session.WaitForMainWindowForeground();
-            session.SendKeysByAccessibilityId("VehicleSearchBox", "Milena");
+            WorkspaceKeyboardScenarios.SelectVehicleWithEntries(session);
             session.ClickByAccessibilityId("MaintenanceTabButton");
             session.ClickByAccessibilityId("OpenMaintenanceWindowButton");
             session.WithinWindow("MaintenanceWindow");
@@ -557,7 +500,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [AppiumFact]
     public void Dashboard_opens_maintenance_completion_dialog_when_maintenance_term_is_selected()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
         {
             throw new InvalidOperationException(reason);
         }
@@ -573,9 +516,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
 
             // This list is in a scrolling column. The first row can be below the
             // viewport even when Windows reports it as visible to automation.
-            for (var step = 0; step < 30 && session.GetFocusedAutomationId() != "DashboardTimelineOpenButton"; step++)
-                session.SendKeysToActiveElement(Keys.Tab);
-            session.WaitForFocusedAutomationId(12, "DashboardTimelineOpenButton");
+            session.TabTo("DashboardTimelineOpenButton");
             session.SendKeysToActiveElement(Keys.Tab);
             session.WaitForPopulatedListFocus("DashboardTimelineListBox");
             session.SendKeysToActiveElement(Keys.Home);
@@ -793,8 +734,10 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         var session = startedSession!;
         using (session)
         {
+            WorkspaceKeyboardScenarios.SelectVehicleWithEntries(session);
             session.ClickByAccessibilityId("TimelineTabButton");
-            session.SendKeysByAccessibilityId("TimelineSearchBox", "Objednat servis");
+            session.ReplaceTextByAccessibilityId("TimelineSearchBox", "Objednat servis");
+            Assert.Contains("Objednat servis", session.GetSelectedListItem("TimelineListBox").GetAttribute("Name"));
             session.ClickByAccessibilityId("TimelineOpenButton");
 
             Assert.NotNull(session.WaitForElementByAccessibilityId("OpenReminderWindowButton"));
@@ -832,7 +775,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         using (session)
         {
             session.ClickByAccessibilityId("OverdueOverviewTabButton");
-            session.SendKeysByAccessibilityId("OverdueOverviewSearchBox", "Propadlá pojistka");
+            session.ReplaceTextByAccessibilityId("OverdueOverviewSearchBox", "Propadlá pojistka");
             session.ClickByAccessibilityId("OverdueOverviewOpenButton");
 
             Assert.NotNull(session.WaitForElementByAccessibilityId("OpenRecordWindowButton"));
@@ -847,14 +790,8 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             throw new InvalidOperationException(reason);
         }
 
-        var session = startedSession!;
-        using (session)
-        {
-            session.ClickByAccessibilityId("CostTabButton");
-            session.SendKeysByAccessibilityId("CostListBox", Keys.Enter);
-
-            Assert.NotNull(session.WaitForElementByAccessibilityId("OpenVehicleDetailWindowButton"));
-        }
+        using var session = startedSession!;
+        WorkspaceKeyboardScenarios.OpenSelectedCostVehicle(session);
     }
 
     [AppiumFact]
@@ -868,6 +805,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         var session = startedSession!;
         using (session)
         {
+            WorkspaceKeyboardScenarios.SelectVehicleWithEntries(session);
             session.ClickByAccessibilityId("FuelTabButton");
 
             var summary = session.GetNameByAccessibilityId("FuelAnalysisSummaryText");
@@ -876,11 +814,13 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             Assert.Equal("Místa tankování a paliva", session.GetNameByAccessibilityId("FuelGroupSummariesListBox"));
             Assert.Equal("Upozornění analýzy tankování", session.GetNameByAccessibilityId("FuelAnalysisWarningsListBox"));
 
-            session.ClickByAccessibilityId("OpenFuelConsumptionSegmentButton");
+            session.TabTo("OpenFuelConsumptionSegmentButton");
+            session.SendKeysToActiveElement(Keys.Enter);
+            session.WaitForPopulatedListFocus("FuelListBox");
 
             Assert.Contains(
                 "Související tankování bylo vybráno",
-                session.GetNameByAccessibilityId("FuelEditorStatusText"),
+                session.GetNameByAccessibilityId("FuelStatusText"),
                 StringComparison.Ordinal);
         }
     }
@@ -908,15 +848,21 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             session.ReplaceTextByAccessibilityId("ReminderEditorTitleBox", "Appium připomínka");
             session.ReplaceTextByAccessibilityId("ReminderEditorDueDateBox", "12/2026");
             session.ClickByAccessibilityId("SaveReminderButton");
+            session.WaitForFocusedAutomationId(12, "ReminderEditorDueDateBox");
+            Assert.Contains("včetně dne", session.GetNameByAccessibilityId("ReminderEditorStatusText"));
+            Assert.DoesNotContain(ReadPersistedData(session).Reminders, item => item.Title == "Appium připomínka");
+            session.ReplaceFocusedText("ReminderEditorDueDateBox", "12.12.2026");
+            session.ClickByAccessibilityId("SaveReminderButton");
             session.WaitForElementToDisappearByAccessibilityId("SaveReminderButton");
-            Assert.Single(ReadPersistedData(session).Reminders, item => item.Title == "Appium připomínka");
+            var saved = Assert.Single(ReadPersistedData(session).Reminders, item => item.Title == "Appium připomínka");
+            Assert.Equal("12.12.2026", saved.DueDate);
         }
     }
 
     [AppiumFact]
     public void Record_editor_runs_in_standalone_window_when_appium_is_available()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
         {
             throw new InvalidOperationException(reason);
         }
@@ -1134,7 +1080,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [InlineData("detail")]
     public void Pending_repairs_support_modal_create_reschedule_and_complete_when_appium_is_available(string origin)
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true)) throw new InvalidOperationException(reason);
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason)) throw new InvalidOperationException(reason);
         using var session = startedSession!;
         var original = ReadPersistedData(session);
         session.WaitForMainWindowForeground();
@@ -1470,7 +1416,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [AppiumFact]
     public void Vehicle_delete_confirmation_returns_to_the_detail_without_removing_data()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
             throw new InvalidOperationException(reason);
 
         using var session = startedSession!;
@@ -1495,7 +1441,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [AppiumFact]
     public void Vehicle_editor_conflict_keeps_focus_and_draft_without_replacing_newer_data()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
             throw new InvalidOperationException(reason);
 
         using var session = startedSession!;
@@ -1609,21 +1555,8 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             throw new InvalidOperationException(reason);
         }
 
-        var session = startedSession!;
-        using (session)
-        {
-            session.ClickByAccessibilityId("ReminderTabButton");
-            session.ClickByAccessibilityId("OpenReminderWindowButton");
-            session.ClickByAccessibilityId("CreateReminderButton");
-            session.SendKeysByAccessibilityId("ReminderEditorTitleBox", "Rozpracovaná připomínka");
-
-            session.WithinWindow("ReminderEditorWindow");
-            session.ClickByAccessibilityId("CancelReminderButton");
-            session.WaitForElementToDisappearByAccessibilityId("CancelReminderButton");
-            session.WithinWindow("RemindersWindow");
-            Assert.True(session.IsEnabledByAccessibilityId("CloseRemindersWindowButton"));
-            Assert.Contains(session.WaitForFocusedAutomationId(12, "VehicleRemindersListBox", "CreateReminderButton"), new[] { "VehicleRemindersListBox", "CreateReminderButton" });
-        }
+        using var session = startedSession!;
+        WorkspaceKeyboardScenarios.CancelReminder(session);
     }
 
     [AppiumFact]

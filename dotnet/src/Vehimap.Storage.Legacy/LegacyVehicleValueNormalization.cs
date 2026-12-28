@@ -219,9 +219,7 @@ public static partial class LegacyVehicleValueNormalization
 
     public static string NormalizeReminderDays(string? value)
     {
-        var normalized = (value ?? string.Empty).Trim()
-            .Replace("\u00A0", string.Empty, StringComparison.Ordinal)
-            .Replace(" ", string.Empty, StringComparison.Ordinal);
+        var normalized = (value ?? string.Empty).Trim();
 
         return int.TryParse(normalized, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
                && parsed is >= 0 and <= 999

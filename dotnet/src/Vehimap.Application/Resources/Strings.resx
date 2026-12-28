@@ -662,9 +662,9 @@ Vehicle: {2}
   <data name="RecordAttachmentAction.NoPath" xml:space="preserve"><value>The document has no available attachment path.</value></data>
   <data name="RecordAttachmentAction.PathCopied" xml:space="preserve"><value>The resolved document path has been copied to the clipboard.</value></data>
   <data name="ReminderEditor.CancelName" xml:space="preserve"><value>Cancel reminder editing</value></data>
-  <data name="ReminderEditor.DaysExample" xml:space="preserve"><value>For example 30</value></data>
-  <data name="ReminderEditor.DaysLabel" xml:space="preserve"><value>Reminder days</value></data>
-  <data name="ReminderEditor.DaysName" xml:space="preserve"><value>Reminder advance in days</value></data>
+  <data name="ReminderEditor.DaysExample" xml:space="preserve"><value>0 = on the due date</value></data>
+  <data name="ReminderEditor.DaysLabel" xml:space="preserve"><value>Days before due date</value></data>
+  <data name="ReminderEditor.DaysName" xml:space="preserve"><value>How many days before the due date to notify you</value></data>
   <data name="ReminderEditor.DueDateExample" xml:space="preserve"><value>For example {0}</value></data>
   <data name="ReminderEditor.DueDateLabel" xml:space="preserve"><value>Due date</value></data>
   <data name="ReminderEditor.DueDateName" xml:space="preserve"><value>Reminder due date</value></data>
@@ -690,8 +690,8 @@ Vehicle: {2}
   <data name="ReminderEditor.Status.Deleted" xml:space="preserve"><value>Reminder has been deleted.</value></data>
   <data name="ReminderEditor.Status.EditPrompt" xml:space="preserve"><value>Edit the reminder and save the changes.</value></data>
   <data name="ReminderEditor.Status.Updated" xml:space="preserve"><value>Reminder has been updated.</value></data>
-  <data name="ReminderEditor.Validation.DueDateRequired" xml:space="preserve"><value>Due date is required. Enter a date such as {0}.</value></data>
-  <data name="ReminderEditor.Validation.ReminderDaysInvalid" xml:space="preserve"><value>Reminder days must be a whole number from 0 to 999.</value></data>
+  <data name="ReminderEditor.Validation.DueDateRequired" xml:space="preserve"><value>Enter a valid due date with day, month and year, for example {0}.</value></data>
+  <data name="ReminderEditor.Validation.ReminderDaysInvalid" xml:space="preserve"><value>Enter the number of days before the due date as a whole number from 0 to 999.</value></data>
   <data name="ReminderEditor.Validation.TitleRequired" xml:space="preserve"><value>Reminder title is required.</value></data>
   <data name="ReminderWorkspace.Advance" xml:space="preserve"><value>Next due date</value></data>
   <data name="ReminderWorkspace.AdvanceName" xml:space="preserve"><value>Advance selected repeating reminder to the next due date</value></data>
@@ -2686,7 +2686,7 @@ Transmission: {3}</value></data>
   <data name="VehicleDetail.Projection.Maintenance.Paused.Other" xml:space="preserve"><value>{0} plans are paused.</value></data>
   <data name="VehicleDetail.Projection.Maintenance.AllPaused" xml:space="preserve"><value>All plans are currently paused.</value></data>
   <data name="VehicleDetail.Projection.Maintenance.Nearest" xml:space="preserve"><value>Nearest: {0} ({1}).</value></data>
-  <data name="Reminder.Status.NoUsableDate" xml:space="preserve"><value>No usable due date</value></data>
+  <data name="Reminder.Status.NoUsableDate" xml:space="preserve"><value>Without a valid full date, the reminder will not appear on the timeline or in notifications.</value></data>
   <data name="Reminder.Status.Overdue" xml:space="preserve"><value>Overdue by {0} days</value></data>
   <data name="Reminder.Status.Overdue.One" xml:space="preserve"><value>Overdue by {0} day</value></data>
   <data name="Reminder.Status.Overdue.Few" xml:space="preserve"><value>Overdue by {0} days</value></data>

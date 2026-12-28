@@ -303,8 +303,7 @@ public sealed partial class MainWindowViewModel
         RefreshUpcomingOverview();
         SelectedVehicleTabIndex = UpcomingOverviewTabIndex;
         UpcomingOverviewWorkspace.SelectedUpcomingOverviewItem =
-            UpcomingOverviewItems.FirstOrDefault(item => string.Equals(item.Title, LO("Overview.MissingGreen.Title"), StringComparison.CurrentCultureIgnoreCase))
-            ?? UpcomingOverviewItems.FirstOrDefault();
+            UpcomingOverviewItems.FirstOrDefault(item => item is { Kind: "green", SortDate: null });
         RequestFocus(DesktopFocusTarget.UpcomingOverviewList);
         ShellStatus = FormatPlural("QuickActions.Status.MissingGreenCardsOpened", missingCount, missingCount);
     }

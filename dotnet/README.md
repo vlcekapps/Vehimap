@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Připomínky a navigace před betou
+
+Připomínka vyžaduje celé datum. Zápis měsíce a roku není první den měsíce. Starší neúplné připomínky lze v seznamu dohledat a opravit, úložiště se automaticky nemění. Kontrola nemění podporu měsíční přesnosti u dokladů ani starších termínů vozidla. Nula v poli „Upozornit dní předem“ znamená den termínu.
+
+Na pracovních kartách i v jejich oknech jde Shift+Tab o jeden ovládací prvek zpět. Živé testy vždy vyžadují izolovanou aplikaci, viz [vývojové prostředí](docs/DEVELOPMENT.md). Před jejich spuštěním ukončete vlastní Vehimap.
+
 ## Balíček pro vozidlo a doporučené šablony
 
 Nabídka po založení vozidla, menu Vozidlo, detail a doporučení v Údržbě sdílejí dialog. Kontrolují se jen zaškrtnuté položky. Celý výběr projde kontrolou před prvním zásahem do dat. Při kolizi nebo selhání zápisu se nic nepřidá. Po úspěšném zápisu se chyba následného obnovení přehledu hlásí jako varování, ne jako výzva k novému zápisu.

@@ -662,9 +662,9 @@ Vozidlo: {2}
   <data name="RecordAttachmentAction.NoPath" xml:space="preserve"><value>Doklad nemá dostupnou cestu k příloze.</value></data>
   <data name="RecordAttachmentAction.PathCopied" xml:space="preserve"><value>Vyřešená cesta dokladu byla zkopírována do schránky.</value></data>
   <data name="ReminderEditor.CancelName" xml:space="preserve"><value>Zrušit úpravu připomínky</value></data>
-  <data name="ReminderEditor.DaysExample" xml:space="preserve"><value>Například 30</value></data>
-  <data name="ReminderEditor.DaysLabel" xml:space="preserve"><value>Předstih dnů</value></data>
-  <data name="ReminderEditor.DaysName" xml:space="preserve"><value>Předstih připomínky ve dnech</value></data>
+  <data name="ReminderEditor.DaysExample" xml:space="preserve"><value>0 = v den termínu</value></data>
+  <data name="ReminderEditor.DaysLabel" xml:space="preserve"><value>Upozornit dní předem</value></data>
+  <data name="ReminderEditor.DaysName" xml:space="preserve"><value>Kolik dní předem upozornit</value></data>
   <data name="ReminderEditor.DueDateExample" xml:space="preserve"><value>Například {0}</value></data>
   <data name="ReminderEditor.DueDateLabel" xml:space="preserve"><value>Termín</value></data>
   <data name="ReminderEditor.DueDateName" xml:space="preserve"><value>Termín připomínky</value></data>
@@ -690,8 +690,8 @@ Vozidlo: {2}
   <data name="ReminderEditor.Status.Deleted" xml:space="preserve"><value>Připomínka byla odstraněna.</value></data>
   <data name="ReminderEditor.Status.EditPrompt" xml:space="preserve"><value>Upravte připomínku a uložte změny.</value></data>
   <data name="ReminderEditor.Status.Updated" xml:space="preserve"><value>Připomínka byla upravena.</value></data>
-  <data name="ReminderEditor.Validation.DueDateRequired" xml:space="preserve"><value>Pole Termín je povinné. Zadejte datum například jako {0}.</value></data>
-  <data name="ReminderEditor.Validation.ReminderDaysInvalid" xml:space="preserve"><value>Pole Upozornit dnů předem musí být celé číslo od 0 do 999.</value></data>
+  <data name="ReminderEditor.Validation.DueDateRequired" xml:space="preserve"><value>Zadejte platný termín včetně dne, měsíce a roku, například {0}.</value></data>
+  <data name="ReminderEditor.Validation.ReminderDaysInvalid" xml:space="preserve"><value>Zadejte počet dní před termínem jako celé číslo od 0 do 999.</value></data>
   <data name="ReminderEditor.Validation.TitleRequired" xml:space="preserve"><value>Připomínka musí mít název.</value></data>
   <data name="ReminderWorkspace.Advance" xml:space="preserve"><value>Další termín</value></data>
   <data name="ReminderWorkspace.AdvanceName" xml:space="preserve"><value>Posunout vybranou opakovanou připomínku na další termín</value></data>
@@ -2686,7 +2686,7 @@ Převodovka: {3}</value></data>
   <data name="VehicleDetail.Projection.Maintenance.Paused.Other" xml:space="preserve"><value>{0} plánů je pozastavených.</value></data>
   <data name="VehicleDetail.Projection.Maintenance.AllPaused" xml:space="preserve"><value>Všechny plány jsou momentálně pozastavené.</value></data>
   <data name="VehicleDetail.Projection.Maintenance.Nearest" xml:space="preserve"><value>Nejbližší: {0} ({1}).</value></data>
-  <data name="Reminder.Status.NoUsableDate" xml:space="preserve"><value>Bez použitelného termínu</value></data>
+  <data name="Reminder.Status.NoUsableDate" xml:space="preserve"><value>Bez platného celého data se připomínka nezobrazí na časové ose ani v oznámeních.</value></data>
   <data name="Reminder.Status.Overdue" xml:space="preserve"><value>Po termínu o {0} dnů</value></data>
   <data name="Reminder.Status.Overdue.One" xml:space="preserve"><value>Po termínu o {0} den</value></data>
   <data name="Reminder.Status.Overdue.Few" xml:space="preserve"><value>Po termínu o {0} dny</value></data>

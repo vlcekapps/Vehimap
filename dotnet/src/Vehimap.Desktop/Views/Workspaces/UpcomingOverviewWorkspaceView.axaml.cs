@@ -11,7 +11,6 @@ public partial class UpcomingOverviewWorkspaceView : WorkspaceViewBase<UpcomingO
     public UpcomingOverviewWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("UpcomingOverviewSearchBox");
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() => DesktopFocusTarget.UpcomingOverviewSearch;

@@ -56,7 +56,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
     }
 
     [Fact]
-    public async Task Save_reminder_command_rejects_invalid_days_and_focuses_field()
+    public async Task Save_reminder_command_rejects_partial_date_before_invalid_days_and_focuses_each_field()
     {
         var dataRoot = new VehimapDataRoot(_tempRoot, Path.Combine(_tempRoot, "data"), true);
         Directory.CreateDirectory(dataRoot.DataPath);
@@ -69,15 +69,27 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         var requestedTargets = new List<DesktopFocusTarget>();
         viewModel.FocusRequested += requestedTargets.Add;
         viewModel.ReminderWorkspace.ReminderEditorTitle = "Objednat pneuservis";
-        viewModel.ReminderWorkspace.ReminderEditorDueDate = "10.10.2026";
+        viewModel.ReminderWorkspace.ReminderEditorDueDate = "12/2026";
         viewModel.ReminderWorkspace.ReminderEditorDays = "1000";
 
         await viewModel.SaveReminderCommand.ExecuteAsync(null);
 
         Assert.True(viewModel.ReminderWorkspace.IsEditingReminder);
-        Assert.Equal("Pole Upozornit dnů předem musí být celé číslo od 0 do 999.", viewModel.ReminderWorkspace.ReminderEditorStatus);
-        Assert.Equal(DesktopFocusTarget.ReminderEditorDays, Assert.Single(requestedTargets));
+        Assert.Equal(DesktopFocusTarget.ReminderEditorDueDate, Assert.Single(requestedTargets));
         Assert.Empty(dataStore.CurrentDataSet.Reminders);
+
+        viewModel.ReminderWorkspace.ReminderEditorDueDate = "10.10.2026";
+        foreach (var invalid in new[] { "1000", "1 2" })
+        {
+            requestedTargets.Clear();
+            viewModel.ReminderWorkspace.ReminderEditorDays = invalid;
+            await viewModel.SaveReminderCommand.ExecuteAsync(null);
+
+            Assert.True(viewModel.ReminderWorkspace.IsEditingReminder);
+            Assert.Equal("Zadejte počet dní před termínem jako celé číslo od 0 do 999.", viewModel.ReminderWorkspace.ReminderEditorStatus);
+            Assert.Equal(DesktopFocusTarget.ReminderEditorDays, Assert.Single(requestedTargets));
+            Assert.Empty(dataStore.CurrentDataSet.Reminders);
+        }
     }
 
     [Fact]
@@ -323,7 +335,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
     }
 
     [Fact]
-    public void Advance_selected_reminder_is_disabled_for_one_time_or_editing_reminder()
+    public async Task Advance_selected_reminder_is_disabled_for_one_time_or_editing_reminder()
     {
         var dataRoot = new VehimapDataRoot(_tempRoot, Path.Combine(_tempRoot, "data"), true);
         Directory.CreateDirectory(dataRoot.DataPath);
@@ -341,6 +353,11 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         viewModel.CreateReminderCommand.Execute(null);
 
         Assert.False(viewModel.AdvanceSelectedReminderCommand.CanExecute(null));
+        viewModel.ReminderWorkspace.ReminderEditorTitle = "Draft";
+        await viewModel.AdvanceSelectedReminderCommand.ExecuteAsync(null);
+        Assert.Equal("10.10.2026", Assert.Single(dataStore.CurrentDataSet.Reminders).DueDate);
+        Assert.True(viewModel.ReminderWorkspace.IsEditingReminder);
+        Assert.Equal("Draft", viewModel.ReminderWorkspace.ReminderEditorTitle);
     }
 
     [Fact]

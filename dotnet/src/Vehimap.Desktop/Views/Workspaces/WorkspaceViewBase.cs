@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Vehimap.Desktop.ViewModels;
 using Vehimap.Desktop.ViewModels.Workspaces;
@@ -77,23 +76,6 @@ public abstract class WorkspaceViewBase<TViewModel> : UserControl, IWorkspaceVie
     {
     }
 
-    protected void RegisterShiftTabBackNavigation(params string[] controlNames) =>
-        RegisterShiftTabBackNavigation(DesktopFocusTarget.SelectedVehicleTabHeader, controlNames);
-
-    protected void RegisterShiftTabBackNavigation(DesktopFocusTarget target, params string[] controlNames)
-    {
-        foreach (var controlName in controlNames)
-        {
-            if (this.FindControl<Control>(controlName) is { } control)
-            {
-                control.AddHandler(
-                    InputElement.KeyDownEvent,
-                    (_, e) => OnTabBoundaryKeyDown(target, e),
-                    RoutingStrategies.Tunnel);
-            }
-        }
-    }
-
     protected void RequestFocus(DesktopFocusTarget target)
     {
         Dispatcher.UIThread.Post(() =>
@@ -134,16 +116,5 @@ public abstract class WorkspaceViewBase<TViewModel> : UserControl, IWorkspaceVie
         {
             RequestFocus(target);
         }
-    }
-
-    private void OnTabBoundaryKeyDown(DesktopFocusTarget target, KeyEventArgs e)
-    {
-        if (e.Key != Key.Tab || !e.KeyModifiers.HasFlag(KeyModifiers.Shift) || _viewModel is null)
-        {
-            return;
-        }
-
-        _viewModel.RequestWorkspaceFocus(target);
-        e.Handled = true;
     }
 }

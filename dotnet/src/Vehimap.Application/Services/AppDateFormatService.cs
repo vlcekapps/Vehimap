@@ -28,39 +28,12 @@ public sealed class AppDateFormatService : IAppDateFormatService
     public bool TryParseDate(string? text, AppCulturePreferences preferences, out DateOnly value)
     {
         var input = (text ?? string.Empty).Trim();
-        if (input.Length == 0)
-        {
-            value = default;
-            return false;
-        }
-
-        if (LooksLikeLegacyDayFirstDate(input)
-            && VehimapValueParser.TryParseEventDate(input, out value))
-        {
-            return true;
-        }
-
-        return DateOnly.TryParse(input, ResolveCulture(preferences), DateTimeStyles.AllowWhiteSpaces, out value)
+        // General parsing silently supplies missing days or years. Only accept complete dates.
+        var culture = ResolveCulture(preferences);
+        return DateOnly.TryParseExact(input, "d", culture, DateTimeStyles.AllowWhiteSpaces, out value)
             || VehimapValueParser.TryParseEventDate(input, out value);
     }
 
     private CultureInfo ResolveCulture(AppCulturePreferences preferences) =>
         _cultureService.ResolveCulture(_cultureService.Normalize(preferences).Language);
-
-    private static bool LooksLikeLegacyDayFirstDate(string value)
-    {
-        var separator = value.Contains('.')
-            ? '.'
-            : value.Contains('-') ? '-' : '\0';
-        if (separator == '\0')
-        {
-            return false;
-        }
-
-        var parts = value.Split(separator);
-        return parts.Length == 3
-            && parts[0].Length is 1 or 2
-            && parts[1].Length is 1 or 2
-            && parts[2].Length == 4;
-    }
 }

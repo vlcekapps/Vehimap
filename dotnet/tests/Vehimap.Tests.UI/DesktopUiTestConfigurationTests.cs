@@ -84,33 +84,57 @@ public sealed class DesktopUiTestConfigurationTests
     }
 
     [Theory]
-    [InlineData("Windows", false, true)]
-    [InlineData("Windows", true, false)]
-    [InlineData("NovaWindows", false, false)]
-    [InlineData("NovaWindows", true, false)]
-    public void Isolated_comparisons_never_attach_to_an_existing_window(
-        string automationName, bool isolatedLaunchOnly, bool allowFallback)
+    [InlineData(0, 0, false)]
+    [InlineData(123, 0, false)]
+    [InlineData(123, 456, false)]
+    [InlineData(123, 123, true)]
+    public void Keyboard_input_requires_the_verified_foreground_process(uint verified, uint foreground, bool expected)
     {
-        var configuration = new DesktopUiTestConfiguration(
-            new Uri("http://127.0.0.1:4725/"), "unused-app-path", TimeSpan.FromSeconds(90),
-            automationName, isolatedLaunchOnly);
-
-        Assert.Equal(allowFallback, configuration.AllowRootWindowFallback);
+        Assert.Equal(expected, DesktopAppiumTestSession.IsInputTarget(verified, foreground));
     }
 
     [Theory]
-    [InlineData("Windows", false, false)]
-    [InlineData("Windows", true, true)]
-    [InlineData("NovaWindows", false, false)]
-    [InlineData("NovaWindows", true, false)]
-    public void Force_quit_is_limited_to_explicit_isolated_windows_launches(
-        string automationName, bool isolatedLaunchOnly, bool expected)
+    [InlineData("test/Vehimap.exe", true)]
+    [InlineData("test/VEHIMAP.EXE", true)]
+    [InlineData("other/Vehimap.exe", false)]
+    [InlineData("test/Vehimap.exe.bak", false)]
+    [InlineData(null, false)]
+    public void Live_input_requires_the_exact_isolated_executable(string? path, bool matches)
     {
-        var configuration = new DesktopUiTestConfiguration(
-            new Uri("http://127.0.0.1:4725/"), "unused-app-path", TimeSpan.FromSeconds(90),
-            automationName, isolatedLaunchOnly);
+        Assert.Equal(matches, DesktopAppiumTestSession.IsExpectedExecutable(path, "test/Vehimap.exe"));
+    }
 
-        Assert.Equal(expected, configuration.ForceQuitIsolatedApplication);
-        Assert.False(configuration.ForceQuitIsolatedApplication && configuration.AllowRootWindowFallback);
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Isolated_launch_never_opens_portable_data_or_reuses_local_updates(bool damaged)
+    {
+        var source = Directory.CreateTempSubdirectory("vehimap-test-publish-");
+        try
+        {
+            var executable = Path.Combine(source.FullName, "Vehimap.exe");
+            File.WriteAllText(executable, "app");
+            var data = source.CreateSubdirectory("Data");
+            var updates = source.CreateSubdirectory("update");
+            var translations = source.CreateSubdirectory("cs-CZ");
+            File.WriteAllText(Path.Combine(translations.FullName, "test.dll"), "translation");
+            File.WriteAllText(Path.Combine(updates.FullName, "personal.ini"), "private");
+            using var locked = File.Create(Path.Combine(data.FullName, "vehimap.db"));
+            var launch = DesktopAppiumTestSession.CreateIsolatedLaunchCopy(executable, damaged);
+            try
+            {
+                Assert.Equal("app", File.ReadAllText(launch.AppPath));
+                Assert.Equal("translation", File.ReadAllText(Path.Combine(launch.RootPath, "cs-CZ", "test.dll")));
+                Assert.False(File.Exists(Path.Combine(launch.RootPath, "update", "personal.ini")));
+                Assert.True(File.Exists(Path.Combine(launch.RootPath, "update", "latest-dotnet-win-x64.ini")));
+                var testData = Path.Combine(launch.RootPath, "data");
+                Assert.Equal(damaged, File.Exists(Path.Combine(testData, "vehimap.db")));
+                Assert.Equal(!damaged, File.Exists(Path.Combine(testData, "vehicles.tsv")));
+                Assert.Single(Directory.GetDirectories(launch.RootPath), path =>
+                    Path.GetFileName(path).Equals("data", StringComparison.OrdinalIgnoreCase));
+            }
+            finally { Directory.Delete(launch.RootPath, recursive: true); }
+        }
+        finally { source.Delete(recursive: true); }
     }
 }

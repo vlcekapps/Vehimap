@@ -11,7 +11,6 @@ public partial class AuditWorkspaceView : WorkspaceViewBase<AuditWorkspaceViewMo
     public AuditWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("AuditSearchBox", "AuditListBox");
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() => DesktopFocusTarget.AuditSearch;

@@ -651,6 +651,19 @@ Windows verification, local `2.0.0-nightly.local.20261228105830`: 1,182 unit, 15
 - At 360 × 400 the longer heading in the maintenance-only variant could also collapse the list to zero height. The compact layout now hides the redundant visible heading, keeps the list's accessible name and tests for a usable viewport.
 - Windows verification, final local `2.0.0-nightly.local.20261228114353`: 1,187 unit, 151 compatibility and 37 UI configuration tests passed. 74 opt-in UI cases were skipped in the solution run. The separate SQLite gate passed 139 compatibility and 186 unit cases (overlap with the solution). The published license, installer checksum and metadata checks passed without installation. NVDA/Narrator speech and real scaling remain manual acceptance work.
 
+## 28 December 2026: workspace traversal, reminder dates and UI test isolation
+
+- A manual Shift+Tab handler sent focus from a populated history list to the tab header instead of the adjacent sort checkbox. Removed that handler on 13 cards, including their separate windows. Headless Avalonia exercises real Tab and Shift+Tab events, including the independent reminders window. Keep the vehicle-list boundary separate.
+- Event input no longer infers a missing day or year. The reminder list, detail and mobile list agree with timeline eligibility. The original incomplete value remains editable. A repeat command cannot advance the saved date behind a draft. The missing-insurance shortcut no longer compares translated titles.
+- The previous Windows tests could attach to another window after launch failure. Both drivers now require a new portable copy and an executable-path match. Source data and update directories are excluded before recursion. Keyboard input and clipboard writes wait for the verified process in the foreground. Test data is synthetic; closing the driver is not proof of process exit.
+- Some older smoke cases searched an empty vehicle, used obsolete automation IDs, assumed a particular current alert despite tied dates, or tried to type directly into a selector. The new `Workspace` profile verifies the intended selection before use, exercises cancellation and validates persisted rows in the isolated database. Do not equate automation focus with screen-reader speech.
+
+Windows verification: 1,191 unit and 151 compatibility tests passed. The UI configuration suite passed 40 cases after adding foreground checks. The SQLite gate passed 139 compatibility and 186 unit cases (overlap with the solution). Local `2.0.0-nightly.local.20261228125433` passed packaging, metadata, checksum and license checks without installation.
+
+The initial live `All` run on the **previous** local build (`20261228114353`) passed 66 of 82 expanded cases; 16 failed. These included obsolete selectors and fixtures, a driver disconnect and a blocked subsequent launch. The orphaned process was confirmed to belong to the temporary copy before shutdown. Baseline evidence: `dotnet/artifacts/windows-ui/be7936f9f59a4d4f9aa4d6faeee418a6/windows-ui.trx`. A regular solution run reports 74 skipped opt-in methods before expanding their data rows.
+
+On the new local nightly, all 16 previously failing cases plus the expanded invalid-date/correct-and-save reminder case passed (17/17; `dotnet/artifacts/windows-ui/audit-20261228-workspace-1/windows-ui.trx`). No test app or driver remained running. This was a targeted rerun, not a clean 82-case run of the new binary. Repeat `-Profile All` before beta, and separately verify speech with NVDA and Narrator.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

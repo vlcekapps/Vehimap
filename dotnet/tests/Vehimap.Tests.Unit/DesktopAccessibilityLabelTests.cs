@@ -2333,8 +2333,7 @@ public sealed class DesktopAccessibilityLabelTests
             ["TrayActionsWindow.axaml.cs"] = 1,
             ["UpdateCheckWindow.axaml.cs"] = 1,
             ["UpdateInstallProgressWindow.axaml.cs"] = 1,
-            ["VehicleStarterBundleWindow.axaml.cs"] = 2,
-            ["WorkspaceViewBase.cs"] = 1
+            ["VehicleStarterBundleWindow.axaml.cs"] = 2
         };
         var actualOccurrencesByFile = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 

@@ -135,6 +135,7 @@ pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Startup
 pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Core
 pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Editors
 pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile VehicleWrite
+pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Workspace
 ```
 
 `Startup` requires one real startup/focus test; `Core` requires six named startup,
@@ -190,17 +191,19 @@ $env:VEHIMAP_UI_AUTOMATION_NAME = "NovaWindows"
 $env:VEHIMAP_APPIUM_SERVER_URL = "http://127.0.0.1:4725/"
 $env:VEHIMAP_UI_APP = (Resolve-Path ./artifacts/nightly/win-x64/app/Vehimap.exe).Path
 $env:VEHIMAP_UI_REQUIRE_APPIUM = "1"
-$env:VEHIMAP_UI_ISOLATED_LAUNCH_ONLY = "1"
 dotnet test ./tests/Vehimap.Tests.UI/Vehimap.Tests.UI.csproj -c Release --filter "FullyQualifiedName~Main_shell_exposes_visible_startup_controls"
 ```
 
 An unset `VEHIMAP_UI_AUTOMATION_NAME` keeps `Windows` (WinAppDriver). Unknown values
 fail explicitly. Live tests run serially, use isolated portable data, and seed Czech
-UI preferences for their Czech assertions. NovaWindows does not fall back to finding
-an existing Vehimap window by title. Set `VEHIMAP_UI_ISOLATED_LAUNCH_ONLY=1` for local
-comparisons with either backend: a failed launch must not attach to another Vehimap
-instance by title. The legacy Windows CI fallback is unchanged when the variable is
-unset. Keep Appium bound to loopback; these tests do not
+UI preferences for their Czech assertions. Close all Vehimap processes first.
+Both backends require a fresh temporary executable and verify its path against the
+window's process ID before interacting or capturing diagnostics. Neither backend
+attaches by title. Keyboard input and clipboard writes wait for the test process
+to own the foreground. Give the run exclusive use of the keyboard and clipboard.
+The test copy skips the original portable data and local update
+manifests, rejects linked files and uses synthetic fixtures. An unconfirmed shutdown
+retains the temporary copy. Keep Appium bound to loopback; these tests do not
 need `--relaxed-security` or arbitrary PowerShell execution capabilities.
 
 **Stable Nova pilot, 2026-09-06: installed, but blocked before application launch.**

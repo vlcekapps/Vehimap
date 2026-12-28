@@ -11,7 +11,6 @@ public partial class OverdueOverviewWorkspaceView : WorkspaceViewBase<OverdueOve
     public OverdueOverviewWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("OverdueOverviewSearchBox");
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() => DesktopFocusTarget.OverdueOverviewSearch;

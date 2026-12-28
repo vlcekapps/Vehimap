@@ -3,7 +3,7 @@ param(
     [uri]$ServerUrl = 'http://127.0.0.1:4725/',
     [ValidateSet('Windows', 'NovaWindows')]
     [string]$AutomationName = 'Windows',
-    [ValidateSet('Startup', 'Shell', 'Dialogs', 'Settings', 'Recovery', 'Core', 'Editors', 'Documents', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'Maintenance', 'Bundle', 'All')]
+    [ValidateSet('Startup', 'Shell', 'Dialogs', 'Settings', 'Recovery', 'Core', 'Editors', 'Documents', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'Maintenance', 'Bundle', 'Workspace', 'All')]
     [string]$Profile = 'Core',
     [string]$AppPath,
     [string]$Configuration = 'Release',
@@ -53,7 +53,20 @@ $bundle = @(
     'Vehicle_menu_opens_manual_starter_bundle_when_appium_is_available',
     'Maintenance_workspace_opens_recommended_templates_when_appium_is_available'
 )
+$workspace = @(
+    'DesktopAccessibilitySmokeTests.Dashboard_opens_maintenance_completion_dialog_when_maintenance_term_is_selected',
+    'DesktopAccessibilitySmokeTests.App_menu_opens_accessible_tray_actions_dialog_and_routes_current_alert_when_appium_is_available',
+    'DesktopAccessibilitySmokeTests.Record_workspace_copies_resolved_attachment_path_to_clipboard_when_appium_is_available',
+    'DesktopAccessibilitySmokeTests.Vehicle_detail_editor_saves_new_vehicle_and_opens_starter_bundle_when_appium_is_available',
+    'DesktopContinuousIntegrationSmokeTests.Vehicle_detail_editor_saves_new_vehicle_and_opens_starter_bundle_when_appium_is_available',
+    'DesktopContinuousIntegrationSmokeTests.Cancelling_modal_editor_discards_changes_and_restores_workspace_when_appium_is_available',
+    'DesktopContinuousIntegrationSmokeTests.Reminder_editor_runs_in_standalone_window_when_appium_is_available',
+    'DesktopContinuousIntegrationSmokeTests.Timeline_can_open_matching_reminder_when_appium_is_available',
+    'DesktopContinuousIntegrationSmokeTests.Cost_workspace_can_open_selected_vehicle_with_enter_when_appium_is_available',
+    'DesktopContinuousIntegrationSmokeTests.Fuel_analysis_block_is_accessible_and_can_open_related_fuel_when_appium_is_available'
+)
 $filter = switch ($Profile) {
+    'Workspace' { ($workspace | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.$_" }) -join '|' }
     'Startup' { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$startup" }
     'Dialogs' { 'FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.App_shell_dialogs_open_and_close_from_menu_when_appium_is_available' }
     'Shell' { ($shell | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$_" }) -join '|' }
@@ -77,7 +90,6 @@ $settings = @{
     VEHIMAP_UI_APP = $AppPath
     VEHIMAP_UI_AUTOMATION_NAME = $AutomationName
     VEHIMAP_UI_REQUIRE_APPIUM = '1'
-    VEHIMAP_UI_ISOLATED_LAUNCH_ONLY = '1'
     VEHIMAP_UI_EVIDENCE_PATH = $runRoot
     VEHIMAP_UI_LAUNCH_WAIT_SECONDS = [string]$LaunchWaitSeconds
 }
@@ -108,7 +120,23 @@ if ($testExitCode -ne 0) { throw "Live UI tests failed. No Vehimap process remai
 
 [xml]$results = Get-Content -LiteralPath (Join-Path $runRoot 'windows-ui.trx') -Raw
 $counters = $results.TestRun.ResultSummary.Counters
-$expected = switch ($Profile) { 'Startup' { 1 } 'Dialogs' { 1 } 'Shell' { $shell.Count } 'Settings' { 4 } 'Recovery' { $recovery.Count } 'Core' { $core.Count } 'Editors' { 12 } 'Documents' { 1 } 'VehicleWrite' { 2 } 'Repairs' { 3 } 'PendingRepairs' { 2 } 'Maintenance' { $maintenance.Count } 'Bundle' { $bundle.Count } 'All' { [int]$counters.total } }
+$expected = switch ($Profile) {
+    'Startup' { 1 }
+    'Dialogs' { 1 }
+    'Shell' { $shell.Count }
+    'Settings' { 4 }
+    'Recovery' { $recovery.Count }
+    'Core' { $core.Count }
+    'Editors' { 12 }
+    'Documents' { 1 }
+    'VehicleWrite' { 2 }
+    'Repairs' { 3 }
+    'PendingRepairs' { 2 }
+    'Maintenance' { $maintenance.Count }
+    'Bundle' { $bundle.Count }
+    'Workspace' { $workspace.Count }
+    'All' { [int]$counters.total }
+}
 if ($expected -lt 1 -or [int]$counters.total -ne $expected -or [int]$counters.passed -ne $expected -or [int]$counters.executed -ne $expected) {
     throw 'The live UI gate did not execute and pass every expected scenario.'
 }

@@ -184,7 +184,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanAdvanceSelectedReminder))]
     private async Task AdvanceSelectedReminderAsync()
     {
-        if (BlockActionDuringWrite() || SelectedVehicle is null)
+        if (BlockActionDuringWrite() || HasPendingEdits || SelectedVehicle is null)
         {
             return;
         }

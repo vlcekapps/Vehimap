@@ -11,7 +11,6 @@ public partial class FuelWorkspaceView : WorkspaceViewBase<FuelWorkspaceViewMode
     public FuelWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("FuelListBox");
         ApplyHostMode();
     }
 

@@ -11,7 +11,6 @@ public partial class HistoryWorkspaceView : WorkspaceViewBase<HistoryWorkspaceVi
     public HistoryWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("HistoryListBox");
         ApplyHostMode();
     }
 

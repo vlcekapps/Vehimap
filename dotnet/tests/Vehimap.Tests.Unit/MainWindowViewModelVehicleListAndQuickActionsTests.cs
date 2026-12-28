@@ -349,7 +349,10 @@ public sealed class MainWindowViewModelVehicleListAndQuickActionsTests
         Assert.Contains(
             viewModel.UpcomingOverviewWorkspace.UpcomingOverviewItems,
             item => item.VehicleId == "veh_missing" && item.Title == "Chybí zelená karta");
-        Assert.Equal("veh_missing", viewModel.UpcomingOverviewWorkspace.SelectedUpcomingOverviewItem?.VehicleId);
+        var selected = Assert.IsType<VehicleTimelineItemViewModel>(viewModel.UpcomingOverviewWorkspace.SelectedUpcomingOverviewItem);
+        Assert.Equal("veh_missing", selected.VehicleId);
+        Assert.Null(selected.SortDate);
+        Assert.NotNull(Assert.Single(viewModel.UpcomingOverviewWorkspace.UpcomingOverviewItems, item => item.VehicleId == "veh_ok").SortDate);
         Assert.Contains("nemá doplněnou zelenou kartu", viewModel.ShellStatus, StringComparison.CurrentCultureIgnoreCase);
     }
 

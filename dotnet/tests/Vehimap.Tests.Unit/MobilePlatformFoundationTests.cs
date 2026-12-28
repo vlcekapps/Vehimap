@@ -451,7 +451,7 @@ public sealed class MobilePlatformFoundationTests
                 new Vehicle("veh-1", "Rodinný vůz", "Osobní vozidla", "", "Model uživatele", "", "", "", "", "", "", "")
             ],
             Records = [record],
-            Reminders = [reminder]
+            Reminders = [reminder, reminder with { Id = "missing-day", DueDate = "12/2026" }]
         };
         dataSet.Settings.SetValue("app", "language", AppCultureService.EnglishLanguage);
         dataSet.Settings.SetValue("app", "thousands_separator", "comma");
@@ -490,7 +490,11 @@ public sealed class MobilePlatformFoundationTests
             Assert.True(viewModel.TryNavigateBack());
             viewModel.Vehicles.OpenRemindersCommand.Execute(null);
             Assert.Equal(MobileVehicleEvidenceKind.Reminders, viewModel.Vehicles.Evidence.Kind);
-            var reminderItem = Assert.Single(viewModel.Vehicles.Evidence.Items);
+            Assert.Equal(2, viewModel.Vehicles.Evidence.Items.Count);
+            var reminderItem = viewModel.Vehicles.Evidence.Items.First();
+            var incomplete = viewModel.Vehicles.Evidence.Items.Last();
+            Assert.Contains("12/2026", incomplete.AccessibleLabel);
+            Assert.Contains("valid full date", incomplete.ItemStatus);
             Assert.Equal("Zavolat bratrovi", reminderItem.PrimaryText);
             Assert.Contains("In 2 days", reminderItem.ItemStatus, StringComparison.Ordinal);
             Assert.Contains("Every year", reminderItem.TertiaryText, StringComparison.Ordinal);

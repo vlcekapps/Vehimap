@@ -418,7 +418,7 @@ internal sealed class DesktopProjectionService
             .Select(item => new
             {
                 Item = item,
-                HasDate = TryParseReminderDate(item.DueDate, out var parsedDate),
+                HasDate = VehimapValueParser.TryParseEventDate(item.DueDate, out var parsedDate),
                 Date = parsedDate
             })
             .OrderByDescending(item => item.HasDate)
@@ -428,7 +428,7 @@ internal sealed class DesktopProjectionService
                 item.Item.Id,
                 FormatValue(item.Item.Title, L("Projection.Value.NoTitle")),
                 item.HasDate ? FormatDate(item.Date) : FormatValue(item.Item.DueDate, L("Projection.Value.NoDueDate")),
-                BuildReminderStatus(item.Item, today),
+                BuildReminderStatus(item.HasDate ? item.Date : null, today),
                 FormatReminderRepeatMode(item.Item.RepeatMode),
                 FormatValue(item.Item.Note, L("Common.NoNote")))
             {
@@ -461,7 +461,7 @@ internal sealed class DesktopProjectionService
             {
                 IntervalKm = TryParsePositiveInteger(item.IntervalKm, out var km) ? km : null,
                 IntervalMonths = TryParsePositiveInteger(item.IntervalMonths, out var months) ? months : null,
-                LastServiceDate = TryParseReminderDate(item.LastServiceDate, out var date) ? date : null
+                LastServiceDate = VehimapValueParser.TryParseEventDate(item.LastServiceDate, out var date) ? date : null
             })
             .ToList();
 
@@ -829,13 +829,14 @@ internal sealed class DesktopProjectionService
             .Select(item => new
             {
                 Item = item,
-                HasDate = TryParseReminderDate(item.DueDate, out var parsedDate),
+                HasDate = VehimapValueParser.TryParseEventDate(item.DueDate, out var parsedDate),
                 Date = parsedDate
             })
             .OrderByDescending(item => item.HasDate)
-            .ThenBy(item => item.Date)
+            // Same order as the nearest-reminder quick action: most recent overdue, then upcoming.
+            .ThenBy(item => item.Date >= today)
+            .ThenBy(item => item.Date >= today ? item.Date.DayNumber : -item.Date.DayNumber)
             .ThenBy(item => item.Item.Title, StringComparer.CurrentCultureIgnoreCase)
-            .Select(item => item.Item)
             .ToList();
 
         if (entries.Count == 0)
@@ -843,16 +844,19 @@ internal sealed class DesktopProjectionService
             return L("VehicleDetail.Projection.Reminder.Empty");
         }
 
-        var nearest = entries[0];
-        var status = BuildReminderStatus(nearest, today);
+        var first = entries[0];
+        if (!first.HasDate)
+        {
+            return LP("Reminder.Projection.Summary.Count", entries.Count, entries.Count)
+                + " " + L("Reminder.Status.NoUsableDate");
+        }
+
+        var nearest = first.Item;
         var details = new List<string>
         {
-            FormatValue(nearest.DueDate, L("Projection.Value.NoDueDate"))
+            FormatDate(first.Date),
+            BuildReminderStatus(first.Date, today)
         };
-        if (!string.IsNullOrWhiteSpace(status))
-        {
-            details.Add(status);
-        }
 
         var repeatLabel = FormatReminderRepeatMode(nearest.RepeatMode);
         if (!string.Equals(repeatLabel, L("Reminder.Repeat.NoneLegacy"), StringComparison.CurrentCultureIgnoreCase)
@@ -1035,33 +1039,8 @@ internal sealed class DesktopProjectionService
         return 4;
     }
 
-    private string BuildReminderStatus(VehicleReminder reminder, DateOnly today)
-    {
-        if (!TryParseReminderDate(reminder.DueDate, out var dueDate))
-        {
-            return L("Reminder.Status.NoUsableDate");
-        }
-
-        var delta = dueDate.DayNumber - today.DayNumber;
-        if (delta < 0)
-        {
-            var overdueDays = Math.Abs(delta);
-            return LP("Reminder.Status.Overdue", overdueDays, overdueDays);
-        }
-
-        if (delta == 0)
-        {
-            return L("Reminder.Status.Today");
-        }
-
-        return delta == 1 ? L("Reminder.Status.Tomorrow") : LP("Reminder.Status.InDays", delta, delta);
-    }
-
-    private static bool TryParseReminderDate(string? text, out DateOnly value)
-    {
-        return VehimapValueParser.TryParseEventDate(text, out value)
-            || VehimapValueParser.TryParseMonthYear(text, out value);
-    }
+    private string BuildReminderStatus(DateOnly? date, DateOnly today) =>
+        ReminderStatusFormatter.Format(date, today, _localizer, _pluralizationService, _culturePreferences);
 
     private string BuildMaintenanceInterval(MaintenancePlan plan)
     {
@@ -1096,7 +1075,7 @@ internal sealed class DesktopProjectionService
 
         if (TryParsePositiveInteger(plan.IntervalMonths, out var intervalMonths))
         {
-            if (TryParseReminderDate(plan.LastServiceDate, out var lastServiceDate))
+            if (VehimapValueParser.TryParseEventDate(plan.LastServiceDate, out var lastServiceDate))
             {
                 if (!CalendarArithmetic.TryAddMonths(lastServiceDate, intervalMonths, out var nextDate))
                     return L("Maintenance.Status.InvalidNextServiceDate");

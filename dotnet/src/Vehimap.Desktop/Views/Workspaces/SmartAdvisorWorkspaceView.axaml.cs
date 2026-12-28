@@ -11,7 +11,6 @@ public partial class SmartAdvisorWorkspaceView : WorkspaceViewBase<SmartAdvisorW
     public SmartAdvisorWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        RegisterShiftTabBackNavigation("SmartAdvisorSearchBox", "SmartAdvisorListBox");
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() =>

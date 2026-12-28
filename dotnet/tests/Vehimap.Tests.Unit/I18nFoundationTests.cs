@@ -872,6 +872,30 @@ public sealed class I18nFoundationTests
     }
 
     [Fact]
+    public void Event_dates_require_a_real_day_month_and_four_digit_year_in_both_languages()
+    {
+        var service = new AppDateFormatService();
+        foreach (var language in new[] { "cs-CZ", "en-US" })
+        {
+            var preferences = new AppCulturePreferences(language, "system", "system");
+            foreach (var invalid in new[] { "12/2026", "2026-12", "2.2026", "2/3", "2/3/26", "29.02.2025", "2/29/2025", "31.04.2026" })
+            {
+                Assert.False(service.TryParseDate(invalid, preferences, out _), invalid);
+            }
+
+            var leapDay = new DateOnly(2024, 2, 29);
+            foreach (var valid in new[] { "29.2.2024", "2024-02-29", service.FormatDate(leapDay, preferences) })
+            {
+                Assert.True(service.TryParseDate(valid, preferences, out var parsed), valid);
+                Assert.Equal(leapDay, parsed);
+            }
+
+            Assert.True(service.TryParseDate("3/4/2026", preferences, out var ambiguous));
+            Assert.Equal(language == "en-US" ? new DateOnly(2026, 3, 4) : new DateOnly(2026, 4, 3), ambiguous);
+        }
+    }
+
+    [Fact]
     public void English_date_parser_preserves_unambiguous_legacy_day_first_meaning()
     {
         var service = new AppDateFormatService();
@@ -1832,7 +1856,13 @@ public sealed class I18nFoundationTests
         Assert.Contains("Record.Projection.AttachmentState.Available", projectionService);
         Assert.Contains("History.Projection.Summary.Count", projectionService);
         Assert.Contains("Fuel.Projection.Summary.Count", projectionService);
-        Assert.Contains("Reminder.Status.Overdue", projectionService);
+        var services = Path.Combine(root, "dotnet", "src");
+        var mobile = File.ReadAllText(Path.Combine(services, "Vehimap.Mobile", "Services", "MobileVehicleEvidenceProjectionService.cs"));
+        var reminderStatus = File.ReadAllText(Path.Combine(services, "Vehimap.Application", "Services", "ReminderStatusFormatter.cs"));
+        Assert.Contains("ReminderStatusFormatter.Format", projectionService);
+        Assert.Contains("ReminderStatusFormatter.Format", mobile);
+        Assert.Contains("Reminder.Status.Overdue", reminderStatus);
+        Assert.Contains("Reminder.Status.NoUsableDate", reminderStatus);
         Assert.Contains("Maintenance.Status.OverDistanceLimit", projectionService);
         Assert.Contains("FuelAnalysis.Value.SegmentPeriod", projectionService);
     }
@@ -1853,7 +1883,7 @@ public sealed class I18nFoundationTests
         Assert.DoesNotContain("Timeline.Status.NoAlert", quickActionsViewModel);
         Assert.DoesNotContain("QuickActionNoAlertLegacy", quickActionsViewModel);
         Assert.Contains("Overview.Filter.GreenCards", overviewFilterOptions);
-        Assert.Contains("Overview.MissingGreen.Title", quickActionsViewModel);
+        Assert.DoesNotContain("Overview.MissingGreen.Title", quickActionsViewModel);
         Assert.Contains("item.Attention != DeadlineAttention.None", appShellViewModel);
         Assert.Contains("WorkspaceStatus.TimelineRefreshed", workspaceStateViewModel);
         Assert.Contains("WorkspaceStatus.SmartAdvisorOpenedEntity", workspaceStateViewModel);

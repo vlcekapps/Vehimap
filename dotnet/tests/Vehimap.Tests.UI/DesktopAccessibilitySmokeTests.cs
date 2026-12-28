@@ -1,24 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using OpenQA.Selenium;
 using Xunit;
+using static Vehimap.Tests.UI.IsolatedUiData;
 
 namespace Vehimap.Tests.UI;
 
 [Trait("UiProfile", "Extended")]
 public sealed class DesktopAccessibilitySmokeTests
 {
-    private static readonly string[] LegacyFileNames =
-    [
-        "vehicles.tsv",
-        "history.tsv",
-        "fuel.tsv",
-        "records.tsv",
-        "vehicle_meta.tsv",
-        "reminders.tsv",
-        "maintenance.tsv",
-        "settings.ini"
-    ];
-
     [AppiumFact]
     public void Main_shell_exposes_vehicle_list_and_menu_actions_when_appium_is_available()
     {
@@ -139,15 +128,6 @@ public sealed class DesktopAccessibilitySmokeTests
             session.ClickMenuItem("AppMenuRoot", "SettingsButton");
             Assert.True(session.IsSelectedByAccessibilityId("ShowDashboardOnLaunchCheckBox"));
             session.ClickByAccessibilityId("CancelSettingsButton");
-        }
-    }
-
-    private static void AssertSqliteRuntimeDataOnly(string dataPath)
-    {
-        Assert.True(File.Exists(Path.Combine(dataPath, "vehimap.db")));
-        foreach (var fileName in LegacyFileNames)
-        {
-            Assert.False(File.Exists(Path.Combine(dataPath, fileName)));
         }
     }
 
@@ -423,7 +403,7 @@ public sealed class DesktopAccessibilitySmokeTests
         using (session)
         {
             session.WaitForMainWindowForeground();
-            session.SendKeysByAccessibilityId("VehicleSearchBox", "Milena");
+            WorkspaceKeyboardScenarios.SelectVehicleWithEntries(session);
             session.ClickByAccessibilityId("MaintenanceTabButton");
             session.ClickByAccessibilityId("OpenMaintenanceWindowButton");
             session.WithinWindow("MaintenanceWindow");
@@ -456,17 +436,20 @@ public sealed class DesktopAccessibilitySmokeTests
             Assert.NotNull(session.WaitForElementByAccessibilityId("DashboardTimelineListBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("DashboardCompleteMaintenanceButton"));
 
-            session.ClickByAccessibilityId("DashboardTimelineListBox");
-            session.SendKeysByAccessibilityId("DashboardTimelineListBox", Keys.Home);
+            session.TabTo("DashboardTimelineOpenButton");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.WaitForPopulatedListFocus("DashboardTimelineListBox");
+            session.SendKeysToActiveElement(Keys.Home);
 
             for (var attempt = 0; attempt < 12 && !session.IsEnabledByAccessibilityId("DashboardCompleteMaintenanceButton", 2); attempt++)
             {
-                session.SendKeysByAccessibilityId("DashboardTimelineListBox", Keys.ArrowDown, 2);
+                session.SendKeysToActiveElement(Keys.ArrowDown);
             }
 
             Assert.True(session.IsEnabledByAccessibilityId("DashboardCompleteMaintenanceButton"));
 
-            session.ClickByAccessibilityId("DashboardCompleteMaintenanceButton");
+            Assert.Contains("Motorový olej", session.GetSelectedListItem("DashboardTimelineListBox").GetAttribute("Name"));
+            session.SendKeysToActiveElement(Keys.Control + "l");
 
             Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionWindow"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionDateBox"));
@@ -634,7 +617,7 @@ public sealed class DesktopAccessibilitySmokeTests
             Assert.Equal("Termín připomínky", session.GetNameByAccessibilityId("ReminderEditorDueDateBox"));
 
             session.ReplaceTextByAccessibilityId("ReminderEditorTitleBox", "Appium připomínka");
-            session.ReplaceTextByAccessibilityId("ReminderEditorDueDateBox", "12/2026");
+            session.ReplaceTextByAccessibilityId("ReminderEditorDueDateBox", "12.12.2026");
             session.ClickByAccessibilityId("SaveReminderButton");
             session.WaitForElementToDisappearByAccessibilityId("SaveReminderButton");
         }
@@ -684,12 +667,14 @@ public sealed class DesktopAccessibilitySmokeTests
 
             try
             {
+                WorkspaceKeyboardScenarios.SelectVehicleWithEntries(session);
                 session.ClickByAccessibilityId("RecordTabButton");
                 session.ClickByAccessibilityId("OpenRecordWindowButton");
                 Assert.NotNull(session.WaitForElementByAccessibilityId("CloseRecordsWindowButton"));
 
+                session.WithinWindow("RecordsWindow");
                 session.ReplaceTextByAccessibilityId("RecordSearchBox", "Appium copy");
-                session.ClickByAccessibilityId("RecordListBox");
+                Assert.Contains("Appium copy", session.GetSelectedListItem("RecordListBox").GetAttribute("Name"));
 
                 session.WaitUntilCondition(
                     () => session.IsEnabledByAccessibilityId("CopyRecordPathButton", 1),
@@ -698,7 +683,7 @@ public sealed class DesktopAccessibilitySmokeTests
                 session.ClickByAccessibilityId("CopyRecordPathButton");
 
                 session.WaitUntilCondition(
-                    () => session.GetNameByAccessibilityId("RecordEditorStatusText", 1).Contains("zkop", StringComparison.CurrentCultureIgnoreCase),
+                    () => session.GetNameByAccessibilityId("RecordStatusText", 1).Contains("zkop", StringComparison.CurrentCultureIgnoreCase),
                     "Record workspace should announce that the path was copied.");
 
                 session.WaitUntilCondition(
@@ -817,33 +802,8 @@ public sealed class DesktopAccessibilitySmokeTests
             throw new InvalidOperationException(reason);
         }
 
-        var session = startedSession!;
-        using (session)
-        {
-            session.ClickByAccessibilityId("DetailTabButton");
-            session.ClickByAccessibilityId("OpenVehicleDetailWindowButton");
-            session.ClickByAccessibilityId("CreateVehicleButton");
-
-            Assert.Equal("Název vozidla", session.GetNameByAccessibilityId("VehicleEditorNameBox"));
-            Assert.Equal("Kategorie vozidla", session.GetNameByAccessibilityId("VehicleEditorCategoryBox"));
-
-            session.ReplaceTextByAccessibilityId("VehicleEditorNameBox", "Appium vozidlo");
-            session.ReplaceTextByAccessibilityId("VehicleEditorMakeModelBox", "Test model");
-            session.ReplaceTextByAccessibilityId("VehicleEditorNextTkBox", "12/2099");
-            session.ReplaceTextByAccessibilityId("VehicleEditorStateBox", "Běžný provoz");
-            session.ReplaceTextByAccessibilityId("VehicleEditorPowertrainBox", "Benzín");
-            session.ReplaceTextByAccessibilityId("VehicleEditorNoteBox", "Vytvořeno UI testem");
-            session.ClickByAccessibilityId("SaveVehicleButton");
-
-            Assert.NotNull(session.WaitForElementByAccessibilityId("VehicleStarterBundleWindow"));
-            var summary = session.GetNameByAccessibilityId("BundleSummaryText");
-            Assert.Contains("Servis", summary, StringComparison.CurrentCulture);
-            Assert.Contains("Doklady", summary, StringComparison.CurrentCulture);
-            Assert.Contains("Připomínky", summary, StringComparison.CurrentCulture);
-            Assert.NotNull(session.WaitForElementByAccessibilityId("BundleItemsListBox"));
-            Assert.NotNull(session.WaitForElementByAccessibilityId("ApplyBundleButton"));
-            session.ClickByAccessibilityId("CancelBundleButton");
-        }
+        using var session = startedSession!;
+        WorkspaceKeyboardScenarios.CreateVehicleAndDismissBundle(session, "Appium vozidlo", useShortcut: true);
     }
 
     [AppiumFact]
@@ -876,21 +836,8 @@ public sealed class DesktopAccessibilitySmokeTests
             throw new InvalidOperationException(reason);
         }
 
-        var session = startedSession!;
-        using (session)
-        {
-            session.ClickByAccessibilityId("ReminderTabButton");
-            session.ClickByAccessibilityId("OpenReminderWindowButton");
-            session.ClickByAccessibilityId("CreateReminderButton");
-            session.SendKeysByAccessibilityId("ReminderEditorTitleBox", "Rozpracovaná připomínka");
-
-            session.WithinWindow("ReminderEditorWindow");
-            session.ClickByAccessibilityId("CancelReminderButton");
-            session.WaitForElementToDisappearByAccessibilityId("CancelReminderButton");
-            session.WithinWindow("RemindersWindow");
-            Assert.True(session.IsEnabledByAccessibilityId("CloseRemindersWindowButton"));
-            Assert.Contains(session.WaitForFocusedAutomationId(12, "VehicleRemindersListBox", "CreateReminderButton"), new[] { "VehicleRemindersListBox", "CreateReminderButton" });
-        }
+        using var session = startedSession!;
+        WorkspaceKeyboardScenarios.CancelReminder(session);
     }
 
     [AppiumFact]
@@ -922,8 +869,10 @@ public sealed class DesktopAccessibilitySmokeTests
         var session = startedSession!;
         using (session)
         {
+            WorkspaceKeyboardScenarios.SelectVehicleWithEntries(session);
             session.ClickByAccessibilityId("TimelineTabButton");
-            session.SendKeysByAccessibilityId("TimelineSearchBox", "Objednat servis");
+            session.ReplaceTextByAccessibilityId("TimelineSearchBox", "Objednat servis");
+            Assert.Contains("Objednat servis", session.GetSelectedListItem("TimelineListBox").GetAttribute("Name"));
             session.ClickByAccessibilityId("TimelineOpenButton");
             Assert.NotNull(session.WaitForElementByAccessibilityId("OpenReminderWindowButton"));
         }
@@ -959,7 +908,7 @@ public sealed class DesktopAccessibilitySmokeTests
         using (session)
         {
             session.ClickByAccessibilityId("OverdueOverviewTabButton");
-            session.SendKeysByAccessibilityId("OverdueOverviewSearchBox", "Propadlá pojistka");
+            session.ReplaceTextByAccessibilityId("OverdueOverviewSearchBox", "Propadlá pojistka");
             session.ClickByAccessibilityId("OverdueOverviewOpenButton");
             Assert.NotNull(session.WaitForElementByAccessibilityId("OpenRecordWindowButton"));
         }
@@ -973,13 +922,8 @@ public sealed class DesktopAccessibilitySmokeTests
             throw new InvalidOperationException(reason);
         }
 
-        var session = startedSession!;
-        using (session)
-        {
-            session.ClickByAccessibilityId("CostTabButton");
-            session.SendKeysByAccessibilityId("CostListBox", Keys.Enter);
-            Assert.NotNull(session.WaitForElementByAccessibilityId("OpenVehicleDetailWindowButton"));
-        }
+        using var session = startedSession!;
+        WorkspaceKeyboardScenarios.OpenSelectedCostVehicle(session);
     }
 
     private static void OpenAndCloseWorkspaceWindow(
