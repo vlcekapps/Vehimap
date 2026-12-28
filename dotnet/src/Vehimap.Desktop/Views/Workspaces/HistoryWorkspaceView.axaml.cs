@@ -11,7 +11,6 @@ public partial class HistoryWorkspaceView : WorkspaceViewBase<HistoryWorkspaceVi
     public HistoryWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        ApplyHostMode();
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() =>
@@ -30,17 +29,4 @@ public partial class HistoryWorkspaceView : WorkspaceViewBase<HistoryWorkspaceVi
             DesktopFocusTarget.RecordUnplannedRepairAction => this.FindControl<Button>("RecordUnplannedRepairButton"),
             _ => null
         };
-
-    protected override void OnAllowEditingChanged()
-    {
-        ApplyHostMode();
-    }
-
-    private void ApplyHostMode()
-    {
-        if (this.FindControl<Control>("HistoryActionPanel") is { } actionPanel)
-        {
-            actionPanel.IsVisible = AllowEditing;
-        }
-    }
 }

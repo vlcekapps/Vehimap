@@ -150,6 +150,8 @@ Vehimap umí vést více vozidel najednou. U každého vozidla eviduje základn�
 
 Aplikace hlídá důležité termíny, například technickou kontrolu, zelenou kartu, připomínky a servisní údržbu. Termíny lze zobrazit v přehledech a exportovat do kalendáře.
 
+V desktopové nightly 2.0 na kartě **Připomínky** vyberte opakovanou připomínku. Na tlačítku **Posunout na** uvidíte příští datum. Stisknutí tlačítka nebo **Ctrl+Shift+N** posune termín o jedno období a změnu hned uloží. Pokud potřebujete jiné datum, zvolte **Upravit**.
+
 ### Doklady A Přílohy
 
 K vozidlu můžete připojit doklady a soubory. Vehimap podporuje externí cesty i spravované přílohy uložené přímo v datové složce aplikace.

@@ -228,7 +228,7 @@ public sealed partial class MainWindowViewModel
     private bool CanCreateReminder => SelectedVehicle is not null && !HasPendingEdits;
     private bool CanEditSelectedReminder => SelectedReminder is not null && !HasPendingEdits;
     private bool CanDeleteSelectedReminder => SelectedReminder is not null && !HasPendingEdits;
-    private bool CanAdvanceSelectedReminder => SelectedVehicle is not null && SelectedReminder is not null && !HasPendingEdits && TryBuildNextReminderDueDate(GetSelectedReminderModel(), out _);
+    private bool CanAdvanceSelectedReminder => SelectedVehicle is not null && SelectedReminder is not null && !HasPendingEdits && TryGetNextReminderDueDate(GetSelectedReminderModel(), out _);
     private bool CanSaveReminder => SelectedVehicle is not null && IsEditingReminder;
     private bool CanCancelReminderEdit => IsEditingReminder;
 

@@ -85,6 +85,9 @@ public sealed partial class ReminderWorkspaceViewModel : WorkspaceViewModelBase
     public ICommand EditSelectedReminderCommand => Root.EditSelectedReminderCommand;
     public ICommand DeleteSelectedReminderCommand => Root.DeleteSelectedReminderCommand;
     public ICommand AdvanceSelectedReminderCommand => Root.AdvanceSelectedReminderCommand;
+    public string AdvanceReminderLabel => Root.NextReminderDueDateLabel is { } date
+        ? LF("ReminderWorkspace.AdvanceTo", date)
+        : L("ReminderWorkspace.Advance");
     public ICommand SaveReminderCommand => Root.SaveReminderCommand;
     public ICommand CancelReminderEditCommand => Root.CancelReminderEditCommand;
 
@@ -130,6 +133,7 @@ public sealed partial class ReminderWorkspaceViewModel : WorkspaceViewModelBase
 
     partial void OnSelectedReminderChanged(VehicleReminderItemViewModel? value)
     {
+        OnPropertyChanged(nameof(AdvanceReminderLabel));
         SelectedReminderDetail = value is null
             ? L("ReminderWorkspace.Detail.Empty")
             : string.Join(

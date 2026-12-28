@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Vehimap.Application.Abstractions;
+using Vehimap.Desktop.Localization;
 using Vehimap.Domain.Enums;
 using Vehimap.Domain.Models;
 using Vehimap.Storage.Sqlite;
@@ -9,6 +10,96 @@ namespace Vehimap.Tests.Unit;
 
 public sealed partial class MainWindowViewModelEditingTests
 {
+    [Fact]
+    public async Task New_vehicle_with_a_post_commit_warning_does_not_offer_another_write()
+    {
+        var store = new MutableStubLegacyDataStore(BuildBaseDataSet(), cloneOnLoad: true);
+        var vm = CreateViewModel(new VehimapDataRoot(_tempRoot, _tempRoot, true), store);
+        vm.CreateVehicleCommand.Execute(null);
+        vm.VehicleDetailWorkspace.VehicleEditorName = "Transit";
+        vm.VehicleDetailWorkspace.VehicleEditorMakeModel = "Ford Transit";
+        vm.VehicleDetailWorkspace.VehicleEditorNextTk = "28.02.2099";
+        vm.BackgroundRefreshRequested += () => throw new IOException("private path");
+        await vm.SaveVehicleCommand.ExecuteAsync(null);
+
+        var vehicle = Assert.Single(store.CurrentDataSet.Vehicles, v => v.Name == "Transit");
+        Assert.False(vm.TryConsumePendingVehicleStarterBundleOffer(vehicle.Id));
+        Assert.False(vm.HasPendingEdits);
+        Assert.Equal(DesktopLocalization.GetString("Persistence.SavedRefreshFailed"), vm.ShellStatus);
+        Assert.Equal(vm.ShellStatus, vm.VehicleDetailWorkspace.VehicleEditorStatus);
+        Assert.Equal(1, store.SaveCalls);
+    }
+
+    [Theory]
+    [InlineData("cs-CZ", "Posunout na 28.02.2029", "Posunout na 28.02.2030")]
+    [InlineData("en-US", "Advance to 2/28/2029", "Advance to 2/28/2030")]
+    public async Task Repeating_reminder_previews_the_actual_date_and_does_not_skip_an_interval_on_retry(
+        string language, string preview, string nextPreview)
+    {
+        var data = BuildBaseDataSet();
+        data.Settings.SetValue("app", "language", language);
+        data.Reminders.Add(new VehicleReminder("rem", "veh_1", "Check", "29.02.2028", "10", "Každý rok", ""));
+        var store = new MutableStubLegacyDataStore(data, cloneOnLoad: true);
+        var vm = CreateViewModel(new VehimapDataRoot(_tempRoot, _tempRoot, true), store);
+        Assert.Equal(preview, vm.ReminderWorkspace.AdvanceReminderLabel);
+        store.SaveException = new IOException("private path");
+        await vm.AdvanceSelectedReminderCommand.ExecuteAsync(null);
+        Assert.Equal("29.02.2028", Assert.Single(store.CurrentDataSet.Reminders).DueDate);
+        Assert.Equal(preview, vm.ReminderWorkspace.AdvanceReminderLabel);
+        Assert.DoesNotContain("private path", vm.ReminderWorkspace.ReminderEditorStatus);
+
+        store.SaveException = null;
+        await vm.AdvanceSelectedReminderCommand.ExecuteAsync(null);
+        Assert.Equal("28.02.2029", Assert.Single(store.CurrentDataSet.Reminders).DueDate);
+        Assert.Equal(nextPreview, vm.ReminderWorkspace.AdvanceReminderLabel);
+        Assert.Contains(vm.ReminderWorkspace.SelectedReminder!.DueDate, preview);
+    }
+
+    [Fact]
+    public async Task A_stale_reminder_row_cannot_advance_a_different_due_date()
+    {
+        var data = BuildBaseDataSet();
+        data.Reminders.Add(new VehicleReminder("rem", "veh_1", "Check", "01.01.2028", "10", "Každý rok", ""));
+        var store = new MutableStubLegacyDataStore(data);
+        var vm = CreateViewModel(new VehimapDataRoot(_tempRoot, _tempRoot, true), store);
+        Assert.True(vm.AdvanceSelectedReminderCommand.CanExecute(null));
+        data.Reminders[0] = data.Reminders[0] with { DueDate = "01.01.2029" };
+        Assert.False(vm.AdvanceSelectedReminderCommand.CanExecute(null));
+        await vm.AdvanceSelectedReminderCommand.ExecuteAsync(null);
+        Assert.Equal(0, store.SaveCalls);
+        Assert.Equal("01.01.2029", data.Reminders[0].DueDate);
+    }
+
+    [Theory]
+    [InlineData("vehicle")]
+    [InlineData("history")]
+    [InlineData("fuel")]
+    [InlineData("reminder")]
+    [InlineData("maintenance")]
+    [InlineData("record")]
+    public async Task Deleting_an_entry_keeps_the_post_commit_warning_in_the_workspace_and_shell(string kind)
+    {
+        var store = new MutableStubLegacyDataStore(BuildTraversalData(), cloneOnLoad: true);
+        var vm = CreateViewModel(new VehimapDataRoot(_tempRoot, _tempRoot, true), store);
+        vm.ConfirmVehicleDeleteHandler = vm.ConfirmEntryDeleteHandler = _ => Task.FromResult(true);
+        vm.BackgroundRefreshRequested += () => throw new IOException("private path");
+        var command = kind switch
+        {
+            "vehicle" => vm.DeleteSelectedVehicleCommand,
+            "history" => vm.DeleteSelectedHistoryCommand,
+            "fuel" => vm.DeleteSelectedFuelCommand,
+            "reminder" => vm.DeleteSelectedReminderCommand,
+            "maintenance" => vm.DeleteSelectedMaintenanceCommand,
+            "record" => vm.DeleteSelectedRecordCommand,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        };
+        await command.ExecuteAsync(null);
+        Assert.Equal(1, store.SaveCalls);
+        Assert.Equal(DesktopLocalization.GetString("Persistence.SavedRefreshFailed"), vm.ShellStatus);
+        Assert.Equal(vm.ShellStatus, EditorStatus(kind, vm));
+        Assert.False(command.CanExecute(null));
+    }
+
     [Theory]
     [InlineData("cs-CZ", "Databáze se od načtení změnila")]
     [InlineData("en-US", "The database has changed")]

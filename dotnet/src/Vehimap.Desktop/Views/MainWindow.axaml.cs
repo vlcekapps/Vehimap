@@ -76,6 +76,7 @@ public partial class MainWindow : Window
     private int _initialFocusAttempts;
     private bool _syncingVehicleSelection;
     private bool _vehicleEditorDialogOpen;
+    private bool _deletingVehicleFromMenu;
     private bool _workspaceEditorDialogOpen;
     private Window? _activeWorkspaceWindow;
     private Control? _lastNonMenuFocusTarget;
@@ -871,7 +872,15 @@ public partial class MainWindow : Window
     {
         if (_viewModel?.DeleteSelectedVehicleCommand.CanExecute(null) == true)
         {
-            await _viewModel.DeleteSelectedVehicleCommand.ExecuteAsync(null);
+            _deletingVehicleFromMenu = true;
+            try
+            {
+                await _viewModel.DeleteSelectedVehicleCommand.ExecuteAsync(null);
+            }
+            finally
+            {
+                _deletingVehicleFromMenu = false;
+            }
         }
 
         RequestFocus(DesktopFocusTarget.VehicleList);
@@ -1238,8 +1247,8 @@ public partial class MainWindow : Window
         var confirmed = await confirmation.ShowDialog<bool>(owner);
         // The asynchronous delete command disables its own button until it returns.
         // Defer focus through the workspace; the menu has its own vehicle-list return.
-        if (vehicle && !confirmed && owner is VehicleDetailWindow && owner == _activeWorkspaceWindow)
-            RequestFocus(DesktopFocusTarget.VehicleDetailDeleteAction);
+        if (vehicle && !confirmed && !_deletingVehicleFromMenu && owner == (_activeWorkspaceWindow ?? this))
+            _viewModel?.RequestWorkspaceFocus(DesktopFocusTarget.VehicleDetailDeleteAction);
         return confirmed;
     }
 
@@ -1440,6 +1449,7 @@ public partial class MainWindow : Window
 
         _vehicleEditorDialogOpen = true;
         var returnToOrigin = viewModel.CaptureEditorReturn(returnFocusTarget);
+        var saved = false;
         try
         {
             var dialog = new VehicleEditorWindow
@@ -1448,7 +1458,7 @@ public partial class MainWindow : Window
             };
 
             var owner = _activeWorkspaceWindow ?? this;
-            var saved = await dialog.ShowDialog<bool?>(owner).ConfigureAwait(true) == true;
+            saved = await dialog.ShowDialog<bool?>(owner).ConfigureAwait(true) == true;
             if (saved)
             {
                 await OfferPendingVehicleStarterBundleAsync(owner).ConfigureAwait(true);
@@ -1458,6 +1468,8 @@ public partial class MainWindow : Window
         {
             _vehicleEditorDialogOpen = false;
             if (viewModel.HasPendingEdits) viewModel.RequestWorkspaceFocus(viewModel.GetPendingEditFocusTarget());
+            else if (saved && returnFocusTarget == DesktopFocusTarget.VehicleDetailCreateAction)
+                viewModel.RequestWorkspaceFocus(DesktopFocusTarget.VehicleDetailPrimaryAction);
             else returnToOrigin();
         }
     }

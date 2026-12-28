@@ -16,7 +16,6 @@ public partial class MaintenanceWorkspaceView : WorkspaceViewBase<MaintenanceWor
     {
         AvaloniaXamlLoader.Load(this);
         DataContextChanged += OnMaintenanceDataContextChanged;
-        ApplyHostMode();
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() =>
@@ -33,19 +32,6 @@ public partial class MaintenanceWorkspaceView : WorkspaceViewBase<MaintenanceWor
             DesktopFocusTarget.MaintenanceList => this.FindControl<ListBox>("MaintenanceListBox"),
             _ => null
         };
-
-    protected override void OnAllowEditingChanged()
-    {
-        ApplyHostMode();
-    }
-
-    private void ApplyHostMode()
-    {
-        if (this.FindControl<Control>("MaintenanceActionPanel") is { } actionPanel)
-        {
-            actionPanel.IsVisible = AllowEditing;
-        }
-    }
 
     private void OnMaintenanceDataContextChanged(object? sender, EventArgs e)
     {

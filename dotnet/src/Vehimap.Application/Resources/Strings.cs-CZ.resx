@@ -693,8 +693,9 @@ Vozidlo: {2}
   <data name="ReminderEditor.Validation.DueDateRequired" xml:space="preserve"><value>Zadejte platný termín včetně dne, měsíce a roku, například {0}.</value></data>
   <data name="ReminderEditor.Validation.ReminderDaysInvalid" xml:space="preserve"><value>Zadejte počet dní před termínem jako celé číslo od 0 do 999.</value></data>
   <data name="ReminderEditor.Validation.TitleRequired" xml:space="preserve"><value>Připomínka musí mít název.</value></data>
-  <data name="ReminderWorkspace.Advance" xml:space="preserve"><value>Další termín</value></data>
-  <data name="ReminderWorkspace.AdvanceName" xml:space="preserve"><value>Posunout vybranou opakovanou připomínku na další termín</value></data>
+  <data name="ReminderWorkspace.Advance" xml:space="preserve"><value>Posunout termín</value></data>
+  <data name="ReminderWorkspace.AdvanceTo" xml:space="preserve"><value>Posunout na {0}</value></data>
+  <data name="ReminderWorkspace.AdvanceHelp" xml:space="preserve"><value>Posune vybranou připomínku o jedno období a nový termín hned uloží.</value></data>
   <data name="ReminderWorkspace.ClearSearchName" xml:space="preserve"><value>Vymazat hledání v připomínkách vozidla</value></data>
   <data name="ReminderWorkspace.Create" xml:space="preserve"><value>Nová</value></data>
   <data name="ReminderWorkspace.CreateName" xml:space="preserve"><value>Vytvořit novou připomínku</value></data>

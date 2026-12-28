@@ -11,7 +11,6 @@ public partial class FuelWorkspaceView : WorkspaceViewBase<FuelWorkspaceViewMode
     public FuelWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        ApplyHostMode();
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() =>
@@ -28,17 +27,4 @@ public partial class FuelWorkspaceView : WorkspaceViewBase<FuelWorkspaceViewMode
             DesktopFocusTarget.FuelList => this.FindControl<ListBox>("FuelListBox"),
             _ => null
         };
-
-    protected override void OnAllowEditingChanged()
-    {
-        ApplyHostMode();
-    }
-
-    private void ApplyHostMode()
-    {
-        if (this.FindControl<Control>("FuelActionPanel") is { } actionPanel)
-        {
-            actionPanel.IsVisible = AllowEditing;
-        }
-    }
 }

@@ -49,10 +49,9 @@ public sealed partial class MainWindowViewModel
                 }
 
                 string? error = null;
-                string? warning = null;
-                var success = await PersistDataAndRestoreSelectionAsync(vehicleId, SelectedVehicleTabIndex,
-                    rollbackDataSet: rollback, setFailureStatus: text => error = text, setRefreshWarning: text => warning = text);
-                return success ? new RepairSaveResult(saved.Id, warning) : RepairSaveResult.Failed(error ?? LO("Repairs.Error.Save"));
+                var commit = await PersistDataAndRestoreSelectionAsync(vehicleId, SelectedVehicleTabIndex,
+                    rollbackDataSet: rollback, setFailureStatus: text => error = text);
+                return commit.Committed ? new RepairSaveResult(saved.Id, commit.RefreshWarning) : RepairSaveResult.Failed(error ?? LO("Repairs.Error.Save"));
             }, CurrentCulturePreferences, CurrentUnitPreferences, CurrentSupportedSettings.Currency, repairId);
     }
 }

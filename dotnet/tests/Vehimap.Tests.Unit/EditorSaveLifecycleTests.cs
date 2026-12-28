@@ -21,6 +21,42 @@ public sealed partial class MainWindowViewModelEditingTests
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<Desktop.App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
 
+    private static string EditorStatus(string kind, MainWindowViewModel vm) => kind switch
+    {
+        "vehicle" => vm.VehicleDetailWorkspace.VehicleEditorStatus,
+        "history" => vm.HistoryWorkspace.HistoryEditorStatus,
+        "fuel" => vm.FuelWorkspace.FuelEditorStatus,
+        "reminder" => vm.ReminderWorkspace.ReminderEditorStatus,
+        "maintenance" => vm.MaintenanceWorkspace.MaintenanceEditorStatus,
+        "record" => vm.RecordWorkspace.RecordEditorStatus,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+    };
+
+    [Theory]
+    [InlineData("vehicle")]
+    [InlineData("history")]
+    [InlineData("fuel")]
+    [InlineData("reminder")]
+    [InlineData("maintenance")]
+    [InlineData("record")]
+    public Task Saved_editor_closes_once_and_reports_a_post_commit_refresh_failure(string kind) =>
+        WithFormOwner(async owner =>
+        {
+            var store = new MutableStubLegacyDataStore(BuildBaseDataSet(), cloneOnLoad: true);
+            var vm = CreateViewModel(new VehimapDataRoot(_tempRoot, _tempRoot, true), store);
+            var (editor, saved) = PrepareDialog(kind, vm);
+            vm.BackgroundRefreshRequested += () => throw new IOException("private path");
+            var result = editor.ShowDialog<bool>(owner);
+            await SettleForm();
+            SendChord(editor, PhysicalKey.S, RawInputModifiers.Control);
+            Assert.True(await result.WaitAsync(TimeSpan.FromSeconds(3)));
+            Assert.False(vm.HasPendingEdits);
+            Assert.True(saved(store.CurrentDataSet));
+            Assert.Equal(1, store.SaveCalls);
+            Assert.Equal(DesktopLocalization.GetString("Persistence.SavedRefreshFailed"), vm.ShellStatus);
+            Assert.Equal(vm.ShellStatus, EditorStatus(kind, vm));
+        });
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

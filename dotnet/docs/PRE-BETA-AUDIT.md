@@ -664,6 +664,17 @@ The initial live `All` run on the **previous** local build (`20261228114353`) pa
 
 On the new local nightly, all 16 previously failing cases plus the expanded invalid-date/correct-and-save reminder case passed (17/17; `dotnet/artifacts/windows-ui/audit-20261228-workspace-1/windows-ui.trx`). No test app or driver remained running. This was a targeted rerun, not a clean 82-case run of the new binary. Repeat `-Profile All` before beta, and separately verify speech with NVDA and Narrator.
 
+### Direct card actions, reminders and committed writes (2026-12-28)
+
+- Detail, History, Fuel, Reminders, Maintenance and Documents use the same commands and dialogs on the card and in the standalone workspace. Removing the host-only visibility switch resolves the earlier mismatch with keyboard shortcuts. The dialog remains modal; no inline form or new keyboard handler was introduced.
+- Headless tests activate all 18 create, edit and delete buttons with Enter and cancel with Escape. They check focus, single dialog ownership, zero writes, empty lists with and without a vehicle, and the width of rendered rows at a shell width of 680 logical pixels. These are not screen-reader or high-DPI results.
+- The repeating-reminder action names the actual next date using the same calendar calculation as the write. Czech and English tests check leap day, failed save and retry. A row whose date no longer matches the in-memory reminder cannot advance it. The SQLite conflict checks remain separate.
+- A committed transaction with a failed display refresh now returns a warning to the caller. All six editors close without repeating the write. The workspace and shell keep the warning after both save and deletion. The automated fault is an exception in the background refresh callback after commit, not a simulated power failure.
+
+Windows verification: local `2.0.0-nightly.local.20261228134214`, 1,209 unit, 151 compatibility and 40 UI configuration tests passed. The solution skipped 76 opt-in UI cases. The SQLite gate repeated 139 compatibility and 202 unit cases. The published license, installer checksum and metadata checks passed without installation.
+
+Appium `Cards` passed 3/3 on isolated copies, including keyboard entry to all six editors and cancelling vehicle deletion from both hosts with a check of the stored vehicles. Local evidence: `dotnet/artifacts/windows-ui/74d94e3cbba14532ab5edfc02368319b/windows-ui.trx`. A separate live run passed 7/7: saving from each of the six standalone workspaces and opening the maintenance templates. It also checked managed-attachment replacement and cancellation in Documents. Local evidence: `dotnet/artifacts/windows-ui/audit-20261228-cards-standalone/windows-ui.trx`. No test application or driver remained running. See [manual accessibility checks](ACCESSIBILITY.md#actions-on-cards-and-standalone-windows).
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in
@@ -678,7 +689,6 @@ following list; they do not close it wholesale.
 - ZIP expansion/entry-count limits and bounded legacy imports have focused regressions; see [IMPORT-SAFETY.md](IMPORT-SAFETY.md). Numeric boundary tests are not exhaustive fuzzing. The fleet runs above do not cover extreme attachment volume, very long text, highly skewed fleets or a memory-constrained host. Archive bounds are not a total memory guarantee.
 - The NTFS capacity runs cover normal and emergency restore. The late emergency allocation is not a failed commit-marker write. Zero free clusters, metadata-only failures, failure to remove scratch files and other filesystems are not covered by these runs.
 - The complete extended UI suite, native Windows focus and speech after a failed save with NVDA/Narrator, high contrast/scaling, real installer update/relaunch and macOS/Linux/Android execution remain independent acceptance work. Current TextBox/UIA and native-tray limitations remain in `ACCESSIBILITY.md`; no new ACR conformance claim is made.
-- Some shell cards intentionally hide editing actions while their workspace windows expose them. The tests now use the implemented entry points; making all cards consistent is a separate UX decision, not grounds for silently changing an assertion or bringing inline editors back.
 
 ## Implementation References
 

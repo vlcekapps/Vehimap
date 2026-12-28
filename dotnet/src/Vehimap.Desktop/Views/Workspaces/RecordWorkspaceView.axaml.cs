@@ -11,7 +11,6 @@ public partial class RecordWorkspaceView : WorkspaceViewBase<RecordWorkspaceView
     public RecordWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        ApplyHostMode();
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() =>
@@ -28,17 +27,4 @@ public partial class RecordWorkspaceView : WorkspaceViewBase<RecordWorkspaceView
             DesktopFocusTarget.RecordList => this.FindControl<ListBox>("RecordListBox"),
             _ => null
         };
-
-    protected override void OnAllowEditingChanged()
-    {
-        ApplyHostMode();
-    }
-
-    private void ApplyHostMode()
-    {
-        if (this.FindControl<Control>("RecordEditActionPanel") is { } editActions)
-        {
-            editActions.IsVisible = AllowEditing;
-        }
-    }
 }

@@ -465,9 +465,12 @@ public sealed class DesktopAccessibilityLabelTests
         Assert.Contains("AutomationProperties.AutomationId=\"SmartAdvisorTabButton\"", xaml);
         Assert.Contains("AutomationProperties.AutomationId=\"OpenSmartAdvisorWindowButton\"", xaml);
         Assert.Contains("<workspaces:SmartAdvisorWorkspaceView Grid.Row=\"1\" Margin=\"0,16,0,0\"", normalizedXaml);
-        Assert.Contains("<workspaces:HistoryWorkspaceView Grid.Row=\"1\" Margin=\"0,16,0,0\" AllowEditing=\"True\"", normalizedXaml);
-        Assert.Contains("<workspaces:FuelWorkspaceView Grid.Row=\"1\" Margin=\"0,16,0,0\" AllowEditing=\"True\"", normalizedXaml);
-        Assert.Contains("AllowEditing=\"False\"", xaml);
+        foreach (var view in new[] { "VehicleDetail", "History", "Fuel", "Reminder", "Maintenance", "Record" })
+        {
+            Assert.Contains($"<workspaces:{view}WorkspaceView Grid.Row=\"1\" Margin=\"0,16,0,0\"", normalizedXaml);
+        }
+
+        Assert.DoesNotContain("AllowEditing", xaml);
         Assert.Contains("Click=\"OnSettingsClick\"", xaml);
         Assert.Contains("Click=\"OnAboutClick\"", xaml);
         Assert.Contains("Click=\"OnUpdateCheckClick\"", xaml);
@@ -1214,7 +1217,6 @@ public sealed class DesktopAccessibilityLabelTests
         Assert.Contains("AutomationProperties.AutomationId=\"ExportSelectedVehicleCostDetailButton\"", costXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"ExportSelectedVehicleCostReportButton\"", costXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"CostExportStatusText\"", costXaml);
-        Assert.Contains("AllowEditing=\"False\"", ReadViewFile("MainWindow.axaml"));
         Assert.Contains("x:Name=\"CancelVehicleButton\"", vehicleEditorXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"DeleteVehicleButton\"", vehicleDetailXaml);
         Assert.Contains("Content=\"{i18n:Loc VehicleDetail.CreateVehicle}\"", vehicleDetailXaml);

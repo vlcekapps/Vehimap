@@ -66,6 +66,11 @@ try {
         'MutationSafety_'
         'EntryDelete_'
         'Committed_vehicle_hidden_by_filters'
+        'New_vehicle_with_a_post_commit_warning'
+        'Saved_editor_closes_once_and_reports_a_post_commit'
+        'Deleting_an_entry_keeps_the_post_commit_warning'
+        'Repeating_reminder_previews_the_actual_date'
+        'A_stale_reminder_row_cannot_advance'
         'Stale_vehicle_editor'
         'Large_fleet_survives'
     )

@@ -1323,7 +1323,8 @@ public sealed class I18nFoundationTests
         Assert.Contains("Text=\"{i18n:Loc ReminderWorkspace.Title}\"", reminderWorkspace);
         Assert.Contains("PlaceholderText=\"{i18n:Loc ReminderWorkspace.SearchPlaceholder}\"", reminderWorkspace);
         Assert.Contains("AutomationProperties.ItemType=\"{i18n:Loc ReminderWorkspace.ItemType}\"", reminderWorkspace);
-        Assert.Contains("ReminderWorkspace.AdvanceName", reminderWorkspace);
+        Assert.Contains("AutomationProperties.Name=\"{Binding AdvanceReminderLabel}\"", reminderWorkspace);
+        Assert.Contains("ReminderWorkspace.AdvanceHelp", reminderWorkspace);
         Assert.DoesNotMatch(CzechDiacriticsRegex(), reminderWorkspace);
 
         Assert.Contains("xmlns:i18n=\"using:Vehimap.Desktop.Localization\"", recordWorkspace);

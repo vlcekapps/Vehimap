@@ -336,22 +336,23 @@ public sealed partial class MainWindowViewModel
         UpsertHistoryEntry(updatedEntry);
         if (linkedRepair is not null)
             _dataSet.Repairs[_dataSet.Repairs.IndexOf(linkedRepair)] = linkedRepair with { Resolution = eventType };
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 HistoryTabIndex,
                 historyId: historyId,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => HistoryEditorStatus = status,
                 failureFocus: DesktopFocusTarget.HistoryEditorDate,
-                failurePrefix: LO(wasUnplannedRepair ? "UnplannedRepair.SaveFailed" : "HistoryEditor.Persistence.SaveFailed")))
+                failurePrefix: LO(wasUnplannedRepair ? "UnplannedRepair.SaveFailed" : "HistoryEditor.Persistence.SaveFailed"));
+        if (!commit.Committed)
         {
             return;
         }
 
         CancelHistoryEditCore(clearStatus: false);
-        HistoryEditorStatus = wasUnplannedRepair
+        HistoryEditorStatus = commit.RefreshWarning ?? (wasUnplannedRepair
             ? LO("UnplannedRepair.Created")
-            : wasNew ? LO("HistoryEditor.Status.Created") : LO("HistoryEditor.Status.Updated");
+            : wasNew ? LO("HistoryEditor.Status.Created") : LO("HistoryEditor.Status.Updated"));
         RequestFocus(wasUnplannedRepair ? DesktopFocusTarget.RecordUnplannedRepairAction : DesktopFocusTarget.HistoryList);
     }
 
@@ -384,17 +385,18 @@ public sealed partial class MainWindowViewModel
 
         var rollbackDataSet = CloneDataSet(_dataSet);
         _dataSet.HistoryEntries.RemoveAll(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 HistoryTabIndex,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => HistoryEditorStatus = status,
                 failureFocus: DesktopFocusTarget.HistoryList,
-                failurePrefix: LO("HistoryEditor.Persistence.DeleteFailed")))
+                failurePrefix: LO("HistoryEditor.Persistence.DeleteFailed"));
+        if (!commit.Committed)
         {
             return;
         }
-        HistoryEditorStatus = LO("HistoryEditor.Status.Deleted");
+        HistoryEditorStatus = commit.RefreshWarning ?? LO("HistoryEditor.Status.Deleted");
         RequestFocus(DesktopFocusTarget.HistoryList);
     }
 
@@ -522,22 +524,23 @@ public sealed partial class MainWindowViewModel
         var rollbackDataSet = CloneDataSet(_dataSet);
         var wasNew = _editingFuelId is null;
         UpsertFuelEntry(updatedEntry);
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 FuelTabIndex,
                 fuelId: fuelId,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => FuelEditorStatus = status,
                 failureFocus: DesktopFocusTarget.FuelEditorDate,
-                failurePrefix: LO("FuelEditor.Persistence.SaveFailed")))
+                failurePrefix: LO("FuelEditor.Persistence.SaveFailed"));
+        if (!commit.Committed)
         {
             return;
         }
 
         CancelFuelEditCore(clearStatus: false);
-        FuelEditorStatus = wasNew
+        FuelEditorStatus = commit.RefreshWarning ?? (wasNew
             ? LO("FuelEditor.Status.Created")
-            : LO("FuelEditor.Status.Updated");
+            : LO("FuelEditor.Status.Updated"));
         RequestFocus(DesktopFocusTarget.FuelList);
     }
 
@@ -563,17 +566,18 @@ public sealed partial class MainWindowViewModel
 
         var rollbackDataSet = CloneDataSet(_dataSet);
         _dataSet.FuelEntries.RemoveAll(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 FuelTabIndex,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => FuelEditorStatus = status,
                 failureFocus: DesktopFocusTarget.FuelList,
-                failurePrefix: LO("FuelEditor.Persistence.DeleteFailed")))
+                failurePrefix: LO("FuelEditor.Persistence.DeleteFailed"));
+        if (!commit.Committed)
         {
             return;
         }
-        FuelEditorStatus = LO("FuelEditor.Status.Deleted");
+        FuelEditorStatus = commit.RefreshWarning ?? LO("FuelEditor.Status.Deleted");
         RequestFocus(DesktopFocusTarget.FuelList);
     }
 
@@ -712,22 +716,23 @@ public sealed partial class MainWindowViewModel
         var rollbackDataSet = CloneDataSet(_dataSet);
         var wasNew = _editingMaintenanceId is null;
         UpsertMaintenancePlan(updatedPlan);
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 MaintenanceTabIndex,
                 maintenanceId: maintenanceId,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => MaintenanceEditorStatus = status,
                 failureFocus: DesktopFocusTarget.MaintenanceEditorTitle,
-                failurePrefix: LO("MaintenanceEditor.Persistence.SaveFailed")))
+                failurePrefix: LO("MaintenanceEditor.Persistence.SaveFailed"));
+        if (!commit.Committed)
         {
             return;
         }
 
         CancelMaintenanceEditCore(clearStatus: false);
-        MaintenanceEditorStatus = wasNew
+        MaintenanceEditorStatus = commit.RefreshWarning ?? (wasNew
             ? LO("MaintenanceEditor.Status.Created")
-            : LO("MaintenanceEditor.Status.Updated");
+            : LO("MaintenanceEditor.Status.Updated"));
         RequestFocus(DesktopFocusTarget.MaintenanceList);
     }
 
@@ -753,17 +758,18 @@ public sealed partial class MainWindowViewModel
 
         var rollbackDataSet = CloneDataSet(_dataSet);
         _dataSet.MaintenancePlans.RemoveAll(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 MaintenanceTabIndex,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => MaintenanceEditorStatus = status,
                 failureFocus: DesktopFocusTarget.MaintenanceList,
-                failurePrefix: LO("MaintenanceEditor.Persistence.DeleteFailed")))
+                failurePrefix: LO("MaintenanceEditor.Persistence.DeleteFailed"));
+        if (!commit.Committed)
         {
             return;
         }
-        MaintenanceEditorStatus = LO("MaintenanceEditor.Status.Deleted");
+        MaintenanceEditorStatus = commit.RefreshWarning ?? LO("MaintenanceEditor.Status.Deleted");
         RequestFocus(DesktopFocusTarget.MaintenanceList);
     }
 
@@ -903,15 +909,14 @@ public sealed partial class MainWindowViewModel
                 historyNote));
         }
 
-        string? refreshWarning = null;
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 updatedPlan.VehicleId,
                 MaintenanceTabIndex,
                 maintenanceId: updatedPlan.Id,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => MaintenanceEditorStatus = status,
-                setRefreshWarning: warning => refreshWarning = warning,
-                failurePrefix: LO("MaintenanceCompletion.Persistence.SaveFailed")))
+                failurePrefix: LO("MaintenanceCompletion.Persistence.SaveFailed"));
+        if (!commit.Committed)
         {
             return new(false, MaintenanceEditorStatus);
         }
@@ -922,7 +927,7 @@ public sealed partial class MainWindowViewModel
         var historyMessage = completion.AddHistory
             ? LO("MaintenanceCompletion.Status.HistoryAddedSuffix")
             : string.Empty;
-        var message = refreshWarning ?? LWF("MaintenanceCompletion.Status.Completed", FormatDateForDisplay(completedDate), odometerMessage, historyMessage);
+        var message = commit.RefreshWarning ?? LWF("MaintenanceCompletion.Status.Completed", FormatDateForDisplay(completedDate), odometerMessage, historyMessage);
         MaintenanceEditorStatus = message;
         return new(true, message);
     }

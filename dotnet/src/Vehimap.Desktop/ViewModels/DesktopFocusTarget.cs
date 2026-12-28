@@ -7,6 +7,7 @@ public enum DesktopFocusTarget
     VehicleSearch,
     SelectedVehicleTabHeader,
     VehicleDetailPrimaryAction,
+    VehicleDetailCreateAction,
     VehicleDetailDeleteAction,
     VehicleEditorName,
     VehicleEditorCategory,

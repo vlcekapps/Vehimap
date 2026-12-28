@@ -693,8 +693,9 @@ Vehicle: {2}
   <data name="ReminderEditor.Validation.DueDateRequired" xml:space="preserve"><value>Enter a valid due date with day, month and year, for example {0}.</value></data>
   <data name="ReminderEditor.Validation.ReminderDaysInvalid" xml:space="preserve"><value>Enter the number of days before the due date as a whole number from 0 to 999.</value></data>
   <data name="ReminderEditor.Validation.TitleRequired" xml:space="preserve"><value>Reminder title is required.</value></data>
-  <data name="ReminderWorkspace.Advance" xml:space="preserve"><value>Next due date</value></data>
-  <data name="ReminderWorkspace.AdvanceName" xml:space="preserve"><value>Advance selected repeating reminder to the next due date</value></data>
+  <data name="ReminderWorkspace.Advance" xml:space="preserve"><value>Advance due date</value></data>
+  <data name="ReminderWorkspace.AdvanceTo" xml:space="preserve"><value>Advance to {0}</value></data>
+  <data name="ReminderWorkspace.AdvanceHelp" xml:space="preserve"><value>Moves the selected reminder forward by one interval and saves the new due date immediately.</value></data>
   <data name="ReminderWorkspace.ClearSearchName" xml:space="preserve"><value>Clear reminder search</value></data>
   <data name="ReminderWorkspace.Create" xml:space="preserve"><value>New</value></data>
   <data name="ReminderWorkspace.CreateName" xml:space="preserve"><value>Create a new reminder</value></data>

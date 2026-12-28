@@ -126,22 +126,23 @@ public sealed partial class MainWindowViewModel
         UpsertReminder(updatedReminder);
         var wasNew = _editingReminderId is null;
 
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 ReminderTabIndex,
                 reminderId: reminderId,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => ReminderEditorStatus = status,
                 failureFocus: DesktopFocusTarget.ReminderEditorTitle,
-                failurePrefix: LO("ReminderEditor.Persistence.SaveFailed")))
+                failurePrefix: LO("ReminderEditor.Persistence.SaveFailed"));
+        if (!commit.Committed)
         {
             return;
         }
 
         CancelReminderEditCore(clearStatus: false);
-        ReminderEditorStatus = wasNew
+        ReminderEditorStatus = commit.RefreshWarning ?? (wasNew
             ? LO("ReminderEditor.Status.Created")
-            : LO("ReminderEditor.Status.Updated");
+            : LO("ReminderEditor.Status.Updated"));
         RequestFocus(DesktopFocusTarget.ReminderList);
     }
 
@@ -167,17 +168,18 @@ public sealed partial class MainWindowViewModel
 
         var rollbackDataSet = CloneDataSet(_dataSet);
         _dataSet.Reminders.RemoveAll(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 ReminderTabIndex,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => ReminderEditorStatus = status,
                 failureFocus: DesktopFocusTarget.ReminderList,
-                failurePrefix: LO("ReminderEditor.Persistence.DeleteFailed")))
+                failurePrefix: LO("ReminderEditor.Persistence.DeleteFailed"));
+        if (!commit.Committed)
         {
             return;
         }
-        ReminderEditorStatus = LO("ReminderEditor.Status.Deleted");
+        ReminderEditorStatus = commit.RefreshWarning ?? LO("ReminderEditor.Status.Deleted");
         RequestFocus(DesktopFocusTarget.ReminderList);
     }
 
@@ -190,7 +192,7 @@ public sealed partial class MainWindowViewModel
         }
 
         var reminder = GetSelectedReminderModel();
-        if (!TryBuildNextReminderDueDate(reminder, out var nextDueDate))
+        if (!TryGetNextReminderDueDate(reminder, out var nextDueDate))
         {
             ReminderEditorStatus = LO("ReminderEditor.Status.AdvanceUnavailable");
             RequestFocus(DesktopFocusTarget.ReminderList);
@@ -202,19 +204,20 @@ public sealed partial class MainWindowViewModel
         var rollbackDataSet = CloneDataSet(_dataSet);
         UpsertReminder(updatedReminder);
 
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 ReminderTabIndex,
                 reminderId: updatedReminder.Id,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => ReminderEditorStatus = status,
                 failureFocus: DesktopFocusTarget.ReminderList,
-                failurePrefix: LO("ReminderEditor.Persistence.AdvanceFailed")))
+                failurePrefix: LO("ReminderEditor.Persistence.AdvanceFailed"));
+        if (!commit.Committed)
         {
             return;
         }
 
-        ReminderEditorStatus = LFO("ReminderEditor.Status.Advanced", FormatDateForDisplay(nextDueDate));
+        ReminderEditorStatus = commit.RefreshWarning ?? LFO("ReminderEditor.Status.Advanced", FormatDateForDisplay(nextDueDate));
         RequestFocus(DesktopFocusTarget.ReminderList);
     }
 
@@ -390,14 +393,15 @@ public sealed partial class MainWindowViewModel
                 ? filePath
                 : null;
 
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 RecordTabIndex,
                 recordId: recordId,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => RecordEditorStatus = status,
                 failureFocus: DesktopFocusTarget.RecordEditorTitle,
-                failurePrefix: LO("RecordEditor.Persistence.SaveFailed")))
+                failurePrefix: LO("RecordEditor.Persistence.SaveFailed"));
+        if (!commit.Committed)
         {
             WarnIfAttachmentCleanupFailed(createdManagedPath);
             return;
@@ -411,9 +415,9 @@ public sealed partial class MainWindowViewModel
                 ? LO("RecordEditor.Persistence.ReplacementMissing")
                 : TryDeleteUnusedAttachment(previousManagedPath);
         CancelRecordEditCore(clearStatus: false);
-        RecordEditorStatus = existingRecord is null
+        RecordEditorStatus = commit.RefreshWarning ?? (existingRecord is null
             ? LO("RecordEditor.Status.Created")
-            : LO("RecordEditor.Status.Updated");
+            : LO("RecordEditor.Status.Updated"));
         if (cleanupWarning is not null)
             ShellStatus = RecordEditorStatus = $"{RecordEditorStatus} {cleanupWarning}";
         RequestFocus(DesktopFocusTarget.RecordList);
@@ -445,18 +449,19 @@ public sealed partial class MainWindowViewModel
         var rollbackDataSet = CloneDataSet(_dataSet);
         _dataSet.Records.RemoveAll(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, selected.Id, StringComparison.Ordinal));
 
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 RecordTabIndex,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => RecordEditorStatus = status,
                 failureFocus: DesktopFocusTarget.RecordList,
-                failurePrefix: LO("RecordEditor.Persistence.DeleteFailed")))
+                failurePrefix: LO("RecordEditor.Persistence.DeleteFailed"));
+        if (!commit.Committed)
         {
             return;
         }
 
-        RecordEditorStatus = LO("RecordEditor.Status.Deleted");
+        RecordEditorStatus = commit.RefreshWarning ?? LO("RecordEditor.Status.Deleted");
         if (TryDeleteUnusedAttachment(deletedManagedPath) is { } warning)
             ShellStatus = RecordEditorStatus = $"{RecordEditorStatus} {warning}";
         RequestFocus(DesktopFocusTarget.RecordList);
@@ -496,11 +501,15 @@ public sealed partial class MainWindowViewModel
         return _dataSet.Reminders.FirstOrDefault(item => item.VehicleId == SelectedVehicle?.Id && string.Equals(item.Id, SelectedReminder.Id, StringComparison.Ordinal));
     }
 
-    private static bool TryBuildNextReminderDueDate(VehicleReminder? reminder, out DateOnly nextDueDate)
+    internal string? NextReminderDueDateLabel =>
+        TryGetNextReminderDueDate(GetSelectedReminderModel(), out var next) ? FormatDateForDisplay(next) : null;
+
+    private bool TryGetNextReminderDueDate(VehicleReminder? reminder, out DateOnly nextDueDate)
     {
         nextDueDate = default;
         if (reminder is null
             || !VehimapValueParser.TryParseEventDate(reminder.DueDate, out var currentDueDate)
+            || SelectedReminder?.DueDateValue != currentDueDate
             || !TryGetReminderRepeatIntervalMonths(reminder.RepeatMode, out var intervalMonths))
         {
             return false;
@@ -570,7 +579,9 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    private async Task<bool> PersistDataAndRestoreSelectionAsync(
+    private readonly record struct EditCommitResult(bool Committed, string? RefreshWarning = null);
+
+    private async Task<EditCommitResult> PersistDataAndRestoreSelectionAsync(
         string vehicleId,
         int tabIndex,
         string? historyId = null,
@@ -582,12 +593,11 @@ public sealed partial class MainWindowViewModel
         Action<string>? setFailureStatus = null,
         DesktopFocusTarget? failureFocus = null,
         bool requireVehicleSelection = true,
-        string? failurePrefix = null,
-        Action<string>? setRefreshWarning = null)
+        string? failurePrefix = null)
     {
         if (_dataRoot is null)
         {
-            return false;
+            return new(false);
         }
 
         _isPersistingEdit = true;
@@ -613,7 +623,7 @@ public sealed partial class MainWindowViewModel
                 RequestFocus(focusTarget);
             }
 
-            return false;
+            return new(false);
         }
         finally
         {
@@ -631,9 +641,9 @@ public sealed partial class MainWindowViewModel
             System.Diagnostics.Trace.TraceWarning("Refresh after save failed: {0}", ex.GetType().Name);
             _lastEditWriteStatus = null;
             ShellStatus = LO("Persistence.SavedRefreshFailed");
-            setRefreshWarning?.Invoke(ShellStatus);
+            return new(true, ShellStatus);
         }
-        return true;
+        return new(true);
     }
 
     private void RefreshCommittedEdit(string vehicleId, int tabIndex, bool requireVehicleSelection,

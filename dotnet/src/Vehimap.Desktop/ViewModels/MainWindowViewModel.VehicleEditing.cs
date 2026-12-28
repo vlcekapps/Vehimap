@@ -141,21 +141,22 @@ public sealed partial class MainWindowViewModel
         _dataSet.Repairs.RemoveAll(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal));
         _dataSet.VehicleMetaEntries.RemoveAll(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal));
 
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 nextVehicleId ?? string.Empty,
                 DetailTabIndex,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => VehicleDetailWorkspace.VehicleEditorStatus = status,
                 failureFocus: DesktopFocusTarget.VehicleDetailPrimaryAction,
                 requireVehicleSelection: false,
-                failurePrefix: LFO("VehicleDelete.Persistence.DeleteFailed", vehicleName)))
+                failurePrefix: LFO("VehicleDelete.Persistence.DeleteFailed", vehicleName));
+        if (!commit.Committed)
         {
             return;
         }
 
         var attachmentCleanupWarning = DeleteVehicleAttachments(vehicleId, rollbackDataSet.Records);
 
-        var status = LFO("VehicleDelete.Status.Deleted", vehicleName);
+        var status = commit.RefreshWarning ?? LFO("VehicleDelete.Status.Deleted", vehicleName);
         if (!string.IsNullOrWhiteSpace(attachmentCleanupWarning))
         {
             status += $" {attachmentCleanupWarning}";
@@ -275,24 +276,26 @@ public sealed partial class MainWindowViewModel
         UpsertVehicleMeta(BuildUpdatedVehicleMeta(vehicleId, existingMeta));
 
         var wasNew = _editingVehicleId is null;
-        if (!await PersistDataAndRestoreSelectionAsync(
+        var commit = await PersistDataAndRestoreSelectionAsync(
                 vehicleId,
                 DetailTabIndex,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => VehicleDetailWorkspace.VehicleEditorStatus = status,
                 failureFocus: DesktopFocusTarget.VehicleEditorName,
-                failurePrefix: LO("VehicleDetail.Status.SaveFailedPrefix")))
+                failurePrefix: LO("VehicleDetail.Status.SaveFailedPrefix"));
+        if (!commit.Committed)
         {
             return;
         }
 
         CancelVehicleEditCore(clearStatus: false);
-        SelectedVehicle = FindById(Vehicles, item => item.Id, vehicleId);
-        _pendingVehicleStarterBundleOfferVehicleId = wasNew ? vehicleId : null;
+        if (commit.RefreshWarning is null)
+            SelectedVehicle = FindById(Vehicles, item => item.Id, vehicleId);
+        _pendingVehicleStarterBundleOfferVehicleId = wasNew && commit.RefreshWarning is null ? vehicleId : null;
 
-        VehicleDetailWorkspace.VehicleEditorStatus = wasNew
+        VehicleDetailWorkspace.VehicleEditorStatus = commit.RefreshWarning ?? (wasNew
             ? LO("VehicleDetail.Status.NewVehicleSaved")
-            : LO("VehicleDetail.Status.VehicleUpdated");
+            : LO("VehicleDetail.Status.VehicleUpdated"));
         RequestFocus(DesktopFocusTarget.VehicleList);
     }
 
@@ -310,7 +313,9 @@ public sealed partial class MainWindowViewModel
 
     private void RequestVehicleEditorDialog()
     {
-        var returnFocusTarget = _nextVehicleEditorReturnFocusTarget ?? DesktopFocusTarget.VehicleDetailPrimaryAction;
+        var returnFocusTarget = _nextVehicleEditorReturnFocusTarget ?? (_editingVehicleId is null
+            ? DesktopFocusTarget.VehicleDetailCreateAction
+            : DesktopFocusTarget.VehicleDetailPrimaryAction);
         _nextVehicleEditorReturnFocusTarget = null;
         VehicleEditorDialogRequested?.Invoke(this, new VehicleEditorDialogRequest(returnFocusTarget));
     }
@@ -405,10 +410,9 @@ public sealed partial class MainWindowViewModel
             vehicleId, maintenanceOnly ? MaintenanceTabIndex : DetailTabIndex,
             rollbackDataSet: rollback,
             setFailureStatus: message => status = message,
-            setRefreshWarning: message => status = message,
             failurePrefix: LO(maintenanceOnly ? "MaintenanceTemplates.Status.SaveFailedPrefix" : "VehicleStarterBundle.Status.SaveFailedPrefix"));
-        if (!saved) return new(false, status ?? LO("Persistence.GenericSaveFailed"));
-        if (status is not null) return new(true, status);
+        if (!saved.Committed) return new(false, status ?? LO("Persistence.GenericSaveFailed"));
+        if (saved.RefreshWarning is not null) return new(true, saved.RefreshWarning);
         if (maintenanceOnly) return new(true, FormatPlural("MaintenanceTemplates.Status.Added", items.Count, items.Count));
 
         var parts = new List<string>();

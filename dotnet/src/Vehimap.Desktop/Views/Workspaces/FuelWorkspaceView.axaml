@@ -60,6 +60,7 @@
                  AutomationProperties.Name="{Binding FuelSearchSummary}"
                  AutomationProperties.AutomationId="FuelSearchSummaryText" />
       <ListBox x:Name="FuelListBox"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                Grid.Row="4"
                Margin="0,12,12,0"
                ItemsSource="{Binding VisibleFuelItems}"
@@ -75,18 +76,22 @@
                     AutomationProperties.Name="{Binding AccessibleLabel}"
                     AutomationProperties.ItemType="{i18n:Loc FuelWorkspace.ItemType}"
                     AutomationProperties.ItemStatus="{Binding TankState}">
-              <Grid ColumnDefinitions="120,1.5*,110,110,110,1.2*,*">
-                <TextBlock Grid.Column="0" Text="{Binding Date}" />
-                <StackPanel Grid.Column="1">
-                  <TextBlock Text="{Binding FuelType}" />
+              <StackPanel Spacing="4">
+                <WrapPanel ItemSpacing="12" LineSpacing="4">
+                  <TextBlock Text="{Binding Date}" TextWrapping="Wrap" />
+                  <TextBlock FontWeight="SemiBold" Text="{Binding FuelType}" TextWrapping="Wrap" />
                   <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding FuelDetail}" TextWrapping="Wrap" />
-                </StackPanel>
-                <TextBlock Grid.Column="2" Text="{Binding FuelAmount}" />
-                <TextBlock Grid.Column="3" Text="{Binding TotalCost}" />
-                <TextBlock Grid.Column="4" Text="{Binding Odometer}" />
-                <TextBlock Grid.Column="5" Text="{Binding Station}" TextWrapping="Wrap" />
-                <TextBlock Grid.Column="6" Text="{Binding TankState}" TextWrapping="Wrap" />
-              </Grid>
+                </WrapPanel>
+                <WrapPanel ItemSpacing="12" LineSpacing="4">
+                  <TextBlock Text="{Binding FuelAmount}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding TotalCost}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Odometer}" TextWrapping="Wrap" />
+                </WrapPanel>
+                <WrapPanel ItemSpacing="12" LineSpacing="4">
+                  <TextBlock Text="{Binding Station}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding TankState}" TextWrapping="Wrap" />
+                </WrapPanel>
+              </StackPanel>
             </Border>
           </DataTemplate>
         </ListBox.ItemTemplate>
@@ -105,10 +110,9 @@
         <StackPanel Spacing="16">
           <TextBlock FontSize="18"
                      FontWeight="SemiBold"
-                     Text="{Binding FuelPanelHeading}" />
+                     TextWrapping="Wrap" Text="{Binding FuelPanelHeading}" />
           <WrapPanel x:Name="FuelActionPanel"
-                     ItemWidth="122"
-                     ItemHeight="34">
+                     ItemSpacing="8" LineSpacing="8">
             <Button Command="{Binding CreateFuelCommand}"
                     Content="{i18n:Loc FuelWorkspace.Create}"
                     AutomationProperties.Name="{i18n:Loc FuelWorkspace.CreateName}"

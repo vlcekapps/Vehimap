@@ -3,7 +3,7 @@ param(
     [uri]$ServerUrl = 'http://127.0.0.1:4725/',
     [ValidateSet('Windows', 'NovaWindows')]
     [string]$AutomationName = 'Windows',
-    [ValidateSet('Startup', 'Shell', 'Dialogs', 'Settings', 'Recovery', 'Core', 'Editors', 'Documents', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'Maintenance', 'Bundle', 'Workspace', 'All')]
+    [ValidateSet('Startup', 'Shell', 'Dialogs', 'Settings', 'Recovery', 'Core', 'Editors', 'Documents', 'VehicleWrite', 'Repairs', 'PendingRepairs', 'Maintenance', 'Bundle', 'Workspace', 'Cards', 'All')]
     [string]$Profile = 'Core',
     [string]$AppPath,
     [string]$Configuration = 'Release',
@@ -66,6 +66,7 @@ $workspace = @(
     'DesktopContinuousIntegrationSmokeTests.Fuel_analysis_block_is_accessible_and_can_open_related_fuel_when_appium_is_available'
 )
 $filter = switch ($Profile) {
+    'Cards' { 'FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Workspace_card_|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Vehicle_delete_confirmation_returns' }
     'Workspace' { ($workspace | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.$_" }) -join '|' }
     'Startup' { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$startup" }
     'Dialogs' { 'FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.App_shell_dialogs_open_and_close_from_menu_when_appium_is_available' }
@@ -121,6 +122,7 @@ if ($testExitCode -ne 0) { throw "Live UI tests failed. No Vehimap process remai
 [xml]$results = Get-Content -LiteralPath (Join-Path $runRoot 'windows-ui.trx') -Raw
 $counters = $results.TestRun.ResultSummary.Counters
 $expected = switch ($Profile) {
+    'Cards' { 3 }
     'Startup' { 1 }
     'Dialogs' { 1 }
     'Shell' { $shell.Count }

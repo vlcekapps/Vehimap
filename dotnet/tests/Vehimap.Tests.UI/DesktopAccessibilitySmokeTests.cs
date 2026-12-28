@@ -378,12 +378,13 @@ public sealed class DesktopAccessibilitySmokeTests
             session.ClickByAccessibilityId("OpenMaintenanceWindowButton");
 
             Assert.NotNull(session.WaitForElementByAccessibilityId("CloseMaintenanceWindowButton"));
+            session.WithinWindow("MaintenanceWindow");
             Assert.True(session.IsEnabledByAccessibilityId("OpenMaintenanceTemplatesButton"));
 
             session.ClickByAccessibilityId("OpenMaintenanceTemplatesButton");
 
-            Assert.NotNull(session.WaitForElementByAccessibilityId("VehicleStarterBundleWindow"));
-            Assert.Contains("Doporučené servisní šablony", session.GetNameByAccessibilityId("VehicleStarterBundleWindow"), StringComparison.CurrentCulture);
+            session.WithinWindow("VehicleStarterBundleWindow");
+            Assert.Contains("Doporučené servisní šablony", session.GetNameByAccessibilityId("VehicleStarterBundleHeadingText"), StringComparison.CurrentCulture);
             Assert.Contains("servisních šablon", session.GetNameByAccessibilityId("BundleSummaryText"), StringComparison.CurrentCulture);
             Assert.NotNull(session.WaitForElementByAccessibilityId("BundleItemsListBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("BundleMaintenanceTitleBox"));
@@ -609,6 +610,7 @@ public sealed class DesktopAccessibilitySmokeTests
         {
             session.ClickByAccessibilityId("ReminderTabButton");
             session.ClickByAccessibilityId("OpenReminderWindowButton");
+            session.WithinWindow("RemindersWindow");
             Assert.NotNull(session.WaitForElementByAccessibilityId("CloseRemindersWindowButton"));
 
             session.ClickByAccessibilityId("CreateReminderButton");
@@ -636,6 +638,7 @@ public sealed class DesktopAccessibilitySmokeTests
         {
             session.ClickByAccessibilityId("RecordTabButton");
             session.ClickByAccessibilityId("OpenRecordWindowButton");
+            session.WithinWindow("RecordsWindow");
             Assert.NotNull(session.WaitForElementByAccessibilityId("CloseRecordsWindowButton"));
 
             session.ClickByAccessibilityId("CreateRecordButton");
@@ -712,6 +715,7 @@ public sealed class DesktopAccessibilitySmokeTests
         {
             session.ClickByAccessibilityId("HistoryTabButton");
             session.ClickByAccessibilityId("OpenHistoryWindowButton");
+            session.WithinWindow("HistoryWindow");
             Assert.NotNull(session.WaitForElementByAccessibilityId("CloseHistoryWindowButton"));
 
             session.ClickByAccessibilityId("CreateHistoryButton");
@@ -742,6 +746,7 @@ public sealed class DesktopAccessibilitySmokeTests
         {
             session.ClickByAccessibilityId("FuelTabButton");
             session.ClickByAccessibilityId("OpenFuelWindowButton");
+            session.WithinWindow("FuelWindow");
             session.ClickByAccessibilityId("CreateFuelButton");
             session.WithinWindow("FuelEditorWindow");
 
@@ -777,6 +782,7 @@ public sealed class DesktopAccessibilitySmokeTests
         {
             session.ClickByAccessibilityId("MaintenanceTabButton");
             session.ClickByAccessibilityId("OpenMaintenanceWindowButton");
+            session.WithinWindow("MaintenanceWindow");
             session.ClickByAccessibilityId("CreateMaintenanceButton");
             session.WithinWindow("MaintenanceEditorWindow");
 
@@ -819,7 +825,9 @@ public sealed class DesktopAccessibilitySmokeTests
         {
             session.ClickByAccessibilityId("DetailTabButton");
             session.ClickByAccessibilityId("OpenVehicleDetailWindowButton");
+            session.WithinWindow("VehicleDetailWindow");
             session.ClickByAccessibilityId("CreateVehicleButton");
+            session.WithinWindow("VehicleEditorWindow");
             session.ClickByAccessibilityId("VehicleEditorNameBox");
             Assert.Equal("VehicleEditorNameBox", session.WaitForFocusedAutomationId(12, "VehicleEditorNameBox"));
             session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);

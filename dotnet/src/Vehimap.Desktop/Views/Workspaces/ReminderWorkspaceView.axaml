@@ -40,6 +40,7 @@
       </Grid>
       <TextBlock Grid.Row="3" Margin="0,8,12,0" Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding ReminderSearchSummary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ReminderSearchSummary}" AutomationProperties.AutomationId="ReminderSearchSummaryText" />
       <ListBox x:Name="ReminderListBox"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                Grid.Row="4"
                Margin="0,12,12,0"
                ItemsSource="{Binding VisibleReminderItems}"
@@ -49,13 +50,15 @@
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="itemvm:VehicleReminderItemViewModel">
             <Border Padding="12" Margin="0,0,0,8" Background="{DynamicResource PanelTint}" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc ReminderWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding Status}">
-              <Grid ColumnDefinitions="2*,130,130,130,*">
-                <TextBlock Grid.Column="0" Text="{Binding Title}" TextWrapping="Wrap" />
-                <TextBlock Grid.Column="1" Text="{Binding DueDate}" />
-                <TextBlock Grid.Column="2" Text="{Binding Status}" TextWrapping="Wrap" />
-                <TextBlock Grid.Column="3" Text="{Binding RepeatMode}" TextWrapping="Wrap" />
-                <TextBlock Grid.Column="4" Text="{Binding Note}" TextWrapping="Wrap" />
-              </Grid>
+              <StackPanel Spacing="4">
+                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
+                <WrapPanel ItemSpacing="12" LineSpacing="4">
+                  <TextBlock Text="{Binding DueDate}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding RepeatMode}" TextWrapping="Wrap" />
+                </WrapPanel>
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Note}" TextWrapping="Wrap" />
+              </StackPanel>
             </Border>
           </DataTemplate>
         </ListBox.ItemTemplate>
@@ -69,15 +72,20 @@
         <Grid RowDefinitions="Auto,Auto,Auto,*">
           <TextBlock FontSize="18"
                      FontWeight="SemiBold"
-                     Text="{Binding ReminderPanelHeading}"
+                     TextWrapping="Wrap" Text="{Binding ReminderPanelHeading}"
                      AutomationProperties.Name="{Binding ReminderPanelHeading}"
                      AutomationProperties.AutomationId="ReminderPanelHeadingText"
                      AutomationProperties.HeadingLevel="2" />
-          <WrapPanel x:Name="ReminderActionPanel" Grid.Row="1" Margin="0,14,0,0" ItemWidth="122" ItemHeight="34">
+          <WrapPanel x:Name="ReminderActionPanel" Grid.Row="1" Margin="0,14,0,0" ItemSpacing="8" LineSpacing="8">
             <Button Command="{Binding CreateReminderCommand}" Content="{i18n:Loc ReminderWorkspace.Create}" AutomationProperties.Name="{i18n:Loc ReminderWorkspace.CreateName}" AutomationProperties.AutomationId="CreateReminderButton" />
             <Button Command="{Binding EditSelectedReminderCommand}" Content="{i18n:Loc Common.Edit}" AutomationProperties.Name="{i18n:Loc ReminderWorkspace.EditName}" AutomationProperties.AutomationId="EditReminderButton" />
             <Button Command="{Binding DeleteSelectedReminderCommand}" Content="{i18n:Loc Common.Delete}" AutomationProperties.Name="{i18n:Loc ReminderWorkspace.DeleteName}" AutomationProperties.HelpText="{i18n:Loc ReminderWorkspace.DeleteHelp}" AutomationProperties.AutomationId="DeleteReminderButton" />
-            <Button Command="{Binding AdvanceSelectedReminderCommand}" Content="{i18n:Loc ReminderWorkspace.Advance}" AutomationProperties.Name="{i18n:Loc ReminderWorkspace.AdvanceName}" AutomationProperties.AutomationId="AdvanceReminderButton" />
+            <Button Command="{Binding AdvanceSelectedReminderCommand}"
+                    Content="{Binding AdvanceReminderLabel}"
+                    AutomationProperties.Name="{Binding AdvanceReminderLabel}"
+                    AutomationProperties.HelpText="{i18n:Loc ReminderWorkspace.AdvanceHelp}"
+                    AutomationProperties.AcceleratorKey="Ctrl+Shift+N"
+                    AutomationProperties.AutomationId="AdvanceReminderButton" />
           </WrapPanel>
           <TextBlock Grid.Row="2" Margin="0,12,0,0" Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding ReminderEditorStatus}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ReminderEditorStatus}" AutomationProperties.AutomationId="ReminderStatusText" AutomationProperties.LiveSetting="Polite" />
           <TextBlock Grid.Row="3" Margin="0,16,0,0" Text="{Binding SelectedReminderDetail}" TextWrapping="Wrap" AutomationProperties.Name="{Binding SelectedReminderDetail}" AutomationProperties.AutomationId="SelectedReminderDetailText" />

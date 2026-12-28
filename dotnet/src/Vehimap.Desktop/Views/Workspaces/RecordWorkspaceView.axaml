@@ -42,6 +42,7 @@
       </Grid>
       <TextBlock Grid.Row="3" Margin="0,8,12,0" Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding RecordSearchSummary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding RecordSearchSummary}" AutomationProperties.AutomationId="RecordSearchSummaryText" />
       <ListBox x:Name="RecordListBox"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                Grid.Row="4"
                Margin="0,12,12,0"
                ItemsSource="{Binding VisibleRecordItems}"
@@ -55,12 +56,12 @@
           <DataTemplate x:DataType="itemvm:VehicleRecordItemViewModel">
             <Border Padding="12" Margin="0,0,0,8" Background="{DynamicResource PanelTint}" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc RecordWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding AttachmentState}">
               <StackPanel Spacing="4">
-                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
-                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding RecordType}" />
-                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Provider}" />
-                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Validity}" />
+                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding RecordType}" TextWrapping="Wrap" />
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Provider}" TextWrapping="Wrap" />
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Validity}" TextWrapping="Wrap" />
                 <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Price}" TextWrapping="Wrap" />
-                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding AttachmentMode}" />
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding AttachmentMode}" TextWrapping="Wrap" />
                 <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding AttachmentState}" TextWrapping="Wrap" />
               </StackPanel>
             </Border>
@@ -76,18 +77,18 @@
         <Grid RowDefinitions="Auto,Auto,Auto,*">
           <TextBlock FontSize="18"
                      FontWeight="SemiBold"
-                     Text="{Binding RecordPanelHeading}"
+                     TextWrapping="Wrap" Text="{Binding RecordPanelHeading}"
                      AutomationProperties.Name="{Binding RecordPanelHeading}"
                      AutomationProperties.AutomationId="RecordPanelHeadingText"
                      AutomationProperties.HeadingLevel="2" />
           <StackPanel Grid.Row="1" Margin="0,14,0,0" Spacing="8">
-            <WrapPanel x:Name="RecordEditActionPanel" ItemWidth="138" ItemHeight="34">
+            <WrapPanel x:Name="RecordEditActionPanel" ItemSpacing="8" LineSpacing="8">
               <Button Command="{Binding CreateRecordCommand}" Content="{i18n:Loc RecordWorkspace.Create}" AutomationProperties.Name="{i18n:Loc RecordWorkspace.CreateName}" AutomationProperties.AutomationId="CreateRecordButton" />
               <Button Command="{Binding EditSelectedRecordCommand}" Content="{i18n:Loc Common.Edit}" AutomationProperties.Name="{i18n:Loc RecordWorkspace.EditName}" AutomationProperties.AutomationId="EditRecordButton" />
               <Button Command="{Binding DeleteSelectedRecordCommand}" Content="{i18n:Loc Common.Delete}" AutomationProperties.Name="{i18n:Loc RecordWorkspace.DeleteName}" AutomationProperties.HelpText="{i18n:Loc RecordWorkspace.DeleteHelp}" AutomationProperties.AutomationId="DeleteRecordButton" />
               <Button Command="{Binding MoveSelectedRecordToManagedCommand}" Content="{i18n:Loc RecordWorkspace.MoveToManaged}" AutomationProperties.Name="{i18n:Loc RecordWorkspace.MoveToManagedName}" AutomationProperties.HelpText="{i18n:Loc RecordWorkspace.MoveToManagedHelp}" AutomationProperties.AutomationId="MoveRecordToManagedButton" />
             </WrapPanel>
-            <WrapPanel x:Name="RecordFileActionPanel" ItemWidth="138" ItemHeight="34">
+            <WrapPanel x:Name="RecordFileActionPanel" ItemSpacing="8" LineSpacing="8">
               <Button Command="{Binding OpenSelectedRecordFileCommand}" Content="{i18n:Loc RecordWorkspace.OpenFile}" AutomationProperties.Name="{i18n:Loc RecordWorkspace.OpenFileName}" AutomationProperties.AutomationId="OpenRecordFileButton" />
               <Button Command="{Binding OpenSelectedRecordFolderCommand}" Content="{i18n:Loc RecordWorkspace.OpenFolder}" AutomationProperties.Name="{i18n:Loc RecordWorkspace.OpenFolderName}" AutomationProperties.AutomationId="OpenRecordFolderButton" />
               <Button Command="{Binding CopySelectedRecordPathCommand}" Content="{i18n:Loc RecordWorkspace.CopyPath}" AutomationProperties.Name="{i18n:Loc RecordWorkspace.CopyPathName}" AutomationProperties.AutomationId="CopyRecordPathButton" />

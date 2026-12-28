@@ -17,7 +17,6 @@ public abstract class WorkspaceViewBase<TViewModel> : UserControl, IWorkspaceVie
     where TViewModel : WorkspaceViewModelBase
 {
     private TViewModel? _viewModel;
-    private bool _allowEditing = true;
 
     protected TViewModel? ViewModel => _viewModel;
 
@@ -25,21 +24,6 @@ public abstract class WorkspaceViewBase<TViewModel> : UserControl, IWorkspaceVie
     // switch tabs before requesting a dialog, so check the window, not the tab.
     protected Window? ActiveDialogOwner =>
         TopLevel.GetTopLevel(this) is Window { IsActive: true } owner ? owner : null;
-
-    public bool AllowEditing
-    {
-        get => _allowEditing;
-        set
-        {
-            if (_allowEditing == value)
-            {
-                return;
-            }
-
-            _allowEditing = value;
-            OnAllowEditingChanged();
-        }
-    }
 
     protected WorkspaceViewBase()
     {
@@ -71,10 +55,6 @@ public abstract class WorkspaceViewBase<TViewModel> : UserControl, IWorkspaceVie
     protected abstract bool SupportsFocusTarget(DesktopFocusTarget target);
 
     protected abstract Control? ResolveFocusTarget(DesktopFocusTarget target);
-
-    protected virtual void OnAllowEditingChanged()
-    {
-    }
 
     protected void RequestFocus(DesktopFocusTarget target)
     {

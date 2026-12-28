@@ -136,6 +136,7 @@ pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Core
 pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Editors
 pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile VehicleWrite
 pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Workspace
+pwsh ./dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Cards
 ```
 
 `Startup` requires one real startup/focus test; `Core` requires six named startup,

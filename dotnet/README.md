@@ -2,6 +2,10 @@
 
 ## Připomínky a navigace před betou
 
+Příkazy na kartě i v samostatném okně používají stejná pravidla dostupnosti. Profil `Test-DotnetWindowsUi.ps1 -Profile Cards` ověřuje šest přímých vstupů do editorů a bezpečné zrušení mazání vozidla v obou zobrazeních. Posun opakované připomínky používá pro popisek i zápis stejný výpočet. Pokud se uložené datum mezitím změnilo oproti zobrazenému řádku, nelze ho z tohoto řádku posunout znovu.
+
+Po úspěšném zápisu vrací `EditCommitResult` případné varování zvlášť. Chyba obnovení přehledu není důvodem k opakování zápisu. V takové situaci se po přidání vozidla nenabízí další zápis z balíčku.
+
 Připomínka vyžaduje celé datum. Zápis měsíce a roku není první den měsíce. Starší neúplné připomínky lze v seznamu dohledat a opravit, úložiště se automaticky nemění. Kontrola nemění podporu měsíční přesnosti u dokladů ani starších termínů vozidla. Nula v poli „Upozornit dní předem“ znamená den termínu.
 
 Na pracovních kartách i v jejich oknech jde Shift+Tab o jeden ovládací prvek zpět. Živé testy vždy vyžadují izolovanou aplikaci, viz [vývojové prostředí](docs/DEVELOPMENT.md). Před jejich spuštěním ukončete vlastní Vehimap.
@@ -381,7 +385,7 @@ Tato vetev uz neni jen scaffold. Aktualne umi:
 - v editorech chranit standardni textovou navigaci sipkami, Home/End, Backspace/Delete a beznymi Ctrl zkratkami, rozbalit ComboBox sipkou nahoru/dolu bez nutnosti `Alt+Down`, oznamovat kurzorovy kontext pres docasny TextBox live-region fallback a po ulozeni nebo zruseni editace vozidla vratit fokus na prvni logickou akci detailu `Upravit vozidlo`
 - pri selhani zapisu evidencnich editoru ponechat rozpracovany editor otevreny, zapsat chybu do stavoveho textu editoru i shellu a vratit fokus na smysluplny prvek
 - pri selhani zapisu vratit session dataset na snapshot pred zmenou a mazat managed prilohy nebo slozku priloh vozidla az po uspesnem persistu
-- posunout opakovanou `pripominku` na dalsi termin tlacitkem `Dalsi termin` nebo zkratkou `Ctrl+Shift+N`
+- posunout opakovanou připomínku o jedno období tlačítkem `Posunout na <datum>` nebo zkratkou `Ctrl+Shift+N` v Připomínkách; změna se hned uloží
 - primo vytvaret, upravovat a mazat `plan udrzby` pres samostatny dialogovy editor
 - v editoru `planu udrzby` vybrat beznou servisni sablonu, ktera predvyplni nazev ukonu, intervaly a poznamku
 - v editoru `planu udrzby` pouzit rucni sablonu `Pravidelny servis` pro jeden souhrnny ukon zahrnujici motorovy olej, olejovy filtr a bezne filtry
@@ -419,7 +423,7 @@ Tato vetev uz neni jen scaffold. Aktualne umi:
 - radit evidencni seznamy `Historie`, `Tankovani`, `Pripominky`, `Plan udrzby` a `Doklady` pres pristupne ovladace `Radit` a `Sestupne`; posledni sloupec i smer razeni se ukladaji do nastaveni datove sady
 - mazat rychle hledani stejnym tlacitkem `Vymazat` i v prehledovych workspacech `Casova osa`, `Globalni hledani`, `Audit`, `Naklady`, `Blizici se terminy` a `Propadle terminy`; po smazani se fokus vrati do prislusneho hledani
 - pouzivat kontextove editacni zkratky v evidencnich workspacech: `Ctrl+N` pro novou polozku a `Ctrl+U` nebo `F2` pro upravu vybrane polozky oteviraji samostatny editorovy dialog; `Ctrl+S` uklada az v dialogu a v dokladech `Ctrl+O` / `Ctrl+Shift+O` oteviraji prilohu nebo slozku z prehledu
-- v hlavni karte `Historie` a `Tankovani` zobrazit editacni akce primo bez nutnosti nejdriv otevrit samostatne okno; tlacitko `V okne` zustava dostupne pro prehlednejsi modalni praci
+- přidat, upravit nebo odstranit položku přímo na kartách Detail, Historie, Tankování, Připomínky, Údržba a Doklady; tlačítko `V okně` zůstává k dispozici
 - chranit editory evidenci vlastnim svislym scrollem a prehledy `Dashboard` a `Naklady` celostrankovym scrollem, aby vetsi systemove pismo nebo mensi viewport neschovaly spodni obsah
 - otevrit modalni `Nastaveni`, `O programu` a `Zkontrolovat aktualizace` primo z desktop shellu
 - ridit dostupnost `Minimalizovat na listu` z viewmodelu podle podpory tray a v nastaveni zneaktivnit intervalova pole, pokud nejsou zapnute pravidelne automaticke zalohy

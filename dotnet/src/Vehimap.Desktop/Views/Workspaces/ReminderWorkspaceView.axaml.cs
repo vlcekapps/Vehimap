@@ -11,7 +11,6 @@ public partial class ReminderWorkspaceView : WorkspaceViewBase<ReminderWorkspace
     public ReminderWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        ApplyHostMode();
     }
 
     protected override DesktopFocusTarget? GetDefaultFocusTarget() =>
@@ -28,17 +27,4 @@ public partial class ReminderWorkspaceView : WorkspaceViewBase<ReminderWorkspace
             DesktopFocusTarget.ReminderList => this.FindControl<ListBox>("ReminderListBox"),
             _ => null
         };
-
-    protected override void OnAllowEditingChanged()
-    {
-        ApplyHostMode();
-    }
-
-    private void ApplyHostMode()
-    {
-        if (this.FindControl<Control>("ReminderActionPanel") is { } actionPanel)
-        {
-            actionPanel.IsVisible = AllowEditing;
-        }
-    }
 }

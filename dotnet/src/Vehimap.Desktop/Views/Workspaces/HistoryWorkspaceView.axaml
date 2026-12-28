@@ -60,6 +60,7 @@
                  AutomationProperties.Name="{Binding HistorySearchSummary}"
                  AutomationProperties.AutomationId="HistorySearchSummaryText" />
       <ListBox x:Name="HistoryListBox"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                Grid.Row="4"
                Margin="0,12,12,0"
                ItemsSource="{Binding VisibleHistoryItems}"
@@ -74,13 +75,17 @@
                     CornerRadius="6"
                     AutomationProperties.Name="{Binding AccessibleLabel}"
                     AutomationProperties.ItemType="{i18n:Loc HistoryWorkspace.ItemType}">
-              <Grid ColumnDefinitions="120,160,130,120,*">
-                <TextBlock Grid.Column="0" Text="{Binding Date}" />
-                <TextBlock Grid.Column="1" Text="{Binding EventType}" />
-                <TextBlock Grid.Column="2" Text="{Binding Odometer}" />
-                <TextBlock Grid.Column="3" Text="{Binding Cost}" />
-                <TextBlock Grid.Column="4" Text="{Binding Note}" TextWrapping="Wrap" />
-              </Grid>
+              <StackPanel Spacing="4">
+                <WrapPanel ItemSpacing="12" LineSpacing="4">
+                  <TextBlock Text="{Binding Date}" TextWrapping="Wrap" />
+                  <TextBlock FontWeight="SemiBold" Text="{Binding EventType}" TextWrapping="Wrap" />
+                </WrapPanel>
+                <WrapPanel ItemSpacing="12" LineSpacing="4">
+                  <TextBlock Text="{Binding Odometer}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Cost}" TextWrapping="Wrap" />
+                </WrapPanel>
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Note}" TextWrapping="Wrap" />
+              </StackPanel>
             </Border>
           </DataTemplate>
         </ListBox.ItemTemplate>
@@ -99,11 +104,11 @@
         <Grid RowDefinitions="Auto,Auto,Auto,*">
           <TextBlock FontSize="18"
                      FontWeight="SemiBold"
-                     Text="{Binding HistoryPanelHeading}" />
+                     TextWrapping="Wrap" Text="{Binding HistoryPanelHeading}" />
           <StackPanel x:Name="HistoryActionPanel"
                      Grid.Row="1"
                      Margin="0,14,0,0" Spacing="8">
-            <WrapPanel ItemWidth="128" ItemHeight="34">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
               <Button Command="{Binding CreateHistoryCommand}"
                       Content="{i18n:Loc HistoryWorkspace.Create}"
                       AutomationProperties.Name="{i18n:Loc HistoryWorkspace.CreateName}"

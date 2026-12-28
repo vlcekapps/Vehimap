@@ -9,6 +9,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Změněno
 
+- Přímo na kartách Detail, Připomínky, Údržba a Doklady jsou dostupné stejné akce jako v samostatných oknech. Formuláře se nadále otevírají v dialogu. Položky seznamů a skupiny tlačítek se přizpůsobí úzkému oknu.
+- Tlačítko pro posun opakované připomínky ukazuje příští datum i čtečkám obrazovky. Změnu ukládá hned. Po zrušení přidání nebo odstranění vozidla z detailu se fokus vrací na původní tlačítko.
+- Pokud se po úspěšném zápisu nepodaří obnovit přehled, editor ani mazání už nepřekryjí varování běžnou zprávou o úspěchu.
 - Balíček pro vozidlo a doporučené šablony údržby se zavřou až po úspěšném zápisu. Chybná nebo duplicitní položka se označí a fokus přejde na pole k opravě. Při chybě zápisu se zachovají úpravy i zaškrtnutí.
 - U dokladů je uvedena měna a formát platnosti. Balíček respektuje nastavení čísel, vzdálenosti i jazyka a rozpoznává shodné šablony i po změně jazyka. V úzkém okně se seznam a formulář zobrazí pod sebou.
 

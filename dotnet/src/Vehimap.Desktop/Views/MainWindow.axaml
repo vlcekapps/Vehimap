@@ -810,7 +810,6 @@
                       AutomationProperties.AutomationId="OpenVehicleDetailWindowButton" />
               <workspaces:VehicleDetailWorkspaceView Grid.Row="1"
                                                     Margin="0,16,0,0"
-                                                    AllowEditing="False"
                                                     DataContext="{Binding VehicleDetailWorkspace}" />
             </Grid>
 
@@ -825,7 +824,6 @@
                       AutomationProperties.AutomationId="OpenHistoryWindowButton" />
               <workspaces:HistoryWorkspaceView Grid.Row="1"
                                               Margin="0,16,0,0"
-                                              AllowEditing="True"
                                               DataContext="{Binding HistoryWorkspace}" />
             </Grid>
 
@@ -840,7 +838,6 @@
                       AutomationProperties.AutomationId="OpenFuelWindowButton" />
               <workspaces:FuelWorkspaceView Grid.Row="1"
                                            Margin="0,16,0,0"
-                                           AllowEditing="True"
                                            DataContext="{Binding FuelWorkspace}" />
             </Grid>
 
@@ -855,7 +852,6 @@
                       AutomationProperties.AutomationId="OpenReminderWindowButton" />
               <workspaces:ReminderWorkspaceView Grid.Row="1"
                                                Margin="0,16,0,0"
-                                               AllowEditing="False"
                                                DataContext="{Binding ReminderWorkspace}" />
             </Grid>
 
@@ -870,7 +866,6 @@
                       AutomationProperties.AutomationId="OpenMaintenanceWindowButton" />
               <workspaces:MaintenanceWorkspaceView Grid.Row="1"
                                                   Margin="0,16,0,0"
-                                                  AllowEditing="False"
                                                   DataContext="{Binding MaintenanceWorkspace}" />
             </Grid>
 
@@ -899,7 +894,6 @@
                       AutomationProperties.AutomationId="OpenRecordWindowButton" />
               <workspaces:RecordWorkspaceView Grid.Row="1"
                                              Margin="0,16,0,0"
-                                             AllowEditing="False"
                                              DataContext="{Binding RecordWorkspace}" />
             </Grid>
 

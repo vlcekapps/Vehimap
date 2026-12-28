@@ -51,6 +51,7 @@
       </Grid>
       <TextBlock Grid.Row="3" Margin="0,8,12,0" Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding MaintenanceSearchSummary}" TextWrapping="Wrap" AutomationProperties.Name="{Binding MaintenanceSearchSummary}" AutomationProperties.AutomationId="MaintenanceSearchSummaryText" />
       <ListBox x:Name="MaintenanceListBox"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                Grid.Row="4"
                Margin="0,12,12,0"
                ItemsSource="{Binding VisibleMaintenanceItems}"
@@ -60,13 +61,15 @@
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="itemvm:VehicleMaintenanceItemViewModel">
             <Border Padding="12" Margin="0,0,0,8" Background="{DynamicResource PanelTint}" CornerRadius="6" AutomationProperties.Name="{Binding AccessibleLabel}" AutomationProperties.ItemType="{i18n:Loc MaintenanceWorkspace.ItemType}" AutomationProperties.ItemStatus="{Binding Status}">
-              <Grid ColumnDefinitions="2*,170,170,180,*">
-                <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
-                <TextBlock Grid.Column="1" Text="{Binding Interval}" TextWrapping="Wrap" />
-                <TextBlock Grid.Column="2" Text="{Binding LastService}" TextWrapping="Wrap" />
-                <TextBlock Grid.Column="3" Text="{Binding Status}" TextWrapping="Wrap" />
-                <TextBlock Grid.Column="4" Text="{Binding Note}" TextWrapping="Wrap" />
-              </Grid>
+              <StackPanel Spacing="4">
+                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
+                <WrapPanel ItemSpacing="12" LineSpacing="4">
+                  <TextBlock Text="{Binding Interval}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding LastService}" TextWrapping="Wrap" />
+                </WrapPanel>
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+                <TextBlock Opacity="{DynamicResource SecondaryTextOpacity}" Text="{Binding Note}" TextWrapping="Wrap" />
+              </StackPanel>
             </Border>
           </DataTemplate>
         </ListBox.ItemTemplate>
@@ -80,11 +83,11 @@
         <Grid RowDefinitions="Auto,Auto,Auto,*">
           <TextBlock FontSize="18"
                      FontWeight="SemiBold"
-                     Text="{Binding MaintenancePanelHeading}"
+                     TextWrapping="Wrap" Text="{Binding MaintenancePanelHeading}"
                      AutomationProperties.Name="{Binding MaintenancePanelHeading}"
                      AutomationProperties.AutomationId="MaintenancePanelHeadingText"
                      AutomationProperties.HeadingLevel="2" />
-          <WrapPanel x:Name="MaintenanceActionPanel" Grid.Row="1" Margin="0,14,0,0" ItemWidth="132" ItemHeight="34">
+          <WrapPanel x:Name="MaintenanceActionPanel" Grid.Row="1" Margin="0,14,0,0" ItemSpacing="8" LineSpacing="8">
             <Button Command="{Binding CreateMaintenanceCommand}" Content="{i18n:Loc MaintenanceWorkspace.Create}" AutomationProperties.Name="{i18n:Loc MaintenanceWorkspace.CreateName}" AutomationProperties.AutomationId="CreateMaintenanceButton" />
             <Button x:Name="OpenMaintenanceTemplatesButton" Command="{Binding OpenMaintenanceTemplatesCommand}" Content="{i18n:Loc MaintenanceWorkspace.Recommended}" IsEnabled="{Binding CanOpenMaintenanceRecommendations}" AutomationProperties.Name="{i18n:Loc MaintenanceWorkspace.RecommendedName}" AutomationProperties.AutomationId="OpenMaintenanceTemplatesButton" />
             <Button Command="{Binding EditSelectedMaintenanceCommand}" Content="{i18n:Loc Common.Edit}" AutomationProperties.Name="{i18n:Loc MaintenanceWorkspace.EditName}" AutomationProperties.AutomationId="EditMaintenanceButton" />

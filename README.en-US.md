@@ -150,6 +150,8 @@ Vehimap can manage multiple vehicles at once. Each vehicle can have basic detail
 
 The application tracks important deadlines such as roadworthiness inspections, insurance validity, reminders, and service maintenance. Deadlines can be shown in overviews and exported to a calendar.
 
+In desktop nightly 2.0, select a repeating reminder on the **Reminders** tab. The **Advance to** button shows the next date. Activating it or pressing **Ctrl+Shift+N** moves the due date forward by one interval and saves it immediately. To choose another date, use **Edit** instead.
+
 ### Documents And Attachments
 
 You can attach documents and files to a vehicle. Vehimap supports both external file paths and managed attachments stored in the application's data folder.

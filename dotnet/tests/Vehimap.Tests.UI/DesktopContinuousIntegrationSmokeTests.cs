@@ -838,6 +838,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         {
             session.ClickByAccessibilityId("ReminderTabButton");
             session.ClickByAccessibilityId("OpenReminderWindowButton");
+            session.WithinWindow("RemindersWindow");
             Assert.NotNull(session.WaitForElementByAccessibilityId("CloseRemindersWindowButton"));
 
             session.ClickByAccessibilityId("CreateReminderButton");
@@ -872,6 +873,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         {
             session.ClickByAccessibilityId("RecordTabButton");
             session.ClickByAccessibilityId("OpenRecordWindowButton");
+            session.WithinWindow("RecordsWindow");
             Assert.NotNull(session.WaitForElementByAccessibilityId("CloseRecordsWindowButton"));
 
             session.ClickByAccessibilityId("CreateRecordButton");
@@ -935,6 +937,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         {
             session.ClickByAccessibilityId("HistoryTabButton");
             session.ClickByAccessibilityId("OpenHistoryWindowButton");
+            session.WithinWindow("HistoryWindow");
             Assert.NotNull(session.WaitForElementByAccessibilityId("CloseHistoryWindowButton"));
 
             session.ClickByAccessibilityId("CreateHistoryButton");
@@ -1208,6 +1211,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         {
             session.ClickByAccessibilityId("FuelTabButton");
             session.ClickByAccessibilityId("OpenFuelWindowButton");
+            session.WithinWindow("FuelWindow");
             session.ClickByAccessibilityId("CreateFuelButton");
             session.WithinWindow("FuelEditorWindow");
 
@@ -1248,6 +1252,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         {
             session.ClickByAccessibilityId("MaintenanceTabButton");
             session.ClickByAccessibilityId("OpenMaintenanceWindowButton");
+            session.WithinWindow("MaintenanceWindow");
             session.ClickByAccessibilityId("CreateMaintenanceButton");
             session.WithinWindow("MaintenanceEditorWindow");
 
@@ -1282,7 +1287,9 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         {
             session.ClickByAccessibilityId("DetailTabButton");
             session.ClickByAccessibilityId("OpenVehicleDetailWindowButton");
+            session.WithinWindow("VehicleDetailWindow");
             session.ClickByAccessibilityId("CreateVehicleButton");
+            session.WithinWindow("VehicleEditorWindow");
             session.ClickByAccessibilityId("VehicleEditorNameBox");
             Assert.Equal("VehicleEditorNameBox", session.WaitForFocusedAutomationId(12, "VehicleEditorNameBox"));
             session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);
@@ -1315,7 +1322,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         using (session)
         {
             session.ClickByAccessibilityId(tabButtonAutomationId);
-            // Some shell cards are read-only; every workflow exposes editing in its workspace window.
+            // Exercise the standalone host as well as the direct card path tested separately.
             var (openButton, workspaceWindow) = editorWindowAutomationId switch
             {
                 "VehicleEditorWindow" => ("OpenVehicleDetailWindowButton", "VehicleDetailWindow"),
@@ -1414,15 +1421,55 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     }
 
     [AppiumFact]
+    public void Workspace_card_create_opens_editor_directly_and_escape_restores_focus()
+    {
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
+            throw new InvalidOperationException(reason);
+
+        using var session = startedSession!;
+        WorkspaceKeyboardScenarios.SelectVehicleWithEntries(session);
+        foreach (var (name, firstField) in new[]
+        {
+            ("Vehicle", "VehicleEditorNameBox"), ("History", "HistoryEditorDateBox"),
+            ("Fuel", "FuelEditorDateBox"), ("Reminder", "ReminderEditorTitleBox"),
+            ("Maintenance", "MaintenanceTemplateComboBox"), ("Record", "RecordEditorTypeBox")
+        })
+        {
+            var tab = name == "Vehicle" ? "Detail" : name;
+            var create = "Create" + name + "Button";
+            session.ClickByAccessibilityId(tab + "TabButton");
+            session.TabTo(create);
+            session.SendKeysToActiveElement(Keys.Enter);
+            session.WithinWindow(name + "EditorWindow");
+            session.WaitForFocusedAutomationId(12, firstField);
+            session.SendKeysToActiveElement(Keys.Escape);
+            session.WaitForElementToDisappearByAccessibilityId(firstField);
+            session.WithinWindow("MainWindow");
+            if (name == "Vehicle")
+                session.WaitForFocusedAutomationId(12, create);
+            else
+                session.WaitForPopulatedListFocus(name + "ListBox");
+        }
+    }
+
+    [AppiumFact]
+    public void Workspace_card_delete_cancellation_returns_to_the_detail_without_removing_data() =>
+        CheckVehicleDeleteCancellation(standalone: false);
+
+    [AppiumFact]
     public void Vehicle_delete_confirmation_returns_to_the_detail_without_removing_data()
+        => CheckVehicleDeleteCancellation(standalone: true);
+
+    private static void CheckVehicleDeleteCancellation(bool standalone)
     {
         if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
             throw new InvalidOperationException(reason);
 
         using var session = startedSession!;
         session.ClickByAccessibilityId("DetailTabButton");
-        session.ClickByAccessibilityId("OpenVehicleDetailWindowButton");
-        session.WithinWindow("VehicleDetailWindow");
+        var host = standalone ? "VehicleDetailWindow" : "MainWindow";
+        if (standalone) session.ClickByAccessibilityId("OpenVehicleDetailWindowButton");
+        session.WithinWindow(host);
         var original = ReadPersistedData(session).Vehicles;
         Assert.NotEmpty(original);
         session.ClickByAccessibilityId("DeleteVehicleButton");
@@ -1433,7 +1480,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         Assert.False(string.IsNullOrWhiteSpace(session.GetNameByAccessibilityId("ConfirmationMessageBox")));
         session.SendKeysToActiveElement(Keys.Escape);
         session.WaitForElementToDisappearByAccessibilityId("ConfirmationConfirmButton");
-        session.WithinWindow("VehicleDetailWindow");
+        session.WithinWindow(host);
         Assert.Equal("DeleteVehicleButton", session.WaitForFocusedAutomationId(12, "DeleteVehicleButton"));
         Assert.Equal(original, ReadPersistedData(session).Vehicles);
     }

@@ -13,29 +13,22 @@ public partial class VehicleDetailWorkspaceView : WorkspaceViewBase<VehicleDetai
     public VehicleDetailWorkspaceView()
     {
         AvaloniaXamlLoader.Load(this);
-        ApplyHostMode();
     }
 
-    protected override DesktopFocusTarget? GetDefaultFocusTarget()
-    {
-        return AllowEditing ? DesktopFocusTarget.VehicleDetailPrimaryAction : null;
-    }
+    protected override DesktopFocusTarget? GetDefaultFocusTarget() => DesktopFocusTarget.VehicleDetailPrimaryAction;
 
     protected override bool SupportsFocusTarget(DesktopFocusTarget target) =>
-        target is DesktopFocusTarget.VehicleDetailPrimaryAction or DesktopFocusTarget.VehicleDetailDeleteAction;
+        target is DesktopFocusTarget.VehicleDetailPrimaryAction or DesktopFocusTarget.VehicleDetailCreateAction
+            or DesktopFocusTarget.VehicleDetailDeleteAction;
 
     protected override Control? ResolveFocusTarget(DesktopFocusTarget target) =>
         target switch
         {
             DesktopFocusTarget.VehicleDetailPrimaryAction => ResolvePrimaryAction(),
+            DesktopFocusTarget.VehicleDetailCreateAction => this.FindControl<Button>("CreateVehicleButton"),
             DesktopFocusTarget.VehicleDetailDeleteAction => this.FindControl<Button>("DeleteVehicleButton"),
             _ => null
         };
-
-    protected override void OnAllowEditingChanged()
-    {
-        ApplyHostMode();
-    }
 
     private async void OnOpenVehicleStarterBundleClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
@@ -129,14 +122,13 @@ public partial class VehicleDetailWorkspaceView : WorkspaceViewBase<VehicleDetai
     {
         if (ViewModel?.IsVehicleDetailVisible == true
             && this.FindControl<Button>("EditVehicleButton") is { } editButton
-            && editButton.IsVisible)
+            && editButton.IsEffectivelyVisible && editButton.IsEffectivelyEnabled)
         {
             return editButton;
         }
 
         return this.FindControl<Button>("CreateVehicleButton");
     }
-
 
     private void CloseVehicleDetailWindowIfNeeded(bool navigationSucceeded)
     {
@@ -148,14 +140,6 @@ public partial class VehicleDetailWorkspaceView : WorkspaceViewBase<VehicleDetai
         if (TopLevel.GetTopLevel(this) is VehicleDetailWindow detailWindow)
         {
             detailWindow.Close();
-        }
-    }
-
-    private void ApplyHostMode()
-    {
-        if (this.FindControl<Control>("VehicleActionPanel") is { } actionPanel)
-        {
-            actionPanel.IsVisible = AllowEditing;
         }
     }
 }

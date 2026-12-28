@@ -11,6 +11,12 @@ for a future ACR/VPAT-style report if one is needed.
 - Open a workspace in its own window, edit an entry, and try to close the workspace or main window behind it. The draft must remain usable with its original focus. Save with Ctrl+S or explicitly discard with Escape in the editor. Repeat for Settings, maintenance completion and the starter bundle, using each dialog's own confirmation action.
 - Repeat on Windows with NVDA and Narrator. Automated focus and UI Automation property checks do not prove the timing or content of speech.
 
+### Actions on cards and standalone windows
+
+- On Detail, History, Fuel, Reminders, Maintenance and Documents, check the same controls on the card and in the separate window. With NVDA and Narrator, Tab to Create, open exactly one editor and press Escape. Vehicle detail returns to the initiating button, other populated lists to the selected row. Check the first entry in an empty list too. A menu command to add a vehicle returns to the vehicle list.
+- Cancel vehicle deletion with Escape in both hosts. Check the initial safe action, the identity in the message, focus back on Delete and unchanged data. Repeat at 200% and 400% scaling: long labels, names, notes and amounts should remain reachable.
+- For a repeating reminder the button's name includes the target date. Help explains the immediate save. Compare the spoken date with the saved date in both languages. A one-time reminder cannot advance. If refreshing a saved change fails, check that the status announces the reload instruction, not a second invitation to save.
+
 ### Vehicle identity and focus across lists
 
 For deletion, use two vehicles with the same name but different plates. With NVDA and Narrator, check that Cancel has initial focus, the complete confirmation text is reachable from the keyboard, and the vehicle name, make/model and plate can be read for both a vehicle and a single entry. For a vehicle, verify the count includes closed as well as open faults. Press Escape and verify the original selection and keyboard focus. A cleanup warning must not suggest repeating a successful deletion.
