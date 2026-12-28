@@ -43,6 +43,8 @@ With an isolated unreadable dataset, open File with F10 and choose Data loading 
 
 History, fuel, reminders, maintenance plans and documents use the same keyboard-reviewable confirmation as vehicle deletion. The active workspace owns the dialog. Cancel receives initial focus; Tab exposes the message with the vehicle and entry, and Escape returns to the list. A managed copy warning must be part of the readable message. File selection and attachment validation errors keep the draft open and request focus on the path field. See the [manual protocol](accessibility/manual-test-protocol.md) for speech checks; focus assertions alone are not screen reader evidence.
 
+When replacing a managed document attachment, the editor owns the confirmation. The message identifies the document, both paths and whether the file will travel with backups. Cancel has initial focus. Escape returns to the editable source/path field, not the underlying list. Verify announcement of the updated path label, availability and validation status in both attachment modes. The Windows UI `Documents` profile checks keyboard focus and persistence, not speech.
+
 ## Conformance status
 
 - Current status: accessibility-oriented / pre-conformance.

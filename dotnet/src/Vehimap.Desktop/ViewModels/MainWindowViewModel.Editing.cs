@@ -235,7 +235,7 @@ public sealed partial class MainWindowViewModel
         RecordEditorValidFrom = string.Empty;
         RecordEditorValidTo = string.Empty;
         RecordEditorPrice = string.Empty;
-        SelectedRecordEditorAttachmentMode = RecordWorkspaceViewModel.ManagedAttachmentModeLabel;
+        SelectedRecordEditorAttachmentMode = VehicleRecordAttachmentMode.Managed;
         RecordEditorPathInput = string.Empty;
         RecordEditorStoredPath = string.Empty;
         RecordEditorResolvedPath = string.Empty;
@@ -364,8 +364,8 @@ public sealed partial class MainWindowViewModel
         }
 
         var recordId = _editingRecordId ?? GenerateLegacyId(_dataSet.Records.Select(item => item.Id));
-        var existingRecord = _dataSet.Records.FirstOrDefault(item => string.Equals(item.Id, recordId, StringComparison.Ordinal));
-        var attachmentMode = IsRecordEditorManaged ? VehicleRecordAttachmentMode.Managed : VehicleRecordAttachmentMode.External;
+        var existingRecord = GetEditingRecord();
+        var attachmentMode = SelectedRecordEditorAttachmentMode;
         var rollbackDataSet = CloneDataSet(_dataSet);
 
         string filePath;
@@ -382,6 +382,7 @@ public sealed partial class MainWindowViewModel
         }
         catch (RecordEditorValidationException ex)
         {
+            RefreshRecordEditorAttachmentPreview();
             RecordEditorStatus = LO(ex.ResourceKey);
             RequestFocus(DesktopFocusTarget.RecordEditorPathInput);
             return;
@@ -437,7 +438,13 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var cleanupWarning = TryDeleteUnusedAttachment(previousManagedPath);
+        // A removable drive or an external file can disappear while SQLite commits.
+        // In that case do not remove the last local copy or invite a second save.
+        var cleanupWarning = previousManagedPath is { Length: > 0 }
+            && attachmentMode == VehicleRecordAttachmentMode.External
+            && ExternalAttachmentError(existingRecord, filePath, ResolvePotentialPath(filePath)) is not null
+                ? LO("RecordEditor.Persistence.ReplacementMissing")
+                : TryDeleteUnusedAttachment(previousManagedPath);
         CancelRecordEditCore(clearStatus: false);
         RecordEditorStatus = existingRecord is null
             ? LO("RecordEditor.Status.Created")
@@ -500,9 +507,7 @@ public sealed partial class MainWindowViewModel
         RecordEditorValidFrom = record.ValidFrom;
         RecordEditorValidTo = record.ValidTo;
         RecordEditorPrice = FormatCanonicalMoneyForEditor(record.Price);
-        SelectedRecordEditorAttachmentMode = preferManagedImport
-            ? RecordWorkspaceViewModel.ManagedAttachmentModeLabel
-            : RecordWorkspaceViewModel.GetAttachmentModeLabel(record.AttachmentMode);
+        SelectedRecordEditorAttachmentMode = preferManagedImport ? VehicleRecordAttachmentMode.Managed : record.AttachmentMode;
         RecordEditorPathInput = preferManagedImport
             ? ResolveExistingRecordPath(record)
             : (record.AttachmentMode == VehicleRecordAttachmentMode.External ? record.FilePath : string.Empty);
@@ -684,6 +689,31 @@ public sealed partial class MainWindowViewModel
 
     private static VehimapDataSet CloneDataSet(VehimapDataSet source) => source.Copy();
 
+    private VehicleRecord? GetEditingRecord() => _editingRecordId is null ? null :
+        _dataSet.Records.FirstOrDefault(item => item.VehicleId == SelectedVehicle?.Id && item.Id == _editingRecordId);
+
+    private string? ExternalAttachmentError(VehicleRecord? existing, string input, string resolved)
+    {
+        if (input.Length == 0)
+            return HasManagedCopy(existing) ? "RecordEditor.Validation.ExternalRequired" : null;
+        if (resolved.Length == 0) return "RecordEditor.Validation.LocalPath";
+        if (RecordAttachmentPolicy.IsInManagedDirectory(_dataRoot!, resolved))
+            return "RecordEditor.Validation.InManagedDirectory";
+        return File.Exists(resolved) ? null : "RecordEditor.Validation.ExternalFileMissing";
+    }
+
+    private async Task ConfirmReplacementAsync(VehicleRecord existing, string source, bool external)
+    {
+        var generation = _recordEditGeneration;
+        var confirm = RecordWorkspace.ConfirmAttachmentReplacement;
+        var message = LFO(external ? "RecordEditor.Replace.External" : "RecordEditor.Replace.Managed",
+            existing.Title, existing.FilePath, source);
+        if (confirm is null || !await confirm(message))
+            throw new RecordEditorValidationException("RecordEditor.Replace.Cancelled");
+        if (!IsEditingRecord || generation != _recordEditGeneration || !ReferenceEquals(existing, GetEditingRecord()))
+            throw new RecordEditorValidationException("RecordEditor.Replace.Changed");
+    }
+
     private async Task<string> BuildRecordFilePathAsync(VehicleRecord? existingRecord, VehicleRecordAttachmentMode attachmentMode)
     {
         if (_dataRoot is null)
@@ -694,15 +724,22 @@ public sealed partial class MainWindowViewModel
         var inputPath = (RecordEditorPathInput ?? string.Empty).Trim();
         if (attachmentMode == VehicleRecordAttachmentMode.External)
         {
-            if (inputPath.Length != 0 && string.IsNullOrEmpty(ResolvePotentialPath(inputPath))
-                && !(existingRecord?.AttachmentMode == VehicleRecordAttachmentMode.External
-                     && inputPath == existingRecord.FilePath))
-                throw new RecordEditorValidationException("RecordEditor.Validation.LocalPath");
-
-            // Clearing an external link detaches it. Do not silently discard the
-            // only managed copy on a mode change without a replacement path.
-            if (inputPath.Length == 0 && HasManagedCopy(existingRecord))
-                throw new RecordEditorValidationException("RecordEditor.Validation.ExternalRequired");
+            // Metadata edits must not rewrite or require a currently offline legacy link.
+            if (existingRecord?.AttachmentMode == VehicleRecordAttachmentMode.External
+                && RecordEditorPathInput == existingRecord.FilePath)
+                return existingRecord.FilePath;
+            var resolved = ResolvePotentialPath(inputPath);
+            if (ExternalAttachmentError(existingRecord, inputPath, resolved) is { } error)
+                throw new RecordEditorValidationException(error);
+            if (HasManagedCopy(existingRecord))
+            {
+                await ConfirmReplacementAsync(existingRecord!, resolved, external: true);
+                var current = ResolvePotentialPath(inputPath);
+                if (ExternalAttachmentError(existingRecord, inputPath, current) is { } changed)
+                    throw new RecordEditorValidationException(changed);
+                if (!PathsEqual(current, resolved))
+                    throw new RecordEditorValidationException("RecordEditor.Replace.Changed");
+            }
             return inputPath;
         }
 
@@ -717,6 +754,8 @@ public sealed partial class MainWindowViewModel
         var sourcePath = ResolvePotentialPath(inputPath);
         if (string.IsNullOrEmpty(sourcePath))
             throw new RecordEditorValidationException("RecordEditor.Validation.LocalPath");
+        if (RecordAttachmentPolicy.IsVehimapDataFile(sourcePath))
+            throw new RecordEditorValidationException("RecordEditor.Validation.DataFile");
         if (!File.Exists(sourcePath))
         {
             throw new RecordEditorValidationException("RecordEditor.Validation.ManagedSourceMissing");
@@ -730,9 +769,16 @@ public sealed partial class MainWindowViewModel
             : string.Empty;
 
         if (!string.IsNullOrWhiteSpace(existingManagedAbsolutePath)
-            && PathsEqual(existingManagedAbsolutePath, sourcePath))
+            && PathsEqual(RecordAttachmentPolicy.ResolveFileTarget(existingManagedAbsolutePath), sourcePath))
         {
-            return existingManagedPath;
+            return existingRecord!.FilePath;
+        }
+
+        if (HasManagedCopy(existingRecord))
+        {
+            await ConfirmReplacementAsync(existingRecord!, sourcePath, external: false);
+            if (!PathsEqual(sourcePath, ResolvePotentialPath(inputPath)) || !File.Exists(sourcePath))
+                throw new RecordEditorValidationException("RecordEditor.Validation.ManagedSourceMissing");
         }
 
         var relativePath = BuildManagedAttachmentRelativePath(SelectedVehicle!.Id, sourcePath);
@@ -790,7 +836,7 @@ public sealed partial class MainWindowViewModel
         RecordEditorValidFrom = string.Empty;
         RecordEditorValidTo = string.Empty;
         RecordEditorPrice = string.Empty;
-        SelectedRecordEditorAttachmentMode = RecordWorkspaceViewModel.ManagedAttachmentModeLabel;
+        SelectedRecordEditorAttachmentMode = VehicleRecordAttachmentMode.Managed;
         RecordEditorPathInput = string.Empty;
         RecordEditorStoredPath = string.Empty;
         RecordEditorResolvedPath = string.Empty;
@@ -804,25 +850,16 @@ public sealed partial class MainWindowViewModel
 
     private void PrimeRecordEditorPathForMode()
     {
-        var existingRecord = _editingRecordId is null
-            ? null
-            : _dataSet.Records.FirstOrDefault(item => string.Equals(item.Id, _editingRecordId, StringComparison.Ordinal));
+        var existingRecord = GetEditingRecord();
         if (existingRecord is null)
         {
             return;
         }
 
-        if (IsRecordEditorManaged)
-        {
-            if (existingRecord.AttachmentMode == VehicleRecordAttachmentMode.External && string.IsNullOrWhiteSpace(RecordEditorPathInput))
-            {
-                RecordEditorPathInput = ResolveExistingRecordPath(existingRecord);
-            }
-
-            return;
-        }
-
-        if (existingRecord.AttachmentMode == VehicleRecordAttachmentMode.Managed && string.IsNullOrWhiteSpace(RecordEditorPathInput))
+        // Never suggest a path inside the managed tree as an external link:
+        // it would disappear from backups even though it still opens locally.
+        if (IsRecordEditorManaged && existingRecord.AttachmentMode == VehicleRecordAttachmentMode.External
+            && string.IsNullOrWhiteSpace(RecordEditorPathInput))
         {
             RecordEditorPathInput = ResolveExistingRecordPath(existingRecord);
         }
@@ -838,9 +875,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var existingRecord = _editingRecordId is null
-            ? null
-            : _dataSet.Records.FirstOrDefault(item => string.Equals(item.Id, _editingRecordId, StringComparison.Ordinal));
+        var existingRecord = GetEditingRecord();
 
         if (IsRecordEditorManaged)
         {
@@ -856,6 +891,8 @@ public sealed partial class MainWindowViewModel
                 var sourcePath = ResolvePotentialPath(RecordEditorPathInput);
                 RecordEditorAvailability = string.IsNullOrEmpty(sourcePath)
                     ? LO("RecordEditor.Validation.LocalPath")
+                    : RecordAttachmentPolicy.IsVehimapDataFile(sourcePath)
+                        ? LO("RecordEditor.Validation.DataFile")
                     : File.Exists(sourcePath)
                         ? LO("RecordEditor.AttachmentAvailability.SourceReady")
                         : LO("RecordEditor.AttachmentAvailability.SourceMissing");
@@ -868,7 +905,10 @@ public sealed partial class MainWindowViewModel
             }
             else
             {
-                RecordEditorAvailability = LO("RecordEditor.AttachmentAvailability.ManagedImportPrompt");
+                RecordEditorAvailability = existingRecord?.AttachmentMode == VehicleRecordAttachmentMode.External
+                    && !string.IsNullOrWhiteSpace(existingRecord.FilePath)
+                        ? LO("RecordEditor.Validation.ManagedSourceMissing")
+                        : LO("RecordEditor.AttachmentAvailability.ManagedImportPrompt");
             }
 
             return;
@@ -876,20 +916,16 @@ public sealed partial class MainWindowViewModel
 
         RecordEditorStoredPath = (RecordEditorPathInput ?? string.Empty).Trim();
         RecordEditorResolvedPath = string.IsNullOrWhiteSpace(RecordEditorStoredPath) ? string.Empty : ResolvePotentialPath(RecordEditorStoredPath);
-        if (string.IsNullOrWhiteSpace(RecordEditorStoredPath))
-        {
-            RecordEditorAvailability = HasManagedCopy(existingRecord)
-                ? LO("RecordEditor.Validation.ExternalRequired")
-                : LO("RecordEditor.AttachmentAvailability.NoAttachment");
-        }
-        else
-        {
-            RecordEditorAvailability = string.IsNullOrEmpty(RecordEditorResolvedPath)
-                ? LO("RecordEditor.Validation.LocalPath")
-                : File.Exists(RecordEditorResolvedPath)
-                    ? LO("RecordEditor.AttachmentAvailability.ExternalReady")
-                    : LO("RecordEditor.AttachmentAvailability.ExternalMissing");
-        }
+        var error = ExternalAttachmentError(existingRecord, RecordEditorStoredPath, RecordEditorResolvedPath);
+        if (existingRecord?.AttachmentMode == VehicleRecordAttachmentMode.External && RecordEditorPathInput == existingRecord.FilePath)
+            error = error switch
+            {
+                "RecordEditor.Validation.InManagedDirectory" => "RecordEditor.AttachmentAvailability.LegacyInternalLink",
+                "RecordEditor.Validation.ExternalFileMissing" => "RecordEditor.AttachmentAvailability.ExternalMissing",
+                _ => error
+            };
+        RecordEditorAvailability = LO(error ?? (RecordEditorStoredPath.Length == 0
+            ? "RecordEditor.AttachmentAvailability.NoAttachment" : "RecordEditor.AttachmentAvailability.ExternalReady"));
     }
 
     private string ResolveExistingRecordPath(VehicleRecord record) =>
@@ -983,8 +1019,10 @@ public sealed partial class MainWindowViewModel
         }
 
         var absolutePath = ResolveManagedAttachmentAbsolutePath(normalized);
+        var target = RecordAttachmentPolicy.ResolveFileTarget(absolutePath);
+        if (target.Length == 0) throw new IOException("Cannot resolve attachment for cleanup.");
         if (File.Exists(absolutePath) && !externalReferences.Any(item => item.AttachmentMode == VehicleRecordAttachmentMode.External
-            && PathsEqual(ResolvePotentialPath(item.FilePath), absolutePath)))
+            && PathsEqual(ResolvePotentialPath(item.FilePath), target)))
         {
             File.Delete(absolutePath);
         }
@@ -996,7 +1034,7 @@ public sealed partial class MainWindowViewModel
     }
 
     private string ResolvePotentialPath(string path) =>
-        RecordAttachmentPolicy.ResolveExternal(_dataRoot, path);
+        RecordAttachmentPolicy.ResolveFileTarget(RecordAttachmentPolicy.ResolveExternal(_dataRoot, path));
 
     private static string NormalizeManagedRelativePath(string? path)
     {

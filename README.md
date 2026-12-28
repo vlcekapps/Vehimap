@@ -156,6 +156,10 @@ K vozidlu můžete připojit doklady a soubory. Vehimap podporuje externí cesty
 
 V desktopové verzi 2.0 vyberte místní soubor. Vymazáním externí cesty a uložením dokladu soubor jen odpojíte. Při odstranění dokladu se po potvrzení odstraní také jeho spravovaná kopie, pokud ji nepoužívá jiný doklad. Jedna nová spravovaná kopie může mít nejvýše 256 MiB.
 
+**Spravovaná kopie** je součástí záloh a balíčku vozidla. Pokud upravujete jen údaje dokladu, nechte pole pro nový zdroj prázdné. Při výměně souboru zkontrolujte obě cesty v potvrzení. Klávesou `Esc` se vrátíte k rozpracovanému dokladu bez uložení.
+
+**Externí cesta** ukládá jen odkaz. Vyberte existující soubor mimo složku spravovaných příloh. Při přechodu ze spravované kopie se po potvrzení a uložení původní kopie odstraní, pokud ji nepoužívá jiný doklad. Pokud Vehimap oznámí, že během ukládání ztratil přístup k novému souboru, ponechal původní kopii na disku. Před zálohováním zkontrolujte odkaz v dokladu.
+
 Běžné dokumenty a obrázky, například PDF, JPG nebo PNG, lze otevřít přímo. Pro ostatní typy použijte **Otevřít složku**. Pokud starší doklad odkazuje na síťové umístění, zkopírujte soubor do počítače a v dokladu vyberte místní kopii.
 
 ### Servis A Údržba

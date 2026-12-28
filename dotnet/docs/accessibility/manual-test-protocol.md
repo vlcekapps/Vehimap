@@ -42,6 +42,13 @@ long names. Keep the original display settings and restore them after the run.
 6. In each editor type a draft, focus the last field, shrink the window and
    enlarge it again. Check text, focus, wrapping, Save/Cancel and reverse Tab
    from the first field. Verify attachment paths with a long filename.
+   In Documents, edit a disposable managed copy. Switch to External path.
+   Check that the field announces the new label and that a missing file
+   returns focus with an accurate error. Choose a valid local file outside
+   the managed folder. Press Ctrl+S. Expect Cancel first; Tab to read both
+   paths and the warning about backups and vehicle packages. Press Escape.
+   Check the path field, draft and original file are intact. Repeat with
+   a new managed source and verify the different confirmation text.
 7. In Settings try an invalid reminder value with Ctrl+S and Ctrl+B. Verify
    the error and the field are visible and announced. Check the backup button
    after the retention field. With long vehicle/plan names, try an invalid

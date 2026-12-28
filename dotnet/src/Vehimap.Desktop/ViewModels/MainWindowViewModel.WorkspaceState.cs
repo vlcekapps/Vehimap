@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Vehimap.Desktop.Services;
+using Vehimap.Domain.Enums;
 
 namespace Vehimap.Desktop.ViewModels;
 
@@ -384,7 +385,7 @@ public sealed partial class MainWindowViewModel
         set => RecordWorkspace.RecordEditorPrice = value;
     }
 
-    private string SelectedRecordEditorAttachmentMode
+    private VehicleRecordAttachmentMode SelectedRecordEditorAttachmentMode
     {
         get => RecordWorkspace.SelectedRecordEditorAttachmentMode;
         set => RecordWorkspace.SelectedRecordEditorAttachmentMode = value;
@@ -430,7 +431,7 @@ public sealed partial class MainWindowViewModel
     private bool CanMoveSelectedRecordToManaged =>
         SelectedRecord is { FileExists: true }
         && !HasPendingEdits
-        && !Workspaces.RecordWorkspaceViewModel.IsManagedAttachmentModeLabel(SelectedRecord.AttachmentMode)
+        && GetSelectedRecordModel()?.AttachmentMode == VehicleRecordAttachmentMode.External
         && !string.IsNullOrWhiteSpace(SelectedRecord.ResolvedPath);
     private bool IsRecordEditorManaged => RecordWorkspace.IsRecordEditorManaged;
     private string RecordEditorPathInputLabel => RecordWorkspace.RecordEditorPathInputLabel;
@@ -623,12 +624,14 @@ public sealed partial class MainWindowViewModel
 
     internal void HandleRecordAttachmentModeChanged()
     {
+        _recordEditGeneration++;
         PrimeRecordEditorPathForMode();
         RefreshRecordEditorAttachmentPreview();
     }
 
     internal void HandleRecordAttachmentPathChanged()
     {
+        _recordEditGeneration++;
         RefreshRecordEditorAttachmentPreview();
     }
 

@@ -824,7 +824,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [AppiumFact]
     public void Record_editor_runs_in_standalone_window_when_appium_is_available()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
         {
             throw new InvalidOperationException(reason);
         }
@@ -842,9 +842,45 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             Assert.Equal("Režim přílohy dokladu", session.GetNameByAccessibilityId("RecordAttachmentModeComboBox"));
 
             session.ReplaceTextByAccessibilityId("RecordEditorTitleBox", "Appium doklad");
+            const string input = "RecordEditorPathInputBox";
+            var root = Assert.IsType<string>(session.TemporaryDataPath);
+            var source = Path.Combine(root, "first.txt");
+            session.ReplaceTextByAccessibilityId(input, source);
+            session.ClickByAccessibilityId("SaveRecordButton");
+            Assert.Equal(input, session.WaitForFocusedAutomationId(12, input));
+            Assert.DoesNotContain(ReadPersistedData(session).Records, item => item.Title == "Appium doklad");
+            File.WriteAllText(source, "first");
             session.ClickByAccessibilityId("SaveRecordButton");
             session.WaitForElementToDisappearByAccessibilityId("SaveRecordButton");
-            Assert.Single(ReadPersistedData(session).Records, item => item.Title == "Appium doklad");
+            var saved = Assert.Single(ReadPersistedData(session).Records, item => item.Title == "Appium doklad");
+            var original = ManagedAttachmentPathGuard.ResolveManagedAttachmentPath(root, saved.FilePath);
+            Assert.Equal("first", File.ReadAllText(original));
+            session.WithinWindow("RecordsWindow");
+            session.ClickByAccessibilityId("EditRecordButton");
+            session.WithinWindow("RecordEditorWindow");
+            var replacement = Path.Combine(root, "second.txt");
+            File.WriteAllText(replacement, "second");
+            session.ReplaceTextByAccessibilityId(input, replacement);
+            session.ClickByAccessibilityId("SaveRecordButton");
+            session.WithinWindow("ConfirmationWindow");
+            Assert.Equal("ConfirmationCancelButton", session.WaitForFocusedAutomationId(12, "ConfirmationCancelButton"));
+            session.SendKeysToActiveElement(Keys.Escape);
+            session.WaitForElementToDisappearByAccessibilityId("ConfirmationConfirmButton");
+            session.WithinWindow("RecordEditorWindow");
+            Assert.Equal(input, session.WaitForFocusedAutomationId(12, input));
+            Assert.Equal(saved, Assert.Single(ReadPersistedData(session).Records, item => item.Id == saved.Id));
+            Assert.Equal("first", File.ReadAllText(original));
+            session.SendKeysToActiveElement(Keys.Control + "s");
+            session.WithinWindow("ConfirmationWindow");
+            session.ClickByAccessibilityId("ConfirmationConfirmButton");
+            session.WithinWindow("RecordsWindow");
+            session.WaitForElementToDisappearByAccessibilityId("RecordEditorWindow");
+            Assert.NotNull(session.WaitForElementByAccessibilityId("EditRecordButton"));
+            var updated = Assert.Single(ReadPersistedData(session).Records, item => item.Id == saved.Id);
+            Assert.Equal("second", File.ReadAllText(ManagedAttachmentPathGuard.ResolveManagedAttachmentPath(root, updated.FilePath)));
+            Assert.False(File.Exists(original));
+            Assert.True(File.Exists(source));
+            Assert.True(File.Exists(replacement));
         }
     }
 

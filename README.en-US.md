@@ -156,6 +156,10 @@ You can attach documents and files to a vehicle. Vehimap supports both external 
 
 In the 2.0 desktop app, choose a local file. Clearing the external path and saving the document only removes the link. When you confirm deletion of a document, its managed copy is also removed unless another document still uses it. Each new managed copy can be up to 256 MiB.
 
+**Managed copy** includes the file in backups and vehicle packages. Leave the source field blank to keep the current file when editing document details. When replacing the file, check both paths in the confirmation dialog. Press `Esc` to return to the draft without saving.
+
+**External path** stores only a link. Choose an existing file outside the managed attachments folder. When switching from a managed copy, Vehimap removes the old copy after confirmation and a successful save unless another document still uses it. If Vehimap reports that the new file became unavailable during the save, the old copy remains on disk. Check the link before backing up.
+
 Common documents and images such as PDF, JPG and PNG can be opened directly. For other file types, use **Open folder**. If an older document points to a network location, copy the file to your computer and link the document to the local copy.
 
 ### Service And Maintenance

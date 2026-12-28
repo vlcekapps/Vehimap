@@ -536,11 +536,22 @@ Vozidlo: {2}
   <data name="RecordEditor.BrowseFileName" xml:space="preserve"><value>Vybrat soubor pro doklad</value></data>
   <data name="RecordEditor.CancelName" xml:space="preserve"><value>Zrušit úpravu dokladu</value></data>
   <data name="RecordEditor.EditTitle" xml:space="preserve"><value>Upravit doklad</value></data>
-  <data name="RecordEditor.ExternalPathHelp" xml:space="preserve"><value>Zadejte nebo vyberte externí cestu, která se nebude kopírovat.</value></data>
+  <data name="RecordEditor.ExternalPathHelp" xml:space="preserve"><value>Vyberte místní soubor. Vehimap uloží jen odkaz, nikoli soubor. Externí soubor není součástí záloh.</value></data>
   <data name="RecordEditor.ExternalPathLabel" xml:space="preserve"><value>Externí cesta k souboru</value></data>
   <data name="RecordEditor.FieldsName" xml:space="preserve"><value>Pole editoru dokladu</value></data>
   <data name="RecordEditor.HelpText" xml:space="preserve"><value>Samostatný editor dokladu a přílohy. Ctrl+S uloží, Escape nebo Zrušit zavře bez uložení.</value></data>
-  <data name="RecordEditor.ManagedSourceHelp" xml:space="preserve"><value>Vybraný soubor se po uložení zkopíruje do spravovaných příloh.</value></data>
+  <data name="RecordEditor.ManagedSourceHelp" xml:space="preserve"><value>Vybraný soubor se při uložení zkopíruje. Chcete-li ponechat dosavadní spravovanou kopii, nechte pole prázdné.</value></data>
+  <data name="RecordEditor.Validation.InManagedDirectory" xml:space="preserve"><value>Vyberte soubor mimo složku spravovaných příloh nebo použijte režim Spravovaná kopie.</value></data>
+  <data name="RecordEditor.Validation.ExternalFileMissing" xml:space="preserve"><value>Vyberte existující místní soubor. Nový odkaz nemůže vést na složku ani na nedostupnou cestu.</value></data>
+  <data name="RecordEditor.AttachmentAvailability.LegacyInternalLink" xml:space="preserve"><value>Odkaz vede do složky spravovaných příloh. Samotný odkaz soubor nezálohuje. Pro zahrnutí do záloh přepněte na spravovanou kopii.</value></data>
+  <data name="RecordEditor.Replace.Title" xml:space="preserve"><value>Nahradit přílohu dokladu?</value></data>
+  <data name="RecordEditor.Replace.Confirm" xml:space="preserve"><value>Nahradit přílohu</value></data>
+  <data name="RecordEditor.Replace.External" xml:space="preserve"><value>Doklad: {0}&#10;Dosavadní spravovaná kopie: {1}&#10;Nový externí soubor: {2}&#10;&#10;Po uložení se původní kopie odstraní, pokud ji nepoužívá jiný doklad. Vehimap uloží pouze odkaz. Zálohy ani balíčky vozidel nebudou obsahovat externí soubor.</value></data>
+  <data name="RecordEditor.Replace.Managed" xml:space="preserve"><value>Doklad: {0}&#10;Dosavadní spravovaná kopie: {1}&#10;Nový zdroj: {2}&#10;&#10;Vehimap zkopíruje nový soubor a po uložení odstraní původní kopii, pokud ji nepoužívá jiný doklad.</value></data>
+  <data name="RecordEditor.Replace.Cancelled" xml:space="preserve"><value>Nahrazení přílohy bylo zrušeno. Změny zůstaly v editoru.</value></data>
+  <data name="RecordEditor.Replace.Changed" xml:space="preserve"><value>Výběr přílohy se změnil. Zkontrolujte soubor a uložte doklad znovu.</value></data>
+  <data name="RecordEditor.Persistence.ReplacementMissing" xml:space="preserve"><value>Doklad byl uložen, ale externí soubor už není dostupný. Vehimap ponechal původní kopii ve složce příloh. Před zálohováním zkontrolujte odkaz.</value></data>
+  <data name="RecordEditor.Validation.DataFile" xml:space="preserve"><value>Vyberte doklad místo databáze, zálohy nebo balíčku vozidla. Spravovaná kopie by se přibalila i při exportu tohoto vozidla.</value></data>
   <data name="RecordEditor.ManagedSourceLabel" xml:space="preserve"><value>Zdroj souboru pro import</value></data>
   <data name="RecordEditor.NewTitle" xml:space="preserve"><value>Nový doklad</value></data>
   <data name="RecordEditor.NoteLabel" xml:space="preserve"><value>Poznámka</value></data>

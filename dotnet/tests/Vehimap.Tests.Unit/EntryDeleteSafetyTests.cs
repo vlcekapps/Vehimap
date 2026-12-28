@@ -149,6 +149,13 @@ public sealed partial class MainWindowViewModelEditingTests
         await pending;
         Assert.Empty(vm.RecordWorkspace.RecordEditorPathInput);
 
+        picker.Completion = new();
+        pending = vm.BrowseRecordAttachmentCommand.ExecuteAsync(null);
+        vm.RecordWorkspace.RecordEditorPathInput = "manual.pdf";
+        picker.Completion.SetResult("delayed.pdf");
+        await pending;
+        Assert.Equal("manual.pdf", vm.RecordWorkspace.RecordEditorPathInput);
+
         var targets = new List<DesktopFocusTarget>();
         vm.FocusRequested += targets.Add;
         picker.Completion = new();
@@ -202,9 +209,8 @@ public sealed partial class MainWindowViewModelEditingTests
         var store = new MutableStubLegacyDataStore(data, cloneOnLoad: true);
         var vm = CreateViewModel(new VehimapDataRoot(_tempRoot, _tempRoot, true), store);
         vm.EditSelectedRecordCommand.Execute(null);
-        vm.RecordWorkspace.SelectedRecordEditorAttachmentMode = "Externí cesta";
-        Assert.NotEmpty(vm.RecordWorkspace.RecordEditorPathInput);
-        vm.RecordWorkspace.RecordEditorPathInput = "";
+        vm.RecordWorkspace.SelectedRecordEditorAttachmentMode = VehicleRecordAttachmentMode.External;
+        Assert.Empty(vm.RecordWorkspace.RecordEditorPathInput);
         Assert.Contains("ponechte spravovanou kopii", vm.RecordWorkspace.RecordEditorAvailability);
         await vm.SaveRecordCommand.ExecuteAsync(null);
         Assert.Equal(vm.RecordWorkspace.RecordEditorAvailability, vm.RecordWorkspace.RecordEditorStatus);

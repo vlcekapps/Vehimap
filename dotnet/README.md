@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Přílohy dokladů před betou
+
+Režim přílohy určuje hodnota výčtu, ne překlad popisku. Náhrada spravované kopie vyžaduje potvrzení v editoru dokladu a následnou kontrolu zdroje. Původní soubor lze uvolnit až po úspěšném zápisu, pokud už není odkazovaný. Nový externí odkaz nesmí směřovat do stromu `attachments`, který při obnově nahrazuje záloha. Úprava ostatních údajů nemění starší odkazy.
+
+Pro živé ověření na izolované kopii lokální Windows nightly použijte s běžícím Appiem `pwsh -NoProfile -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Documents`. Test zahrnuje neplatnou cestu, uložení, návrat přes Esc, potvrzení po Ctrl+S i kontrolu skutečného obsahu obou souborů.
+
 ## Spuštění a běh na pozadí před betou
 
 Kontrola aktualizací je od začátku modální. Přerušení dotazu na server a zrušení stahování jsou různé stavy: po prvním lze hned kontrolu opakovat, při druhém se čeká na dokončení úklidu. Test `Dialogs` očekává po dokončení kontroly fokus na kopírování podrobností, nikoli na instalaci. [Postup pro čtečky a ověření rozepsaného formuláře](docs/ACCESSIBILITY.md#update-checks-and-unsaved-forms).

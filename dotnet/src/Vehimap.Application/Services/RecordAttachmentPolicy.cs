@@ -17,6 +17,60 @@ public static class RecordAttachmentPolicy
 
     public static bool CanOpenDocument(string path) => DocumentExtensions.Contains(Path.GetExtension(path));
 
+    // Managed copies travel with the vehicle. Do not copy entire data sets
+    // (including automatic snapshots and SQLite journals) into a single record.
+    public static bool IsVehimapDataFile(string path)
+    {
+        var name = Path.GetFileName(path);
+        return name.Equals("vehimap.db", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("vehimap.db-", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".vehimapbak", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(".vehimapvehicle", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static bool IsInManagedDirectory(VehimapDataRoot root, string resolvedPath)
+    {
+        var directory = ResolveFileTarget(Path.GetFullPath(Path.Combine(root.DataPath, ManagedAttachmentPathGuard.AttachmentsDirectoryName)));
+        if (directory.Length == 0) return true;
+        var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        return resolvedPath.Equals(directory, comparison)
+            || resolvedPath.StartsWith(directory + Path.DirectorySeparatorChar, comparison);
+    }
+
+    // Windows paths are already checked for reparse points by ResolveExternal.
+    // On Unix a parent directory can be a link too (e.g. /tmp on macOS).
+    // Resolve only during attachment edits/cleanup, not on every list refresh.
+    public static string ResolveFileTarget(string fullPath)
+    {
+        if (fullPath.Length == 0 || OperatingSystem.IsWindows()) return fullPath;
+        try
+        {
+            var remaining = 32;
+            return ResolveSegments(fullPath, Path.GetPathRoot(fullPath)!, ref remaining);
+        }
+        catch (Exception ex) when (IsPathError(ex))
+        {
+            return string.Empty;
+        }
+
+        static string ResolveSegments(string path, string current, ref int remaining)
+        {
+            if (Path.IsPathRooted(path)) current = Path.GetPathRoot(path)!;
+            foreach (var segment in path.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var next = Path.GetFullPath(segment, current);
+                if (new FileInfo(next).LinkTarget is not { } target)
+                    current = next;
+                else
+                {
+                    if (--remaining < 0) throw new IOException("Too many symbolic links.");
+                    current = ResolveSegments(target, current, ref remaining);
+                }
+            }
+            return current;
+        }
+    }
+
     // Only the read side tolerates malformed links. Imports and writes still
     // go through the strict managed path guard and must fail on an invalid path.
     public static string ResolveForDisplay(

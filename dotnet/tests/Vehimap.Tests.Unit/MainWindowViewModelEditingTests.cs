@@ -123,7 +123,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         viewModel.FocusRequested += requestedTargets.Add;
 
         viewModel.CreateRecordCommand.Execute(null);
-        viewModel.RecordWorkspace.SelectedRecordEditorAttachmentMode = "Externí cesta";
+        viewModel.RecordWorkspace.SelectedRecordEditorAttachmentMode = VehicleRecordAttachmentMode.External;
         viewModel.RecordWorkspace.RecordEditorRecordType = "Doklad";
         viewModel.RecordWorkspace.RecordEditorTitle = "Povinné ručení";
         viewModel.RecordWorkspace.RecordEditorValidTo = "03/2027";
@@ -214,7 +214,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         var viewModel = CreateViewModel(dataRoot, dataStore);
 
         viewModel.CreateRecordCommand.Execute(null);
-        viewModel.RecordWorkspace.SelectedRecordEditorAttachmentMode = "Spravovaná kopie";
+        viewModel.RecordWorkspace.SelectedRecordEditorAttachmentMode = VehicleRecordAttachmentMode.Managed;
         viewModel.RecordWorkspace.RecordEditorRecordType = "Doklad";
         viewModel.RecordWorkspace.RecordEditorTitle = "Povinné ručení";
         viewModel.RecordWorkspace.RecordEditorPathInput = sourceFile;
@@ -360,7 +360,7 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         viewModel.RecordWorkspace.RecordEditorRecordType = "Povinné ručení";
         viewModel.RecordWorkspace.RecordEditorTitle = "Kooperativa 2026";
         viewModel.RecordWorkspace.RecordEditorValidTo = "12/2026";
-        viewModel.RecordWorkspace.SelectedRecordEditorAttachmentMode = "Spravovaná kopie";
+        viewModel.RecordWorkspace.SelectedRecordEditorAttachmentMode = VehicleRecordAttachmentMode.Managed;
         viewModel.RecordWorkspace.RecordEditorPathInput = sourceFile;
 
         await viewModel.SaveRecordCommand.ExecuteAsync(null);

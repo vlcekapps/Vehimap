@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Vehimap.Desktop.Localization;
 using Vehimap.Desktop.ViewModels;
 using Vehimap.Desktop.ViewModels.Workspaces;
 
@@ -24,6 +25,28 @@ public partial class RecordEditorWindow : Window
             (viewModel, handler) => viewModel.FocusRequested += handler,
             (viewModel, handler) => viewModel.FocusRequested -= handler,
             GetFocusControlName);
+        Opened += (_, _) =>
+        {
+            if (DataContext is not RecordWorkspaceViewModel workspace) return;
+            workspace.ConfirmAttachmentReplacement = ConfirmReplacementAsync;
+            Closed += (_, _) =>
+            {
+                if (workspace.ConfirmAttachmentReplacement == ConfirmReplacementAsync)
+                    workspace.ConfirmAttachmentReplacement = null;
+            };
+        };
+    }
+
+    private Task<bool> ConfirmReplacementAsync(string message)
+    {
+        var confirmation = new ConfirmationWindow
+        {
+            DataContext = new ConfirmationDialogViewModel(
+                DesktopLocalization.GetString("RecordEditor.Replace.Title"), message,
+                DesktopLocalization.GetString("RecordEditor.Replace.Confirm"),
+                DesktopLocalization.GetString("Dialog.Cancel"))
+        };
+        return confirmation.ShowDialog<bool>(this);
     }
 
     private async void OnSaveClick(object? sender, RoutedEventArgs e)

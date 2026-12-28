@@ -10,6 +10,11 @@ using Vehimap.Desktop.ViewModels;
 
 namespace Vehimap.Desktop.ViewModels.Workspaces;
 
+public sealed record AttachmentModeOption(VehicleRecordAttachmentMode Value, string Label)
+{
+    public override string ToString() => Label;
+}
+
 public sealed partial class RecordWorkspaceViewModel : WorkspaceViewModelBase
 {
     public RecordWorkspaceViewModel(MainWindowViewModel root)
@@ -20,8 +25,7 @@ public sealed partial class RecordWorkspaceViewModel : WorkspaceViewModelBase
     public string WindowTitle => Root.RecordWindowTitle;
     public ObservableCollection<VehicleRecordItemViewModel> SelectedVehicleRecords { get; } = [];
     public ObservableCollection<VehicleRecordItemViewModel> VisibleRecordItems { get; } = [];
-    public static string ManagedAttachmentModeLabel => L("Record.Projection.AttachmentMode.Managed");
-    public static string ExternalAttachmentModeLabel => L("Record.Projection.AttachmentMode.External");
+    internal Func<string, Task<bool>>? ConfirmAttachmentReplacement { get; set; }
 
     [ObservableProperty]
     private string recordSummary = L("RecordWorkspace.Summary.Initial");
@@ -86,7 +90,7 @@ public sealed partial class RecordWorkspaceViewModel : WorkspaceViewModelBase
     private string recordEditorPrice = string.Empty;
 
     [ObservableProperty]
-    private string selectedRecordEditorAttachmentMode = ManagedAttachmentModeLabel;
+    private VehicleRecordAttachmentMode selectedRecordEditorAttachmentMode = VehicleRecordAttachmentMode.Managed;
 
     [ObservableProperty]
     private string recordEditorPathInput = string.Empty;
@@ -103,9 +107,20 @@ public sealed partial class RecordWorkspaceViewModel : WorkspaceViewModelBase
     [ObservableProperty]
     private string recordEditorNote = string.Empty;
 
-    public IReadOnlyList<string> RecordAttachmentModes => [ManagedAttachmentModeLabel, ExternalAttachmentModeLabel];
+    public IReadOnlyList<AttachmentModeOption> RecordAttachmentModes =>
+    [
+        new(VehicleRecordAttachmentMode.Managed, L("Record.Projection.AttachmentMode.Managed")),
+        new(VehicleRecordAttachmentMode.External, L("Record.Projection.AttachmentMode.External"))
+    ];
+
+    public AttachmentModeOption SelectedAttachmentOption
+    {
+        get => RecordAttachmentModes.Single(option => option.Value == SelectedRecordEditorAttachmentMode);
+        set { if (value is not null) SelectedRecordEditorAttachmentMode = value.Value; }
+    }
+
     public bool IsRecordDetailVisible => !IsEditingRecord;
-    public bool IsRecordEditorManaged => IsManagedAttachmentModeLabel(SelectedRecordEditorAttachmentMode);
+    public bool IsRecordEditorManaged => SelectedRecordEditorAttachmentMode == VehicleRecordAttachmentMode.Managed;
     public string RecordEditorPathInputLabel => IsRecordEditorManaged
         ? L("RecordEditor.ManagedSourceLabel")
         : L("RecordEditor.ExternalPathLabel");
@@ -126,15 +141,6 @@ public sealed partial class RecordWorkspaceViewModel : WorkspaceViewModelBase
     public ICommand OpenSelectedRecordFileCommand => Root.OpenSelectedRecordFileCommand;
     public ICommand OpenSelectedRecordFolderCommand => Root.OpenSelectedRecordFolderCommand;
     public ICommand CopySelectedRecordPathCommand => Root.CopySelectedRecordPathCommand;
-
-    internal static string GetAttachmentModeLabel(VehicleRecordAttachmentMode mode) =>
-        mode == VehicleRecordAttachmentMode.Managed ? ManagedAttachmentModeLabel : ExternalAttachmentModeLabel;
-
-    internal static bool IsManagedAttachmentModeLabel(string? value) =>
-        LocalizedCompatibilityAliases.MatchesStableValueOrResource(value, "managed", "Record.Projection.AttachmentMode.Managed");
-
-    internal static bool IsExternalAttachmentModeLabel(string? value) =>
-        LocalizedCompatibilityAliases.MatchesStableValueOrResource(value, "external", "Record.Projection.AttachmentMode.External");
 
     [RelayCommand]
     private void FocusSearch()
@@ -229,9 +235,10 @@ public sealed partial class RecordWorkspaceViewModel : WorkspaceViewModelBase
         Root.NotifyRecordWorkspaceEditingChanged();
     }
 
-    partial void OnSelectedRecordEditorAttachmentModeChanged(string value)
+    partial void OnSelectedRecordEditorAttachmentModeChanged(VehicleRecordAttachmentMode value)
     {
         Root.HandleRecordAttachmentModeChanged();
+        OnPropertyChanged(nameof(SelectedAttachmentOption));
         OnPropertyChanged(nameof(IsRecordEditorManaged));
         OnPropertyChanged(nameof(RecordEditorPathInputLabel));
         OnPropertyChanged(nameof(RecordEditorPathInputHelp));

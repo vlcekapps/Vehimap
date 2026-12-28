@@ -96,6 +96,7 @@ public sealed partial class MainWindowViewModelEditingTests
         };
         var vm = CreateViewModel(root, store);
         vm.EditSelectedRecordCommand.Execute(null);
+        vm.RecordWorkspace.ConfirmAttachmentReplacement = _ => Task.FromResult(true);
         vm.RecordWorkspace.RecordEditorPathInput = replacement;
         await vm.SaveRecordCommand.ExecuteAsync(null);
 
@@ -115,7 +116,7 @@ public sealed partial class MainWindowViewModelEditingTests
     }
 
     [Fact]
-    public async Task Switching_to_external_path_keeps_the_file_it_points_to()
+    public async Task Switching_to_external_path_rejects_the_managed_tree_and_keeps_the_file_backed_up()
     {
         var root = new VehimapDataRoot(_tempRoot, Path.Combine(_tempRoot, "data"), true);
         var folder = Directory.CreateDirectory(Path.Combine(root.DataPath, "attachments", "veh_1")).FullName;
@@ -124,15 +125,29 @@ public sealed partial class MainWindowViewModelEditingTests
         var data = BuildBaseDataSet();
         data.Records.Add(new VehicleRecord("doc", "veh_1", "Doklad", "Policy", "", "", "", "",
             VehicleRecordAttachmentMode.Managed, "attachments/veh_1/policy.pdf", ""));
-        var store = new MutableStubLegacyDataStore(data, cloneOnLoad: true);
+        var store = new SqliteVehimapDataStore();
+        await store.SaveAsync(root, data);
         var vm = CreateViewModel(root, store);
         vm.EditSelectedRecordCommand.Execute(null);
-        vm.RecordWorkspace.SelectedRecordEditorAttachmentMode = "Externí cesta";
+        vm.RecordWorkspace.SelectedRecordEditorAttachmentMode = VehicleRecordAttachmentMode.External;
+        Assert.Empty(vm.RecordWorkspace.RecordEditorPathInput);
+        vm.RecordWorkspace.RecordEditorPathInput = path;
+        vm.RecordWorkspace.ConfirmAttachmentReplacement = _ => Task.FromResult(true);
         await vm.SaveRecordCommand.ExecuteAsync(null);
-        var saved = Assert.Single(store.CurrentDataSet.Records);
-        Assert.Equal(VehicleRecordAttachmentMode.External, saved.AttachmentMode);
-        Assert.Equal(path, Path.GetFullPath(saved.FilePath));
+        var persisted = await store.LoadAsync(root);
+        var saved = Assert.Single(persisted.Records);
+        Assert.Equal(VehicleRecordAttachmentMode.Managed, saved.AttachmentMode);
+        Assert.Equal("attachments/veh_1/policy.pdf", saved.FilePath);
+        Assert.Contains("mimo složku", vm.RecordWorkspace.RecordEditorStatus);
         Assert.Equal("original", await File.ReadAllTextAsync(path));
+        var backup = new SqliteBackupService();
+        var destination = Path.Combine(_tempRoot, "backup.vehimapbak");
+        await backup.ExportAsync(destination, root, persisted);
+        var restored = await backup.ImportAsync(destination);
+        Assert.Equal(saved, Assert.Single(restored.Data.Records));
+        var included = Assert.Single(restored.Attachments);
+        Assert.Equal(saved.FilePath, included.RelativePath);
+        Assert.Equal("original"u8.ToArray(), included.Content);
     }
 
     [Theory]

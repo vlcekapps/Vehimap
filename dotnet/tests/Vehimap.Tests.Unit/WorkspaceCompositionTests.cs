@@ -205,11 +205,9 @@ public sealed class WorkspaceCompositionTests
         Assert.DoesNotContain(viewModel.OverdueOverviewWorkspace.OverviewFilters, option => option.Value == OverviewFilterOptions.DataIssuesKey);
         Assert.Contains("Servis / Souhrn - Pravidelný servis", viewModel.MaintenanceWorkspace.MaintenanceTemplateOptions);
         Assert.Contains("Motor / Olej a filtry - Kabinový filtr", viewModel.MaintenanceWorkspace.MaintenanceTemplateOptions);
-        Assert.Contains(RecordWorkspaceViewModel.ManagedAttachmentModeLabel, viewModel.RecordWorkspace.RecordAttachmentModes);
-        Assert.True(RecordWorkspaceViewModel.IsManagedAttachmentModeLabel("Spravovaná kopie"));
-        Assert.True(RecordWorkspaceViewModel.IsManagedAttachmentModeLabel("Managed copy"));
-        Assert.True(RecordWorkspaceViewModel.IsExternalAttachmentModeLabel("Externí cesta"));
-        Assert.True(RecordWorkspaceViewModel.IsExternalAttachmentModeLabel("External path"));
+        Assert.Collection(viewModel.RecordWorkspace.RecordAttachmentModes,
+            item => Assert.Equal(new AttachmentModeOption(VehicleRecordAttachmentMode.Managed, "Spravovaná kopie"), item),
+            item => Assert.Equal(new AttachmentModeOption(VehicleRecordAttachmentMode.External, "Externí cesta"), item));
     }
 
     [Fact]

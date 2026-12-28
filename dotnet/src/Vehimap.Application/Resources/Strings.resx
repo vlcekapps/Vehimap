@@ -536,11 +536,22 @@ Vehicle: {2}
   <data name="RecordEditor.BrowseFileName" xml:space="preserve"><value>Choose file for the document</value></data>
   <data name="RecordEditor.CancelName" xml:space="preserve"><value>Cancel document editing</value></data>
   <data name="RecordEditor.EditTitle" xml:space="preserve"><value>Edit document</value></data>
-  <data name="RecordEditor.ExternalPathHelp" xml:space="preserve"><value>Enter or choose an external path that will not be copied.</value></data>
+  <data name="RecordEditor.ExternalPathHelp" xml:space="preserve"><value>Choose a local file. Vehimap saves only a link. The external file is not included in backups.</value></data>
   <data name="RecordEditor.ExternalPathLabel" xml:space="preserve"><value>External file path</value></data>
   <data name="RecordEditor.FieldsName" xml:space="preserve"><value>Document editor fields</value></data>
   <data name="RecordEditor.HelpText" xml:space="preserve"><value>Standalone document and attachment editor. Ctrl+S saves, Escape or Cancel closes without saving.</value></data>
-  <data name="RecordEditor.ManagedSourceHelp" xml:space="preserve"><value>The selected file will be copied to managed attachments when saved.</value></data>
+  <data name="RecordEditor.ManagedSourceHelp" xml:space="preserve"><value>Saving copies the selected file. Leave the field blank to keep an existing managed copy.</value></data>
+  <data name="RecordEditor.Validation.InManagedDirectory" xml:space="preserve"><value>Choose a file outside the managed attachments folder, or use Managed copy.</value></data>
+  <data name="RecordEditor.Validation.ExternalFileMissing" xml:space="preserve"><value>Choose an existing local file. A folder or an unavailable path cannot be used as a new link.</value></data>
+  <data name="RecordEditor.AttachmentAvailability.LegacyInternalLink" xml:space="preserve"><value>This link points into the managed folder. The link alone does not back up the file. Switch to Managed copy to include it in backups.</value></data>
+  <data name="RecordEditor.Replace.Title" xml:space="preserve"><value>Replace document attachment?</value></data>
+  <data name="RecordEditor.Replace.Confirm" xml:space="preserve"><value>Replace attachment</value></data>
+  <data name="RecordEditor.Replace.External" xml:space="preserve"><value>Document: {0}&#10;Current managed copy: {1}&#10;New external file: {2}&#10;&#10;Saving removes the previous copy if no other document uses it. Vehimap will only keep the link. Backups and vehicle packages will not include the external file.</value></data>
+  <data name="RecordEditor.Replace.Managed" xml:space="preserve"><value>Document: {0}&#10;Current managed copy: {1}&#10;New source: {2}&#10;&#10;Vehimap will copy the new file and remove the previous copy if no other document uses it.</value></data>
+  <data name="RecordEditor.Replace.Cancelled" xml:space="preserve"><value>Attachment replacement cancelled. Your changes are still in the editor.</value></data>
+  <data name="RecordEditor.Replace.Changed" xml:space="preserve"><value>The attachment selection changed. Review the file and save again.</value></data>
+  <data name="RecordEditor.Persistence.ReplacementMissing" xml:space="preserve"><value>The document was saved, but the external file is no longer available. Vehimap kept the previous copy in the attachments folder. Check the link before backing up.</value></data>
+  <data name="RecordEditor.Validation.DataFile" xml:space="preserve"><value>Choose a document instead of a Vehimap database, backup or vehicle package. A managed copy would also be shared when exporting this vehicle.</value></data>
   <data name="RecordEditor.ManagedSourceLabel" xml:space="preserve"><value>Source file to import</value></data>
   <data name="RecordEditor.NewTitle" xml:space="preserve"><value>New document</value></data>
   <data name="RecordEditor.NoteLabel" xml:space="preserve"><value>Note</value></data>

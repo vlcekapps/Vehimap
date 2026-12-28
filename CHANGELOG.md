@@ -9,6 +9,8 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Změněno
 
+- Před nahrazením spravované přílohy dokladu Vehimap zobrazí původní i novou cestu. Výchozí volbou je Zrušit. Klávesa Esc vrátí fokus na pole cesty a zachová rozpracované změny.
+- Nový externí odkaz musí vést k existujícímu souboru mimo spravované přílohy. Starší nedostupný odkaz nebrání změně údajů dokladu. Databázi, zálohu ani balíček Vehimapu už nelze vybrat jako novou spravovanou kopii.
 - Zavření nadřazeného okna už nezahodí rozpracované změny v editoru, nastavení, dokončení údržby ani výběr položek balíčku vozidla. Pokud se zavření editoru nepodaří, můžete dál upravovat a ukládat.
 - Kontrolu aktualizací lze zrušit už při čekání na server. Výsledek se zobrazí ve stejném okně s fokusem na „Kopírovat detaily“. Pokud se hlavní okno před instalací skryje nebo otevře jiný dialog, instalátor se nespustí.
 
