@@ -188,6 +188,21 @@ public sealed class VehicleStarterBundleServiceTests
         Assert.DoesNotContain(preview.Items, item => item.Title == "Engine oil and filter");
         Assert.DoesNotContain(preview.Items, item => item.Title == "Liability insurance");
         Assert.DoesNotContain(preview.Items, item => item.Title == "Regular vehicle condition check");
+
+        dataSet.Records[0] = dataSet.Records[0] with { RecordType = "Liability insurance" };
+        dataSet.Reminders[0] = dataSet.Reminders[0] with { RepeatMode = "Ročně", Title = "Regular vehicle condition check" };
+        var aliases = service.BuildPreview(dataSet, "veh_1", new DateOnly(2026, 4, 2));
+        Assert.Equal(preview.Items, aliases.Items);
+        Assert.DoesNotContain(aliases.Items, item => item.Section == Application.Models.VehicleStarterBundleSection.Reminder);
+
+        var custom = Assert.Single(aliases.Items, item => item.Title == "Fuel filter") with
+        {
+            Section = Application.Models.VehicleStarterBundleSection.Record,
+            RecordType = "A|B", Title = "C"
+        };
+        var other = custom with { RecordType = "A", Title = "B|C" };
+        Assert.Null(VehicleStarterBundleService.FindDuplicateIndex(dataSet, "veh_1", [custom, other]));
+        Assert.Equal(1, VehicleStarterBundleService.FindDuplicateIndex(dataSet, "veh_1", [custom, custom]));
     }
 
     private static void AssertMaintenanceTemplate(

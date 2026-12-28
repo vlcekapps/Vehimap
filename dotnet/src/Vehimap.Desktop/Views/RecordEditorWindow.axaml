@@ -88,11 +88,11 @@
         </Grid>
         <Grid Classes="form-columns" Grid.Row="2" Margin="0,14,0,0" ColumnDefinitions="180,*">
           <StackPanel Margin="0,0,12,0" Spacing="6">
-            <TextBlock x:Name="RecordEditorPriceLabel" FontWeight="SemiBold" Text="{i18n:Loc RecordEditor.PriceLabel}" />
+            <TextBlock x:Name="RecordEditorPriceLabel" FontWeight="SemiBold" Text="{Binding RecordPriceLabel}" />
             <TextBox x:Name="RecordEditorPriceBox"
                      Text="{Binding RecordEditorPrice}"
                      AutomationProperties.LabeledBy="{Binding #RecordEditorPriceLabel}"
-                     AutomationProperties.Name="{i18n:Loc RecordEditor.PriceName}"
+                     AutomationProperties.Name="{Binding RecordPriceName}"
                      AutomationProperties.AutomationId="RecordEditorPriceBox" />
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="6">

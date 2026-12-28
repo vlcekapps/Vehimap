@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Markup.Xaml;
-using Avalonia.Threading;
 using Vehimap.Desktop.Localization;
 using Vehimap.Desktop.ViewModels;
 using Vehimap.Desktop.ViewModels.Workspaces;
@@ -41,52 +39,22 @@ public partial class VehicleDetailWorkspaceView : WorkspaceViewBase<VehicleDetai
 
     private async void OnOpenVehicleStarterBundleClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        await OpenVehicleStarterBundleDialogAsync(postCreateOffer: false);
-    }
-
-    private async Task OpenVehicleStarterBundleDialogAsync(bool postCreateOffer)
-    {
-        if (ViewModel is null)
-        {
+        if (ViewModel is not { } workspace || TopLevel.GetTopLevel(this) is not Window owner)
             return;
-        }
 
-        var workspace = ViewModel;
         var preview = workspace.BuildVehicleStarterBundlePreview();
         if (preview.TotalMissingCount == 0)
         {
-            ViewModel.SetVehicleStarterBundleStatus(
-                DesktopLocalization.Localizer.GetString(postCreateOffer
-                    ? "VehicleDetail.Status.NewVehicleBundleNoItems"
-                    : "VehicleDetail.Status.BundleNoMissingItems"));
-            FocusPrimaryActionAfterLayout();
+            workspace.SetVehicleStarterBundleStatus(DesktopLocalization.GetString("VehicleDetail.Status.BundleNoMissingItems"));
             return;
         }
 
-        if (TopLevel.GetTopLevel(this) is not Window owner)
-        {
-            FocusPrimaryActionAfterLayout();
-            return;
-        }
-
-        var dialog = new VehicleStarterBundleWindow
-        {
-            DataContext = new VehicleStarterBundleDialogViewModel(
-                preview,
-                ViewModel.CurrentCulturePreferences,
-                ViewModel.CurrentUnitPreferences)
-        };
-
-        var result = await dialog.ShowDialog<VehicleStarterBundleDialogResult?>(owner);
-        if (result is null || !ReferenceEquals(workspace, ViewModel))
-        {
-            FocusPrimaryActionAfterLayout();
-            return;
-        }
-
-        var message = await workspace.ApplyVehicleStarterBundleAsync(preview.VehicleId, result.SelectedItems);
-        ViewModel.SetVehicleStarterBundleStatus(message);
-        FocusPrimaryActionAfterLayout();
+        var draft = workspace.BuildBundleDialog(preview, () => ReferenceEquals(workspace, ViewModel));
+        var dialog = new VehicleStarterBundleWindow { DataContext = draft };
+        var saved = await dialog.ShowDialog<bool>(owner);
+        if (!ReferenceEquals(workspace, ViewModel)) return;
+        if (saved) workspace.SetVehicleStarterBundleStatus(draft.SavedMessage);
+        this.FindControl<Button>("OpenVehicleStarterBundleButton")?.Focus();
     }
 
     private void OnOpenVehicleHistoryWorkspaceClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -169,14 +137,6 @@ public partial class VehicleDetailWorkspaceView : WorkspaceViewBase<VehicleDetai
         return this.FindControl<Button>("CreateVehicleButton");
     }
 
-    private void FocusPrimaryActionAfterLayout()
-    {
-        Dispatcher.UIThread.Post(
-            () => DispatcherTimer.RunOnce(
-                () => ResolvePrimaryAction()?.Focus(NavigationMethod.Unspecified, KeyModifiers.None),
-                TimeSpan.FromMilliseconds(80)),
-            DispatcherPriority.Loaded);
-    }
 
     private void CloseVehicleDetailWindowIfNeeded(bool navigationSucceeded)
     {

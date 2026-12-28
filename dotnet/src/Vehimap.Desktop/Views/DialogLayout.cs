@@ -28,20 +28,15 @@ internal static class DialogLayout
 
         var groups = window.GetLogicalDescendants().OfType<Grid>()
             .Where(grid => grid.Classes.Contains("form-columns"))
-            .Select(grid => new FieldGroup(grid))
+            .Select(grid => new FieldGroup(grid, grid.Classes.Contains("bundle-columns") ? 980 : 620))
             .ToArray();
-        var stacked = false;
         var scrollPending = false;
         window.Opened += (_, _) => FitWorkingArea(window);
         window.SizeChanged += (_, e) =>
         {
             var narrow = e.NewSize.Width < 620;
-            if (narrow != stacked)
-            {
-                stacked = narrow;
-                foreach (var group in groups)
-                    group.SetStacked(narrow);
-            }
+            foreach (var group in groups)
+                group.Resize(e.NewSize.Width);
 
             window.Classes.Set("compact", narrow || e.NewSize.Height < 450);
             if (scrollPending || !window.IsVisible)
@@ -91,15 +86,19 @@ internal static class DialogLayout
 
     // Keep the original controls, bindings, logical order and label relationships.
     // Narrow layouts place each child on its own row in declaration order.
-    private sealed class FieldGroup(Grid grid)
+    private sealed class FieldGroup(Grid grid, double breakpoint)
     {
+        private bool _stacked;
         private readonly ColumnDefinitions _columns = grid.ColumnDefinitions;
         private readonly RowDefinitions _rows = grid.RowDefinitions;
         private readonly (Control Field, int Row, int Column, int Span, Thickness Margin)[] _fields =
             grid.Children.Select(c => (c, Grid.GetRow(c), Grid.GetColumn(c), Grid.GetColumnSpan(c), c.Margin)).ToArray();
 
-        public void SetStacked(bool stacked)
+        public void Resize(double width)
         {
+            var stacked = width < breakpoint;
+            if (_stacked == stacked) return;
+            _stacked = stacked;
             grid.ColumnDefinitions = stacked ? new ColumnDefinitions("*") : _columns;
             grid.RowDefinitions = stacked ? new RowDefinitions(string.Join(',', Enumerable.Repeat("Auto", _fields.Length))) : _rows;
             for (var i = 0; i < _fields.Length; i++)

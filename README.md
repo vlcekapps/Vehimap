@@ -166,6 +166,8 @@ Běžné dokumenty a obrázky, například PDF, JPG nebo PNG, lze otevřít př�
 
 K dispozici je plán údržby, servisní historie a servisní knížka. Užitečné je to pro běžný provoz, veterány i firemní nebo pracovní vozidla.
 
+V desktopové nightly 2.0 otevřete **Vozidlo -> Balíček pro vozidlo**, pokud chcete najednou přidat servisní plány, doklady a připomínky. Pro samotné plány zvolte v Údržbě **Doporučené**. V seznamu mezerníkem zaškrtněte nebo odškrtněte položku. **Ctrl+S** uloží celý výběr. Pokud se některá položka opakuje, přejmenujte ji nebo ji odškrtněte a uložte výběr znovu. Pro přenos vozidla do jiného počítače použijte místo šablon export vozidla.
+
 V desktopové nightly 2.0 můžete servis zapsat i zpětně. Do dokončení úkonu patří datum a stav tachometru **v den servisu**, i když jste od té doby tankovali. Tyto údaje nesmějí být nižší než při posledním provedení téhož úkonu. Chybný výchozí údaj opravte v plánu údržby. Pokud zápis selže, okno zůstane otevřené a cena i poznámka se zachovají.
 
 Desktopová nightly 2.0 navíc nabízí **Vozidlo -> Zaznamenat neplánovanou opravu**, dostupné také tlačítkem v Historii. Zapište již provedenou opravu, datum a případně tachometr, cenu a poznámku. Záznam se objeví v historii, nákladech i servisní knížce, bez zakládání pravidelného servisního plánu. Dosud neopravené závady tato akce nesleduje.

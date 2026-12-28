@@ -550,6 +550,8 @@ public sealed class I18nFoundationTests
         Assert.Equal("Dashboard startup preference could not be saved.", english.GetString("AppShell.Dashboard.ShowOnLaunchFailed"));
         Assert.Equal("Volbu dashboardu při startu se nepodařilo uložit.", czech.GetString("AppShell.Dashboard.ShowOnLaunchFailed"));
         Assert.Equal("Vehicle bundle", english.GetString("VehicleStarterBundle.Title"));
+        Assert.Equal(english.GetString("VehicleStarterBundle.Title"), english.GetString("MainMenu.Vehicle.StarterBundle"));
+        Assert.Equal(czech.GetString("VehicleStarterBundle.Title"), czech.GetString("MainMenu.Vehicle.StarterBundle"));
         Assert.Equal("Balíček pro vozidlo", czech.GetString("VehicleStarterBundle.Title"));
         Assert.Equal("Selected: 1 item | Service 1 | Documents 0 | Reminders 0", english.Format("VehicleStarterBundle.Summary.SectionCounts.One", 1, 1, 0, 0));
         Assert.Equal("Vybrány: 3 položky | Servis 1 | Doklady 1 | Připomínky 1", czech.Format("VehicleStarterBundle.Summary.SectionCounts.Few", 3, 1, 1, 1));
@@ -1388,7 +1390,8 @@ public sealed class I18nFoundationTests
         Assert.Contains("DesktopLocalization.Localizer.GetString(\"MaintenanceWorkspace.Status.NoMissingTemplates\")", maintenanceWorkspaceCodeBehind);
         Assert.Contains("DesktopLocalization.Localizer.GetString(\"MaintenanceWorkspace.Status.SelectMaintenancePlan\")", maintenanceWorkspaceCodeBehind);
         Assert.DoesNotMatch(CzechDiacriticsRegex(), maintenanceWorkspaceCodeBehind);
-        Assert.Contains("\"VehicleDetail.Status.NewVehicleBundleNoItems\"", vehicleDetailWorkspaceCodeBehind);
+        Assert.Contains("\"VehicleDetail.Status.NewVehicleBundleNoItems\"", File.ReadAllText(
+            Path.Combine(root, "dotnet", "src", "Vehimap.Desktop", "Views", "MainWindow.axaml.cs")));
         Assert.Contains("\"VehicleDetail.Status.BundleNoMissingItems\"", vehicleDetailWorkspaceCodeBehind);
         Assert.DoesNotMatch(CzechDiacriticsRegex(), vehicleDetailWorkspaceCodeBehind);
     }
@@ -1425,7 +1428,10 @@ public sealed class I18nFoundationTests
 
         Assert.Contains("MaintenanceWorkspace.Summary.Initial", maintenanceWorkspace);
         Assert.Contains("MaintenanceEditor.TemplateApplied", maintenanceWorkspace);
-        Assert.Contains("MaintenanceWorkspace.Status.SelectVehicleFirst", maintenanceWorkspace);
+        var bundleCommit = File.ReadAllText(Path.Combine(root, "dotnet", "src", "Vehimap.Desktop", "ViewModels", "MainWindowViewModel.VehicleEditing.cs"));
+        Assert.Contains("VehicleStarterBundle.Status.VehicleChanged", bundleCommit);
+        Assert.Contains("VehicleStarterBundle.Validation.Duplicate", bundleCommit);
+        Assert.Contains("MaintenanceTemplates.Status.SaveFailedPrefix", bundleCommit);
         Assert.DoesNotContain("Vyberte servisní úkon", maintenanceWorkspace);
 
         Assert.Contains("RecordWorkspace.Summary.Initial", recordWorkspace);

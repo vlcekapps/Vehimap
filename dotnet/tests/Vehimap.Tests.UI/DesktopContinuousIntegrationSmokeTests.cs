@@ -272,7 +272,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [AppiumFact]
     public void Vehicle_menu_opens_manual_starter_bundle_when_appium_is_available()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
         {
             throw new InvalidOperationException(reason);
         }
@@ -280,6 +280,9 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         var session = startedSession!;
         using (session)
         {
+            session.WaitForMainWindowForeground();
+            session.WaitForPopulatedListFocus("VehicleListBox");
+            var before = ReadPersistedData(session);
             session.ClickByAccessibilityId("VehicleMenuRoot");
 
             Assert.Equal("Otevřít balíček pro vybrané vozidlo", session.GetNameByAccessibilityId("OpenVehicleStarterBundleMenuItem"));
@@ -288,6 +291,8 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             session.ClickByAccessibilityId("OpenVehicleStarterBundleMenuItem");
 
             Assert.NotNull(session.WaitForElementByAccessibilityId("VehicleStarterBundleWindow"));
+            session.WithinWindow("VehicleStarterBundleWindow");
+            session.WaitForPopulatedListFocus("BundleItemsListBox");
             var summary = session.GetNameByAccessibilityId("BundleSummaryText");
             Assert.Contains("Servis", summary, StringComparison.CurrentCulture);
             Assert.Contains("Doklady", summary, StringComparison.CurrentCulture);
@@ -295,8 +300,16 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             Assert.NotNull(session.WaitForElementByAccessibilityId("BundleItemsListBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("ApplyBundleButton"));
 
-            session.ClickByAccessibilityId("CancelBundleButton");
-            session.WaitForElementToDisappearByAccessibilityId("VehicleStarterBundleWindow");
+            session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "CancelBundleButton");
+            session.SendKeysToActiveElement(Keys.Escape);
+            session.WaitForElementToDisappearByAccessibilityId("CancelBundleButton");
+            session.WithinWindow("MainWindow");
+            session.WaitForPopulatedListFocus("VehicleListBox");
+            var after = ReadPersistedData(session);
+            Assert.Equal(before.MaintenancePlans, after.MaintenancePlans);
+            Assert.Equal(before.Records, after.Records);
+            Assert.Equal(before.Reminders, after.Reminders);
         }
     }
 
@@ -400,7 +413,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [AppiumFact]
     public void Maintenance_workspace_opens_recommended_templates_when_appium_is_available()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
         {
             throw new InvalidOperationException(reason);
         }
@@ -408,22 +421,49 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         var session = startedSession!;
         using (session)
         {
+            session.WaitForMainWindowForeground();
+            session.SendKeysByAccessibilityId("VehicleSearchBox", "Milena");
+            var before = ReadPersistedData(session);
             session.ClickByAccessibilityId("MaintenanceTabButton");
             session.ClickByAccessibilityId("OpenMaintenanceWindowButton");
 
-            Assert.NotNull(session.WaitForElementByAccessibilityId("CloseMaintenanceWindowButton"));
+            session.WithinWindow("MaintenanceWindow");
             Assert.True(session.IsEnabledByAccessibilityId("OpenMaintenanceTemplatesButton"));
 
             session.ClickByAccessibilityId("OpenMaintenanceTemplatesButton");
 
-            Assert.NotNull(session.WaitForElementByAccessibilityId("VehicleStarterBundleWindow"));
-            Assert.Contains("Doporučené servisní šablony", session.GetNameByAccessibilityId("VehicleStarterBundleWindow"), StringComparison.CurrentCulture);
-            Assert.Contains("servisních šablon", session.GetNameByAccessibilityId("BundleSummaryText"), StringComparison.CurrentCulture);
+            session.WithinWindow("VehicleStarterBundleWindow");
+            session.WaitForPopulatedListFocus("BundleItemsListBox");
+            Assert.Contains("Doporučené servisní šablony", session.GetNameByAccessibilityId("VehicleStarterBundleHeadingText"), StringComparison.CurrentCulture);
+            Assert.Contains("servisní", session.GetNameByAccessibilityId("BundleSummaryText"), StringComparison.CurrentCulture);
             Assert.NotNull(session.WaitForElementByAccessibilityId("BundleItemsListBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("BundleMaintenanceTitleBox"));
 
-            session.ClickByAccessibilityId("CancelBundleButton");
-            session.WaitForElementToDisappearByAccessibilityId("VehicleStarterBundleWindow");
+            session.SendKeysToActiveElement(Keys.Control + Keys.Shift + "a");
+            Assert.False(session.IsEnabledByAccessibilityId("ApplyBundleButton"));
+            session.SendKeysToActiveElement(Keys.Space);
+            Assert.True(session.IsEnabledByAccessibilityId("ApplyBundleButton"));
+            session.ReplaceTextByAccessibilityId("BundleMaintenanceTitleBox", "Appium: servis ze šablony");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "BundleMaintenanceIntervalDistanceBox");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.ReplaceFocusedText("BundleMaintenanceIntervalMonthsBox", "0");
+            session.SendKeysToActiveElement(Keys.Control + "s");
+            session.WaitForFocusedAutomationId(12, "BundleMaintenanceIntervalMonthsBox");
+            Assert.Contains("kladné celé číslo", session.GetNameByAccessibilityId("BundleStatusText"));
+            Assert.Equal(before.MaintenancePlans, ReadPersistedData(session).MaintenancePlans);
+            session.ReplaceFocusedText("BundleMaintenanceIntervalMonthsBox", "8");
+            session.SendKeysToActiveElement(Keys.Control + "s");
+            session.WaitForElementToDisappearByAccessibilityId("ApplyBundleButton");
+            session.WithinWindow("MaintenanceWindow");
+            session.WaitForPopulatedListFocus("MaintenanceListBox");
+            var after = ReadPersistedData(session);
+            Assert.Equal(before.MaintenancePlans.Count + 1, after.MaintenancePlans.Count);
+            var added = Assert.Single(after.MaintenancePlans, plan => plan.Title == "Appium: servis ze šablony");
+            Assert.Equal(Assert.Single(after.Vehicles, v => v.Name == "Milena").Id, added.VehicleId);
+            Assert.Equal("8", added.IntervalMonths);
+            Assert.Equal(before.Records, after.Records);
+            Assert.Equal(before.Reminders, after.Reminders);
             session.ClickByAccessibilityId("CloseMaintenanceWindowButton");
         }
     }

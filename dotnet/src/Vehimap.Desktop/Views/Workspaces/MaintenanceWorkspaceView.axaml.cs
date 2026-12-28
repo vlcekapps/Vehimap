@@ -84,22 +84,19 @@ public partial class MaintenanceWorkspaceView : WorkspaceViewBase<MaintenanceWor
             return;
         }
 
-        var dialog = new VehicleStarterBundleWindow
+        var draft = workspace.BuildTemplateDialog(preview, () => ReferenceEquals(workspace, ViewModel));
+        var dialog = new VehicleStarterBundleWindow { DataContext = draft };
+        var saved = await dialog.ShowDialog<bool>(owner);
+        if (!ReferenceEquals(workspace, ViewModel)) return;
+        if (saved)
         {
-            DataContext = VehicleStarterBundleDialogViewModel.CreateMaintenanceTemplates(
-                preview,
-                workspace.CurrentCulturePreferences,
-                workspace.CurrentUnitPreferences)
-        };
-
-        var result = await dialog.ShowDialog<VehicleStarterBundleDialogResult?>(owner);
-        if (result is null || !ReferenceEquals(workspace, ViewModel))
-        {
-            return;
+            workspace.SetMaintenanceTemplateStatus(draft.SavedMessage);
+            RequestFocus(DesktopFocusTarget.MaintenanceList);
         }
-
-        var message = await workspace.ApplyMaintenanceTemplatesAsync(preview.VehicleId, result.SelectedItems);
-        workspace.SetMaintenanceTemplateStatus(message);
+        else
+        {
+            this.FindControl<Button>("OpenMaintenanceTemplatesButton")?.Focus();
+        }
     }
 
     private async void OnMaintenanceCompletionRequested(object? sender, EventArgs e)

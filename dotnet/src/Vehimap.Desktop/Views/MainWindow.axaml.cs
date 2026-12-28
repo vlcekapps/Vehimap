@@ -1512,22 +1512,10 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var dialog = new VehicleStarterBundleWindow
-            {
-                DataContext = new VehicleStarterBundleDialogViewModel(
-                    preview,
-                    _viewModel.CurrentCulturePreferences,
-                    _viewModel.CurrentUnitPreferences)
-            };
-
-            var result = await dialog.ShowDialog<VehicleStarterBundleDialogResult?>(owner).ConfigureAwait(true);
-            if (result is null || !ReferenceEquals(workspace, _viewModel?.VehicleDetailWorkspace))
-            {
-                return;
-            }
-
-            var message = await workspace.ApplyVehicleStarterBundleAsync(preview.VehicleId, result.SelectedItems).ConfigureAwait(true);
-            workspace.SetVehicleStarterBundleStatus(message);
+            var draft = workspace.BuildBundleDialog(preview, () => ReferenceEquals(workspace, _viewModel?.VehicleDetailWorkspace));
+            var dialog = new VehicleStarterBundleWindow { DataContext = draft };
+            if (await dialog.ShowDialog<bool>(owner) && ReferenceEquals(workspace, _viewModel?.VehicleDetailWorkspace))
+                workspace.SetVehicleStarterBundleStatus(draft.SavedMessage);
         }
         catch (Exception ex)
         {
@@ -1844,24 +1832,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        var dialog = new VehicleStarterBundleWindow
-        {
-            DataContext = new VehicleStarterBundleDialogViewModel(
-                preview,
-                _viewModel.CurrentCulturePreferences,
-                _viewModel.CurrentUnitPreferences)
-        };
-
-        var result = await dialog.ShowDialog<VehicleStarterBundleDialogResult?>(this);
-        if (result is null)
-        {
-            RequestFocus(DesktopFocusTarget.VehicleList);
-            return;
-        }
-
-        if (!ReferenceEquals(workspace, _viewModel?.VehicleDetailWorkspace)) return;
-        var message = await workspace.ApplyVehicleStarterBundleAsync(preview.VehicleId, result.SelectedItems).ConfigureAwait(true);
-        workspace.SetVehicleStarterBundleStatus(message);
+        var draft = workspace.BuildBundleDialog(preview, () => ReferenceEquals(workspace, _viewModel?.VehicleDetailWorkspace));
+        var dialog = new VehicleStarterBundleWindow { DataContext = draft };
+        if (await dialog.ShowDialog<bool>(this) && ReferenceEquals(workspace, _viewModel?.VehicleDetailWorkspace))
+            workspace.SetVehicleStarterBundleStatus(draft.SavedMessage);
         RequestFocus(DesktopFocusTarget.VehicleList);
     }
 }

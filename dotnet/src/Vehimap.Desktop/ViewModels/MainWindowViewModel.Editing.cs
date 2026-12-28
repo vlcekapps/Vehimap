@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using CommunityToolkit.Mvvm.Input;
-using System.Globalization;
 using Vehimap.Application.Services;
 using Vehimap.Desktop.ViewModels.Workspaces;
 using Vehimap.Domain.Enums;
@@ -321,46 +320,12 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var validFromText = (RecordEditorValidFrom ?? string.Empty).Trim();
-        var validToText = (RecordEditorValidTo ?? string.Empty).Trim();
-        var validFrom = LegacyVehicleValueNormalization.NormalizeMonthYear(validFromText);
-        var validTo = LegacyVehicleValueNormalization.NormalizeMonthYear(validToText);
-        var priceText = (RecordEditorPrice ?? string.Empty).Trim();
-        var price = string.Empty;
-
-        if (validFromText.Length > 0 && validFrom.Length == 0)
+        if (RecordEditorValues.Validate(RecordEditorValidFrom, RecordEditorValidTo, RecordEditorPrice,
+                CurrentCulturePreferences, out var values) is { } error)
         {
-            RecordEditorStatus = LO("RecordEditor.Validation.ValidFromInvalid");
-            RequestFocus(DesktopFocusTarget.RecordEditorValidFrom);
+            RecordEditorStatus = error.Message;
+            RequestFocus(error.Field);
             return;
-        }
-
-        if (validToText.Length > 0 && validTo.Length == 0)
-        {
-            RecordEditorStatus = LO("RecordEditor.Validation.ValidToInvalid");
-            RequestFocus(DesktopFocusTarget.RecordEditorValidTo);
-            return;
-        }
-
-        if (LegacyVehicleValueNormalization.TryGetMonthYearOrder(validFrom, out var validFromOrder)
-            && LegacyVehicleValueNormalization.TryGetMonthYearOrder(validTo, out var validToOrder)
-            && validFromOrder > validToOrder)
-        {
-            RecordEditorStatus = LO("RecordEditor.Validation.ValidRangeInvalid");
-            RequestFocus(DesktopFocusTarget.RecordEditorValidFrom);
-            return;
-        }
-
-        if (priceText.Length > 0)
-        {
-            if (!TryParseEditorDecimal(priceText, out var parsedPrice) || parsedPrice < 0)
-            {
-                RecordEditorStatus = LO("RecordEditor.Validation.PriceInvalid");
-                RequestFocus(DesktopFocusTarget.RecordEditorPrice);
-                return;
-            }
-
-            price = parsedPrice.ToString("0.##", CultureInfo.InvariantCulture);
         }
 
         var recordId = _editingRecordId ?? GenerateLegacyId(_dataSet.Records.Select(item => item.Id));
@@ -411,9 +376,9 @@ public sealed partial class MainWindowViewModel
             recordType,
             title,
             (RecordEditorProvider ?? string.Empty).Trim(),
-            validFrom,
-            validTo,
-            price,
+            values.ValidFrom,
+            values.ValidTo,
+            values.Price,
             attachmentMode,
             filePath,
             (RecordEditorNote ?? string.Empty).Trim());

@@ -85,6 +85,8 @@ public sealed partial class MainWindowViewModelEditingTests
         var bundle = vm.VehicleDetailWorkspace.BuildVehicleStarterBundlePreview();
         var templates = vm.MaintenanceWorkspace.BuildMaintenanceTemplatePreview();
         Assert.NotEmpty(templates.Items);
+        var bundleDraft = vm.VehicleDetailWorkspace.BuildBundleDialog(bundle, () => true);
+        var templateDraft = vm.MaintenanceWorkspace.BuildTemplateDialog(templates, () => true);
         var dialog = vm.MaintenanceWorkspace.BuildMaintenanceCompletionDialogViewModel()!;
         dialog.CompletedOdometer = "1100";
         dialog.AddHistory = true;
@@ -93,8 +95,10 @@ public sealed partial class MainWindowViewModelEditingTests
         Assert.Equal(DesktopLocalization.GetString("MaintenanceCompletion.Status.PlanChanged"),
             await vm.MaintenanceWorkspace.ApplyMaintenanceCompletionAsync(result!));
         var warning = DesktopLocalization.GetString("VehicleStarterBundle.Status.VehicleChanged");
-        Assert.Equal(warning, await vm.VehicleDetailWorkspace.ApplyVehicleStarterBundleAsync(bundle.VehicleId, bundle.Items));
-        Assert.Equal(warning, await vm.MaintenanceWorkspace.ApplyMaintenanceTemplatesAsync(templates.VehicleId, templates.Items));
+        await bundleDraft.SaveCommand.ExecuteAsync(null);
+        await templateDraft.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(warning, bundleDraft.ErrorMessage);
+        Assert.Equal(warning, templateDraft.ErrorMessage);
         Assert.Equal(0, store.SaveCalls);
         Assert.Empty(store.CurrentDataSet.HistoryEntries);
 

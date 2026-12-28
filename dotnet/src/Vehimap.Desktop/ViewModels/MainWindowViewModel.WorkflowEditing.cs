@@ -26,6 +26,7 @@ public sealed partial class MainWindowViewModel
         EditorUnitFormatService.GetVolumeUnitLabel(CurrentUnitPreferences);
 
     private DesktopSupportedSettingsSnapshot CurrentSupportedSettings => _session.ReadSupportedSettings();
+    internal string CurrentCurrency => AppCurrencyFormatService.NormalizeCurrency(CurrentSupportedSettings.Currency);
 
     internal AppCulturePreferences CurrentCulturePreferences =>
         new(

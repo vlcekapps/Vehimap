@@ -33,6 +33,12 @@ With an isolated unreadable dataset, open File with F10 and choose Data loading 
 - After a failed restore or one needing attention, focus starts at the beginning of a read-only, scrollable message. Verify line navigation, Ctrl+A and Ctrl+C, Tab to the single Close button, Escape, and return to the shell. A notice cannot confirm or repeat a restore. Destructive confirmations still focus Cancel.
 - With NVDA and Narrator, check the difference between an unfinished rollback and an installed backup awaiting cleanup. Verify that old workspace contents are unavailable while suspended and that navigation returns after a successful reload. Headless checks do not prove spoken output.
 
+### Vehicle bundle and recommended templates
+
+- Check the post-create offer, Vehicle menu, vehicle detail and Maintenance > Recommended. The list is the first focus target. Shift+Tab there reaches Close. Space changes the checked state; Ctrl+A and Ctrl+Shift+A change the selection, but Ctrl+A in a text box must select text only.
+- Confirm with NVDA and Narrator that the focused item and inclusion state are distinguishable. Errors use an assertive status, the count uses a polite status. Ctrl+S must select the first invalid checked item, reveal its field and keep all other edits. Check currency, month/year and distance labels in both languages.
+- Check stacked panes and scrolling with scaling and long titles. A failed write must keep the selection and draft available. A successful retry must close only once. The Windows UI profile is `Bundle`; it does not verify speech.
+
 ### Maintenance completion
 
 - The active window owns the request even when the shell and a separate workspace share the view model. Opening the dashboard action can change the selected tab before the dialog is shown.

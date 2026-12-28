@@ -12,6 +12,7 @@ public sealed partial class VehicleStarterBundleItemEditorViewModel : Observable
 {
     private static readonly AppNumberFormatService NumberFormatService = new();
     private static readonly AppUnitFormatService UnitFormatService = new();
+    private static readonly AppDateFormatService DateFormatService = new();
 
     private readonly AppCulturePreferences _culturePreferences;
     private readonly AppUnitPreferences _unitPreferences;
@@ -34,8 +35,12 @@ public sealed partial class VehicleStarterBundleItemEditorViewModel : Observable
         Provider = template.Provider;
         ValidFrom = template.ValidFrom;
         ValidTo = template.ValidTo;
-        Price = template.Price;
-        DueDate = template.DueDate;
+        Price = VehimapValueParser.TryParseMoney(template.Price, out var price)
+            ? NumberFormatService.FormatDecimal(price, _culturePreferences)
+            : template.Price;
+        DueDate = VehimapValueParser.TryParseEventDate(template.DueDate, out var due)
+            ? DateFormatService.FormatDate(due, _culturePreferences)
+            : template.DueDate;
         ReminderDays = template.ReminderDays;
         RepeatMode = template.Section == VehicleStarterBundleSection.Reminder
             ? KnownValueOptions.NormalizeReminderRepeatModeValue(template.RepeatMode)
@@ -145,33 +150,72 @@ public sealed partial class VehicleStarterBundleItemEditorViewModel : Observable
         OnPropertyChanged(nameof(SelectedReminderRepeatModeOption));
     }
 
-    public VehicleStarterBundleTemplate ToTemplate()
+    internal DesktopFocusTarget TitleTarget => Section switch
     {
-        var recordType = IsRecord
-            ? KnownValueOptions.NormalizeRecordTypeValue(RecordType)
-            : RecordType.Trim();
-        var repeatMode = IsReminder
-            ? KnownValueOptions.NormalizeReminderRepeatModeValue(RepeatMode)
-            : RepeatMode.Trim();
-        var intervalKm = NormalizeEditorDistanceToKilometers(IntervalDistance);
+        VehicleStarterBundleSection.Record => DesktopFocusTarget.RecordEditorTitle,
+        VehicleStarterBundleSection.Reminder => DesktopFocusTarget.ReminderEditorTitle,
+        _ => DesktopFocusTarget.MaintenanceEditorTitle
+    };
 
-        return new(
-            Section,
-            SectionLabel,
-            Title.Trim(),
-            intervalKm,
-            IntervalMonths.Trim(),
-            recordType,
-            Provider.Trim(),
-            ValidFrom.Trim(),
-            ValidTo.Trim(),
-            Price.Trim(),
-            DueDate.Trim(),
-            ReminderDays.Trim(),
-            repeatMode,
-            Note.Trim(),
-            Category.Trim(),
-            Subcategory.Trim());
+    internal (DesktopFocusTarget Field, string Message)? Validate(out VehicleStarterBundleTemplate template)
+    {
+        template = new(Section, SectionLabel, Title.Trim(), "", "", "", "", "", "", "", "", "", "", Note.Trim(), Category, Subcategory);
+        if (Title.Trim().Length == 0)
+        {
+            return (TitleTarget, L(Section switch
+            {
+                VehicleStarterBundleSection.Record => "RecordEditor.Validation.TitleRequired",
+                VehicleStarterBundleSection.Reminder => "ReminderEditor.Validation.TitleRequired",
+                _ => "MaintenanceEditor.Validation.TitleRequired"
+            }));
+        }
+
+        if (IsMaintenance)
+        {
+            var km = string.Empty;
+            if (!string.IsNullOrWhiteSpace(IntervalDistance))
+            {
+                if (!NumberFormatService.TryParseDecimal(IntervalDistance, _culturePreferences, out var distance)
+                    || !AppUnitFormatService.TryConvertWholeKilometers(distance, _unitPreferences, out var converted)
+                    || converted == 0)
+                    return (DesktopFocusTarget.MaintenanceEditorIntervalDistance,
+                        LF("MaintenanceEditor.Validation.IntervalDistanceInvalid", UnitFormatService.GetDistanceUnitLabel(_unitPreferences)));
+                km = converted.ToString(CultureInfo.InvariantCulture);
+            }
+            var months = LegacyVehicleValueNormalization.NormalizePositiveInteger(IntervalMonths);
+            if (!string.IsNullOrWhiteSpace(IntervalMonths) && months.Length == 0)
+                return (DesktopFocusTarget.MaintenanceEditorIntervalMonths, L("MaintenanceEditor.Validation.IntervalMonthsInvalid"));
+            if (km.Length == 0 && months.Length == 0)
+                return (DesktopFocusTarget.MaintenanceEditorIntervalDistance, L("MaintenanceEditor.Validation.IntervalRequired"));
+            template = template with { IntervalKm = km, IntervalMonths = months };
+        }
+        else if (IsRecord)
+        {
+            if (string.IsNullOrWhiteSpace(RecordType))
+                return (DesktopFocusTarget.RecordEditorType, L("RecordEditor.Validation.TypeRequired"));
+            var error = RecordEditorValues.Validate(ValidFrom, ValidTo, Price, _culturePreferences, out var values);
+            if (error is not null) return error;
+            template = template with
+            {
+                RecordType = KnownValueOptions.NormalizeRecordTypeValue(RecordType), Provider = Provider.Trim(),
+                ValidFrom = values.ValidFrom, ValidTo = values.ValidTo, Price = values.Price
+            };
+        }
+        else if (IsReminder)
+        {
+            if (!DateFormatService.TryParseDate(DueDate, _culturePreferences, out var date))
+                return (DesktopFocusTarget.ReminderEditorDueDate,
+                    LF("ReminderEditor.Validation.DueDateRequired", DateFormatService.FormatDate(new DateOnly(2026, 4, 30), _culturePreferences)));
+            var days = LegacyVehicleValueNormalization.NormalizeReminderDays(ReminderDays);
+            if (days.Length == 0)
+                return (DesktopFocusTarget.ReminderEditorDays, L("ReminderEditor.Validation.ReminderDaysInvalid"));
+            template = template with
+            {
+                DueDate = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ReminderDays = days, RepeatMode = KnownValueOptions.NormalizeReminderRepeatModeValue(RepeatMode)
+            };
+        }
+        return null;
     }
 
     private string FormatCanonicalDistanceForEditor(string? canonicalKilometers)
@@ -189,22 +233,7 @@ public sealed partial class VehicleStarterBundleItemEditorViewModel : Observable
         return NumberFormatService.FormatDecimal(distance, _culturePreferences, decimalPlaces);
     }
 
-    private string NormalizeEditorDistanceToKilometers(string? text)
-    {
-        var value = (text ?? string.Empty).Trim();
-        if (value.Length == 0)
-        {
-            return string.Empty;
-        }
-
-        if (!NumberFormatService.TryParseDecimal(value, _culturePreferences, out var distance)
-            || !AppUnitFormatService.TryConvertWholeKilometers(distance, _unitPreferences, out var kilometers))
-        {
-            return value;
-        }
-
-        return kilometers.ToString(CultureInfo.InvariantCulture);
-    }
+    private static string L(string key) => DesktopLocalization.GetString(key);
 
     private static string LF(string key, params object?[] args) => DesktopLocalization.Localizer.Format(key, args);
 }

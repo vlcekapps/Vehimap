@@ -2,7 +2,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Vehimap.Application.Abstractions;
@@ -11,6 +10,8 @@ using Vehimap.Application.Services;
 using Vehimap.Desktop.Localization;
 
 namespace Vehimap.Desktop.ViewModels;
+
+internal sealed record BundleSaveOutcome(bool Saved, string Message, int? DuplicateIndex = null);
 
 public sealed partial class VehicleStarterBundleDialogViewModel : ObservableObject
 {
@@ -21,11 +22,13 @@ public sealed partial class VehicleStarterBundleDialogViewModel : ObservableObje
     private readonly AppUnitPreferences _unitPreferences;
     private readonly bool _showSectionCounts;
     private readonly string _emptySelectionText;
+    private bool _changingSelection;
 
     public VehicleStarterBundleDialogViewModel(
         VehicleStarterBundlePreview preview,
         AppCulturePreferences? culturePreferences = null,
-        AppUnitPreferences? unitPreferences = null)
+        AppUnitPreferences? unitPreferences = null,
+        string currency = AppCurrencyFormatService.DefaultCurrency)
         : this(
             preview,
             L("VehicleStarterBundle.Title"),
@@ -38,6 +41,7 @@ public sealed partial class VehicleStarterBundleDialogViewModel : ObservableObje
             culturePreferences,
             unitPreferences)
     {
+        _currency = AppCurrencyFormatService.NormalizeCurrency(currency);
     }
 
     private VehicleStarterBundleDialogViewModel(
@@ -94,6 +98,9 @@ public sealed partial class VehicleStarterBundleDialogViewModel : ObservableObje
             unitPreferences);
 
     public string DialogTitle { get; }
+    private readonly string _currency = AppCurrencyFormatService.DefaultCurrency;
+    public string RecordPriceLabel => LF("VehicleStarterBundle.RecordPriceLabel", _currency);
+    public string RecordPriceName => LF("VehicleStarterBundle.RecordPriceName", _currency);
 
     public string DialogHelpText { get; }
 
@@ -132,34 +139,72 @@ public sealed partial class VehicleStarterBundleDialogViewModel : ObservableObje
 
     public bool CanApply => Items.Any(item => item.IsSelected);
 
-    public ICommand SelectAllCommand => new RelayCommand(SelectAll);
+    internal Func<IReadOnlyList<VehicleStarterBundleTemplate>, Task<BundleSaveOutcome>>? CommitAsync { get; set; }
+    public event Action<DesktopFocusTarget>? FocusRequested;
+    public bool IsEditing { get; private set; } = true;
+    public string SavedMessage { get; private set; } = string.Empty;
 
-    public ICommand ClearSelectionCommand => new RelayCommand(ClearSelection);
+    [ObservableProperty]
+    private string errorMessage = string.Empty;
 
-    public IReadOnlyList<VehicleStarterBundleTemplate> BuildSelectedTemplates() =>
-        Items
-            .Where(item => item.IsSelected)
-            .Select(item => item.ToTemplate())
-            .ToList();
+    [RelayCommand]
+    private void Cancel() => IsEditing = false;
 
-    private void SelectAll()
+    [RelayCommand]
+    private async Task SaveAsync()
     {
-        foreach (var item in Items)
+        if (!IsEditing || !CanApply) return;
+        ErrorMessage = string.Empty;
+        var selected = Items.Where(item => item.IsSelected).ToList();
+        var templates = new List<VehicleStarterBundleTemplate>(selected.Count);
+        foreach (var item in selected)
         {
-            item.IsSelected = true;
+            if (item.Validate(out var template) is { } error)
+            {
+                SelectedItem = item;
+                ErrorMessage = error.Message;
+                FocusRequested?.Invoke(error.Field);
+                return;
+            }
+            templates.Add(template);
         }
 
-        RefreshSummary();
+        var outcome = CommitAsync is null
+            ? new BundleSaveOutcome(false, L("VehicleStarterBundle.Status.VehicleChanged"))
+            : await CommitAsync(templates);
+        if (!outcome.Saved)
+        {
+            ErrorMessage = outcome.Message;
+            if (outcome.DuplicateIndex is { } index)
+            {
+                SelectedItem = selected[index];
+                FocusRequested?.Invoke(SelectedItem.TitleTarget);
+            }
+            return;
+        }
+        SavedMessage = outcome.Message;
+        IsEditing = false;
     }
 
-    private void ClearSelection()
-    {
-        foreach (var item in Items)
-        {
-            item.IsSelected = false;
-        }
+    [RelayCommand]
+    private void SelectAll() => SetSelection(true);
 
-        RefreshSummary();
+    [RelayCommand]
+    private void ClearSelection() => SetSelection(false);
+
+    private void SetSelection(bool selected)
+    {
+        // Publish only the final count to the live region.
+        _changingSelection = true;
+        try
+        {
+            foreach (var item in Items) item.IsSelected = selected;
+        }
+        finally
+        {
+            _changingSelection = false;
+            RefreshSummary();
+        }
     }
 
     private void OnItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -185,12 +230,8 @@ public sealed partial class VehicleStarterBundleDialogViewModel : ObservableObje
 
     private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(VehicleStarterBundleItemEditorViewModel.IsSelected))
-        {
-            OnPropertyChanged(nameof(CanApply));
-        }
-
-        RefreshSummary();
+        if (!_changingSelection && e.PropertyName is nameof(VehicleStarterBundleItemEditorViewModel.IsSelected))
+            RefreshSummary();
     }
 
     private void RefreshSummary()

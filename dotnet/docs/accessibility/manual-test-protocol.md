@@ -118,6 +118,13 @@ long names. Keep the original display settings and restore them after the run.
     remains selected if still listed. With a simulated write failure on test
     data, verify that the note and cost survive, focus returns to the date and
     one retry creates exactly one history entry.
+15. Open Vehicle > Vehicle bundle, then repeat with Maintenance > Recommended.
+    Listen for list focus, Space to toggle and the updated checked count. Edit
+    two checked templates to share a title. Ctrl+S must report the collision
+    and focus the second title, including at high scaling. Ctrl+A here must
+    select the text, not check all rows. Rename, verify a rejected interval,
+    correct and save. Check the return target and that each row was added once.
+    Repeat with Escape instead of saving and verify nothing was added.
 
 ## Destructive Actions And Failed Writes
 

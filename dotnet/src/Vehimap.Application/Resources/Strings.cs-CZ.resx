@@ -512,7 +512,6 @@ Vozidlo: {2}
   <data name="MaintenanceWorkspace.SortName" xml:space="preserve"><value>Řazení plánu údržby</value></data>
   <data name="MaintenanceWorkspace.Status.NoMissingTemplates" xml:space="preserve"><value>Doporučené šablony už nemají žádné chybějící servisní plány.</value></data>
   <data name="MaintenanceWorkspace.Status.SelectMaintenancePlan" xml:space="preserve"><value>Nejprve vyberte servisní plán.</value></data>
-  <data name="MaintenanceWorkspace.Status.SelectVehicleFirst" xml:space="preserve"><value>Nejprve vyberte vozidlo.</value></data>
   <data name="MaintenanceWorkspace.Title" xml:space="preserve"><value>Servisní plány vybraného vozidla</value></data>
   <data name="MaintenanceWorkspace.Summary.Initial" xml:space="preserve"><value>Plán údržby vybraného vozidla se zobrazí po výběru vozidla.</value></data>
   <data name="MaintenanceWorkspace.SearchSummary.Initial" xml:space="preserve"><value>Ctrl+F přesune fokus do hledání údržby.</value></data>
@@ -559,8 +558,8 @@ Vozidlo: {2}
   <data name="RecordEditor.NewTitle" xml:space="preserve"><value>Nový doklad</value></data>
   <data name="RecordEditor.NoteLabel" xml:space="preserve"><value>Poznámka</value></data>
   <data name="RecordEditor.NoteName" xml:space="preserve"><value>Poznámka k dokladu</value></data>
-  <data name="RecordEditor.PriceLabel" xml:space="preserve"><value>Cena</value></data>
-  <data name="RecordEditor.PriceName" xml:space="preserve"><value>Cena dokladu</value></data>
+  <data name="RecordEditor.PriceLabel" xml:space="preserve"><value>Cena ({0})</value></data>
+  <data name="RecordEditor.PriceName" xml:space="preserve"><value>Cena dokladu ({0})</value></data>
   <data name="RecordEditor.ProviderLabel" xml:space="preserve"><value>Poskytovatel</value></data>
   <data name="RecordEditor.ProviderName" xml:space="preserve"><value>Poskytovatel dokladu</value></data>
   <data name="RecordEditor.ResolvedPathAccessibleLabel" xml:space="preserve"><value>Vyřešená cesta přílohy</value></data>
@@ -573,10 +572,10 @@ Vozidlo: {2}
   <data name="RecordEditor.TitleName" xml:space="preserve"><value>Název dokladu</value></data>
   <data name="RecordEditor.TypeLabel" xml:space="preserve"><value>Typ dokladu</value></data>
   <data name="RecordEditor.TypeName" xml:space="preserve"><value>Typ dokladu</value></data>
-  <data name="RecordEditor.ValidFromLabel" xml:space="preserve"><value>Platí od</value></data>
-  <data name="RecordEditor.ValidFromName" xml:space="preserve"><value>Platnost dokladu od</value></data>
-  <data name="RecordEditor.ValidToLabel" xml:space="preserve"><value>Platí do</value></data>
-  <data name="RecordEditor.ValidToName" xml:space="preserve"><value>Platnost dokladu do</value></data>
+  <data name="RecordEditor.ValidFromLabel" xml:space="preserve"><value>Platí od (MM/RRRR)</value></data>
+  <data name="RecordEditor.ValidFromName" xml:space="preserve"><value>Platnost dokladu od (MM/RRRR)</value></data>
+  <data name="RecordEditor.ValidToLabel" xml:space="preserve"><value>Platí do (MM/RRRR)</value></data>
+  <data name="RecordEditor.ValidToName" xml:space="preserve"><value>Platnost dokladu do (MM/RRRR)</value></data>
   <data name="RecordEditor.AttachmentAvailability.ExistingManagedMissing" xml:space="preserve"><value>Stávající spravovaná příloha chybí. Vyberte náhradní soubor.</value></data>
   <data name="RecordEditor.AttachmentAvailability.ExistingManagedReady" xml:space="preserve"><value>Použije se stávající spravovaná příloha.</value></data>
   <data name="RecordEditor.AttachmentAvailability.ExternalMissing" xml:space="preserve"><value>Externí soubor se zatím nepodařilo najít.</value></data>
@@ -1824,7 +1823,6 @@ Stav: {5}</value></data>
   <data name="VehicleDetail.Status.NewVehicleBundleOpenFailed" xml:space="preserve"><value>Nové vozidlo bylo uloženo, ale navazující balíček se nepodařilo otevřít: {0}</value></data>
   <data name="VehicleDetail.Status.NewVehicleBundleNoItems" xml:space="preserve"><value>Nové vozidlo bylo uloženo. Balíček pro vozidlo už neměl žádné nové položky.</value></data>
   <data name="VehicleDetail.Status.SaveFailedPrefix" xml:space="preserve"><value>Vozidlo se nepodařilo uložit</value></data>
-  <data name="VehicleDetail.Status.SelectVehicleFirst" xml:space="preserve"><value>Nejprve vyberte vozidlo.</value></data>
   <data name="VehicleDetail.Status.VehicleUpdated" xml:space="preserve"><value>Vozidlo bylo upraveno.</value></data>
   <data name="VehicleDelete.AttachmentCleanup.UnsafePath" xml:space="preserve"><value>Spravované přílohy nebyly smazány, protože cílová cesta neleží v datové složce příloh.</value></data>
   <data name="VehicleDelete.Confirmation.AttachmentWarning" xml:space="preserve"><value>Spravované přílohy, které používá jen toto vozidlo, budou smazány z jeho složky. Sdílené přílohy a externí soubory zůstanou beze změny.</value></data>
@@ -1856,22 +1854,23 @@ Stav: {5}</value></data>
   <data name="VehicleStarterBundle.AccessibleLabel.Full" xml:space="preserve"><value>{0}, {1}, {2}: {3}</value></data>
   <data name="VehicleStarterBundle.AccessibleLabel.Simple" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="VehicleStarterBundle.Apply" xml:space="preserve"><value>Přidat vybrané</value></data>
-  <data name="VehicleStarterBundle.ApplyName" xml:space="preserve"><value>Přidat vybrané položky balíčku</value></data>
-  <data name="VehicleStarterBundle.ApplyHelp" xml:space="preserve"><value>Přidá vybrané položky balíčku k aktuálnímu vozidlu a po zavření dialogu je uloží.</value></data>
+  <data name="VehicleStarterBundle.ApplyName" xml:space="preserve"><value>Přidat zaškrtnuté položky</value></data>
+  <data name="VehicleStarterBundle.ApplyHelp" xml:space="preserve"><value>Ctrl+S uloží všechny zaškrtnuté položky najednou. Pokud se uložení nezdaří, dialog zůstane otevřený.</value></data>
+  <data name="VehicleStarterBundle.Validation.Duplicate" xml:space="preserve"><value>„{0}“ už u vozidla existuje nebo je ve výběru dvakrát. Přejmenujte položku nebo zrušte její zaškrtnutí. Nic se nepřidalo.</value></data>
   <data name="VehicleStarterBundle.ClearSelection" xml:space="preserve"><value>Zrušit výběr</value></data>
-  <data name="VehicleStarterBundle.ClearSelectionName" xml:space="preserve"><value>Zrušit výběr položek balíčku</value></data>
-  <data name="VehicleStarterBundle.CloseName" xml:space="preserve"><value>Zavřít balíček bez přidání</value></data>
+  <data name="VehicleStarterBundle.ClearSelectionName" xml:space="preserve"><value>Zrušit zaškrtnutí všech položek</value></data>
+  <data name="VehicleStarterBundle.CloseName" xml:space="preserve"><value>Zavřít bez přidání položek</value></data>
   <data name="VehicleStarterBundle.DetailHeading" xml:space="preserve"><value>Detail vybrané položky</value></data>
-  <data name="VehicleStarterBundle.DetailHeadingName" xml:space="preserve"><value>Detail vybrané položky balíčku pro vozidlo</value></data>
-  <data name="VehicleStarterBundle.DetailHint" xml:space="preserve"><value>Vyberte položku vlevo a můžete upravit její obsah před přidáním.</value></data>
-  <data name="VehicleStarterBundle.DetailScrollName" xml:space="preserve"><value>Detail položky balíčku</value></data>
+  <data name="VehicleStarterBundle.DetailHeadingName" xml:space="preserve"><value>Detail vybrané položky</value></data>
+  <data name="VehicleStarterBundle.DetailHint" xml:space="preserve"><value>Přidají se jen zaškrtnuté položky.</value></data>
+  <data name="VehicleStarterBundle.DetailScrollName" xml:space="preserve"><value>Údaje vybrané položky</value></data>
   <data name="VehicleStarterBundle.EmptySelection" xml:space="preserve"><value>Není vybraná žádná položka.</value></data>
   <data name="VehicleStarterBundle.HelpText" xml:space="preserve"><value>Dialog pro výběr servisních plánů, dokladů a připomínek pro vozidlo. Ctrl+S přidá vybrané položky, Ctrl+A vybere vše, Ctrl+Shift+A výběr vymaže a Escape zavře dialog.</value></data>
-  <data name="VehicleStarterBundle.ItemType" xml:space="preserve"><value>Položka balíčku pro vozidlo</value></data>
+  <data name="VehicleStarterBundle.ItemType" xml:space="preserve"><value>Šablona</value></data>
   <data name="VehicleStarterBundle.ItemsHeading" xml:space="preserve"><value>Doporučené položky</value></data>
   <data name="VehicleStarterBundle.ItemsHelpText" xml:space="preserve"><value>Šipkami vyberte položku. Mezerník přepne, zda se položka přidá. Ctrl+A vybere vše, Ctrl+Shift+A výběr vymaže.</value></data>
   <data name="VehicleStarterBundle.ItemsListName" xml:space="preserve"><value>Seznam položek balíčku</value></data>
-  <data name="VehicleStarterBundle.MaintenanceDetailHint" xml:space="preserve"><value>Vyberte šablonu vlevo a můžete upravit její intervaly nebo poznámku před přidáním.</value></data>
+  <data name="VehicleStarterBundle.MaintenanceDetailHint" xml:space="preserve"><value>U zaškrtnutých plánů vyplňte interval podle vzdálenosti, času nebo obojího.</value></data>
   <data name="VehicleStarterBundle.MaintenanceEmptySelection" xml:space="preserve"><value>Není vybraná žádná servisní šablona.</value></data>
   <data name="VehicleStarterBundle.MaintenanceHelpText" xml:space="preserve"><value>Dialog pro výběr doporučených servisních plánů podle kategorie a servisního profilu vozidla. Ctrl+S přidá vybrané šablony, Ctrl+A vybere vše, Ctrl+Shift+A výběr vymaže a Escape zavře dialog.</value></data>
   <data name="VehicleStarterBundle.MaintenanceIntervalDistanceLabel" xml:space="preserve"><value>Vzdálenostní interval ({0})</value></data>
@@ -1882,22 +1881,22 @@ Stav: {5}</value></data>
   <data name="VehicleStarterBundle.MaintenanceItemsListName" xml:space="preserve"><value>Seznam doporučených servisních šablon</value></data>
   <data name="VehicleStarterBundle.MaintenanceTitle" xml:space="preserve"><value>Doporučené servisní šablony</value></data>
   <data name="VehicleStarterBundle.MaintenanceTitleLabel" xml:space="preserve"><value>Název servisního úkonu</value></data>
-  <data name="VehicleStarterBundle.MaintenanceTitleName" xml:space="preserve"><value>Název servisního úkonu balíčku</value></data>
+  <data name="VehicleStarterBundle.MaintenanceTitleName" xml:space="preserve"><value>Název servisního úkonu</value></data>
   <data name="VehicleStarterBundle.NoteLabel" xml:space="preserve"><value>Poznámka</value></data>
-  <data name="VehicleStarterBundle.NoteName" xml:space="preserve"><value>Poznámka položky balíčku</value></data>
+  <data name="VehicleStarterBundle.NoteName" xml:space="preserve"><value>Poznámka k vybrané položce</value></data>
   <data name="VehicleStarterBundle.Profile.Empty" xml:space="preserve"><value>Bez doplňujícího profilu</value></data>
-  <data name="VehicleStarterBundle.RecordPriceLabel" xml:space="preserve"><value>Cena</value></data>
-  <data name="VehicleStarterBundle.RecordPriceName" xml:space="preserve"><value>Cena dokladu balíčku</value></data>
+  <data name="VehicleStarterBundle.RecordPriceLabel" xml:space="preserve"><value>Cena ({0})</value></data>
+  <data name="VehicleStarterBundle.RecordPriceName" xml:space="preserve"><value>Cena dokladu balíčku ({0})</value></data>
   <data name="VehicleStarterBundle.RecordProviderLabel" xml:space="preserve"><value>Poskytovatel</value></data>
   <data name="VehicleStarterBundle.RecordProviderName" xml:space="preserve"><value>Poskytovatel dokladu balíčku</value></data>
   <data name="VehicleStarterBundle.RecordTitleLabel" xml:space="preserve"><value>Název dokladu</value></data>
   <data name="VehicleStarterBundle.RecordTitleName" xml:space="preserve"><value>Název dokladu balíčku</value></data>
   <data name="VehicleStarterBundle.RecordTypeLabel" xml:space="preserve"><value>Typ dokladu</value></data>
   <data name="VehicleStarterBundle.RecordTypeName" xml:space="preserve"><value>Typ dokladu balíčku</value></data>
-  <data name="VehicleStarterBundle.RecordValidFromLabel" xml:space="preserve"><value>Platnost od</value></data>
-  <data name="VehicleStarterBundle.RecordValidFromName" xml:space="preserve"><value>Platnost dokladu od</value></data>
-  <data name="VehicleStarterBundle.RecordValidToLabel" xml:space="preserve"><value>Platnost do</value></data>
-  <data name="VehicleStarterBundle.RecordValidToName" xml:space="preserve"><value>Platnost dokladu do</value></data>
+  <data name="VehicleStarterBundle.RecordValidFromLabel" xml:space="preserve"><value>Platnost od (MM/RRRR)</value></data>
+  <data name="VehicleStarterBundle.RecordValidFromName" xml:space="preserve"><value>Platnost dokladu od (MM/RRRR)</value></data>
+  <data name="VehicleStarterBundle.RecordValidToLabel" xml:space="preserve"><value>Platnost do (MM/RRRR)</value></data>
+  <data name="VehicleStarterBundle.RecordValidToName" xml:space="preserve"><value>Platnost dokladu do (MM/RRRR)</value></data>
   <data name="VehicleStarterBundle.ReminderDaysLabel" xml:space="preserve"><value>Upozornit dní předem</value></data>
   <data name="VehicleStarterBundle.ReminderDaysName" xml:space="preserve"><value>Počet dní před termínem</value></data>
   <data name="VehicleStarterBundle.ReminderDueDateLabel" xml:space="preserve"><value>Termín</value></data>
@@ -1907,7 +1906,7 @@ Stav: {5}</value></data>
   <data name="VehicleStarterBundle.ReminderTitleLabel" xml:space="preserve"><value>Název připomínky</value></data>
   <data name="VehicleStarterBundle.ReminderTitleName" xml:space="preserve"><value>Název připomínky balíčku</value></data>
   <data name="VehicleStarterBundle.SelectAll" xml:space="preserve"><value>Vybrat vše</value></data>
-  <data name="VehicleStarterBundle.SelectAllName" xml:space="preserve"><value>Vybrat všechny položky balíčku</value></data>
+  <data name="VehicleStarterBundle.SelectAllName" xml:space="preserve"><value>Zaškrtnout všechny položky</value></data>
   <data name="VehicleStarterBundle.Summary.MaintenanceOnly" xml:space="preserve"><value>Vybráno: {0} servisních šablon.</value></data>
   <data name="VehicleStarterBundle.Summary.MaintenanceOnly.One" xml:space="preserve"><value>Vybrána: {0} servisní šablona.</value></data>
   <data name="VehicleStarterBundle.Summary.MaintenanceOnly.Few" xml:space="preserve"><value>Vybrány: {0} servisní šablony.</value></data>
@@ -2519,9 +2518,7 @@ Stav: {5}</value></data>
   <data name="VehicleStarterBundle.Profile.Transmission.Automatic" xml:space="preserve"><value>automatická převodovka</value></data>
   <data name="VehicleStarterBundle.Profile.Transmission.NotRelevant" xml:space="preserve"><value>bez klasické převodovky</value></data>
   <data name="VehicleStarterBundle.Profile.Transmission.Other" xml:space="preserve"><value>převodovka: {0}</value></data>
-  <data name="VehicleStarterBundle.Status.NotLoaded" xml:space="preserve"><value>Balíček pro vozidlo nelze použít bez načtených dat.</value></data>
   <data name="VehicleStarterBundle.Status.NoSelectedItems" xml:space="preserve"><value>Balíček pro vozidlo neobsahoval žádné vybrané položky.</value></data>
-  <data name="VehicleStarterBundle.Status.NoNewItems" xml:space="preserve"><value>Balíček pro vozidlo už neměl žádné nové položky k doplnění.</value></data>
   <data name="VehicleStarterBundle.Status.SaveFailedPrefix" xml:space="preserve"><value>Balíček pro vozidlo se nepodařilo uložit</value></data>
   <data name="VehicleStarterBundle.Status.AddedPart.Maintenance" xml:space="preserve"><value>{0}× servis</value></data>
   <data name="VehicleStarterBundle.Status.AddedPart.Maintenance.One" xml:space="preserve"><value>{0}× servisní úkon</value></data>
@@ -2539,9 +2536,7 @@ Stav: {5}</value></data>
   <data name="VehicleStarterBundle.Status.Added.One" xml:space="preserve"><value>Balíček pro vozidlo přidal {0} položku: {1}.</value></data>
   <data name="VehicleStarterBundle.Status.Added.Few" xml:space="preserve"><value>Balíček pro vozidlo přidal {0} položky: {1}.</value></data>
   <data name="VehicleStarterBundle.Status.Added.Other" xml:space="preserve"><value>Balíček pro vozidlo přidal {0} položek: {1}.</value></data>
-  <data name="MaintenanceTemplates.Status.NotLoaded" xml:space="preserve"><value>Doporučené šablony nelze použít bez načtených dat.</value></data>
   <data name="MaintenanceTemplates.Status.NoSelectedItems" xml:space="preserve"><value>Doporučené šablony neobsahovaly žádné vybrané servisní plány.</value></data>
-  <data name="MaintenanceTemplates.Status.NoNewItems" xml:space="preserve"><value>Doporučené šablony už neměly žádné nové servisní plány k doplnění.</value></data>
   <data name="MaintenanceTemplates.Status.SaveFailedPrefix" xml:space="preserve"><value>Doporučené šablony se nepodařilo uložit</value></data>
   <data name="MaintenanceTemplates.Status.Added.One" xml:space="preserve"><value>Byl přidán 1 doporučený servisní plán.</value></data>
   <data name="MaintenanceTemplates.Status.Added.Few" xml:space="preserve"><value>Byly přidány {0} doporučené servisní plány.</value></data>

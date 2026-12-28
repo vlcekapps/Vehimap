@@ -23,6 +23,8 @@ public sealed partial class RecordWorkspaceViewModel : WorkspaceViewModelBase
     }
 
     public string WindowTitle => Root.RecordWindowTitle;
+    public string RecordPriceLabel => LF("RecordEditor.PriceLabel", Root.CurrentCurrency);
+    public string RecordPriceName => LF("RecordEditor.PriceName", Root.CurrentCurrency);
     public ObservableCollection<VehicleRecordItemViewModel> SelectedVehicleRecords { get; } = [];
     public ObservableCollection<VehicleRecordItemViewModel> VisibleRecordItems { get; } = [];
     internal Func<string, Task<bool>>? ConfirmAttachmentReplacement { get; set; }

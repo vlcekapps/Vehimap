@@ -343,229 +343,86 @@ public sealed partial class MainWindowViewModel
         return true;
     }
 
-    internal async Task<string> ApplyVehicleStarterBundleAsync(string vehicleId, IReadOnlyList<VehicleStarterBundleTemplate> items)
+    internal VehicleStarterBundleDialogViewModel BuildBundleDialog(
+        VehicleStarterBundlePreview preview, bool maintenanceOnly, Func<bool> isCurrent)
     {
-        if (BlockActionDuringWrite()) return ShellStatus;
-        if (_dataRoot is null)
+        var vehicle = GetSelectedVehicleModel();
+        var root = _dataRoot;
+        var dialog = maintenanceOnly
+            ? VehicleStarterBundleDialogViewModel.CreateMaintenanceTemplates(preview, CurrentCulturePreferences, CurrentUnitPreferences)
+            : new VehicleStarterBundleDialogViewModel(preview, CurrentCulturePreferences, CurrentUnitPreferences, CurrentCurrency);
+        dialog.CommitAsync = items =>
         {
-            return LO("VehicleStarterBundle.Status.NotLoaded");
-        }
+            if (!isCurrent() || root != _dataRoot || vehicle is null || vehicle.Id != preview.VehicleId
+                || vehicle != GetSelectedVehicleModel() || IsRestoreSuspended)
+                return Task.FromResult(new BundleSaveOutcome(false, LO("VehicleStarterBundle.Status.VehicleChanged")));
 
-        if (SelectedVehicle?.Id != vehicleId || !_dataSet.Vehicles.Any(vehicle => vehicle.Id == vehicleId))
-            return LO("VehicleStarterBundle.Status.VehicleChanged");
+            return CommitBundleAsync(preview.VehicleId, items, maintenanceOnly);
+        };
+        return dialog;
+    }
 
-        if (items.Count == 0)
-        {
-            return LO("VehicleStarterBundle.Status.NoSelectedItems");
-        }
+    private async Task<BundleSaveOutcome> CommitBundleAsync(
+        string vehicleId, IReadOnlyList<VehicleStarterBundleTemplate> items, bool maintenanceOnly)
+    {
+        if (BlockActionDuringWrite()) return new(false, ShellStatus);
+        if (!CanUseDataActions || _dataRoot is null)
+            return new(false, LO("VehicleStarterBundle.Status.VehicleChanged"));
+        if (items.Count == 0 || (maintenanceOnly && items.Any(item => item.Section != VehicleStarterBundleSection.Maintenance)))
+            return new(false, LO(maintenanceOnly ? "MaintenanceTemplates.Status.NoSelectedItems" : "VehicleStarterBundle.Status.NoSelectedItems"));
 
-        var maintenanceKeys = _dataSet.MaintenancePlans
-            .Where(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal))
-            .Select(item => NormalizeBundleKey(item.Title))
-            .Where(static item => !string.IsNullOrWhiteSpace(item))
-            .ToHashSet(StringComparer.Ordinal);
+        // Check the whole selection before touching the session. A duplicate must
+        // not silently discard a user's changes or partially apply the bundle.
+        if (VehicleStarterBundleService.FindDuplicateIndex(_dataSet, vehicleId, items) is { } duplicate)
+            return new(false, LFO("VehicleStarterBundle.Validation.Duplicate", items[duplicate].Title), duplicate);
 
-        var recordKeys = _dataSet.Records
-            .Where(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal))
-            .Select(item => BuildBundleRecordKey(item.RecordType, item.Title))
-            .Where(static item => !string.IsNullOrWhiteSpace(item))
-            .ToHashSet(StringComparer.Ordinal);
-
-        var reminderKeys = _dataSet.Reminders
-            .Where(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal))
-            .Select(item => BuildBundleReminderKey(item.Title, item.RepeatMode))
-            .Where(static item => !string.IsNullOrWhiteSpace(item))
-            .ToHashSet(StringComparer.Ordinal);
-
-        var rollbackDataSet = CloneDataSet(_dataSet);
-        var addedMaintenance = 0;
-        var addedRecords = 0;
-        var addedReminders = 0;
-
+        var rollback = CloneDataSet(_dataSet);
         foreach (var item in items)
         {
             switch (item.Section)
             {
                 case VehicleStarterBundleSection.Maintenance:
-                {
-                    var titleVariants = VehicleStarterBundleService.GetKnownTemplateTitleVariants(item.Title);
-                    var key = NormalizeBundleKey(item.Title);
-                    if (string.IsNullOrWhiteSpace(key) || titleVariants.Any(title => maintenanceKeys.Contains(NormalizeBundleKey(title))))
-                    {
-                        break;
-                    }
-
                     _dataSet.MaintenancePlans.Add(new MaintenancePlan(
-                        GenerateLegacyId(_dataSet.MaintenancePlans.Select(entry => entry.Id)),
-                        vehicleId,
-                        item.Title.Trim(),
-                        item.IntervalKm.Trim(),
-                        item.IntervalMonths.Trim(),
-                        string.Empty,
-                        string.Empty,
-                        true,
-                        item.Note.Trim()));
-                    maintenanceKeys.Add(key);
-                    addedMaintenance++;
+                        GenerateLegacyId(_dataSet.MaintenancePlans.Select(entry => entry.Id)), vehicleId,
+                        item.Title, item.IntervalKm, item.IntervalMonths, string.Empty, string.Empty, true, item.Note));
                     break;
-                }
                 case VehicleStarterBundleSection.Record:
-                {
-                    var recordType = KnownValueOptions.NormalizeRecordTypeValue(item.RecordType);
-                    var key = BuildBundleRecordKey(recordType, item.Title);
-                    var titleVariants = VehicleStarterBundleService.GetKnownTemplateTitleVariants(item.Title);
-                    if (string.IsNullOrWhiteSpace(key) || titleVariants.Any(title => recordKeys.Contains(BuildBundleRecordKey(recordType, title))))
-                    {
-                        break;
-                    }
-
                     _dataSet.Records.Add(new VehicleRecord(
-                        GenerateLegacyId(_dataSet.Records.Select(entry => entry.Id)),
-                        vehicleId,
-                        recordType,
-                        item.Title.Trim(),
-                        item.Provider.Trim(),
-                        item.ValidFrom.Trim(),
-                        item.ValidTo.Trim(),
-                        item.Price.Trim(),
-                        VehicleRecordAttachmentMode.Managed,
-                        string.Empty,
-                        item.Note.Trim()));
-                    recordKeys.Add(key);
-                    addedRecords++;
+                        GenerateLegacyId(_dataSet.Records.Select(entry => entry.Id)), vehicleId,
+                        item.RecordType, item.Title, item.Provider, item.ValidFrom, item.ValidTo, item.Price,
+                        VehicleRecordAttachmentMode.Managed, string.Empty, item.Note));
                     break;
-                }
                 case VehicleStarterBundleSection.Reminder:
-                {
-                    var repeatMode = KnownValueOptions.NormalizeReminderRepeatModeValue(item.RepeatMode);
-                    var key = BuildBundleReminderKey(item.Title, repeatMode);
-                    var titleVariants = VehicleStarterBundleService.GetKnownTemplateTitleVariants(item.Title);
-                    if (string.IsNullOrWhiteSpace(key) || titleVariants.Any(title => reminderKeys.Contains(BuildBundleReminderKey(title, repeatMode))))
-                    {
-                        break;
-                    }
-
                     _dataSet.Reminders.Add(new VehicleReminder(
-                        GenerateLegacyId(_dataSet.Reminders.Select(entry => entry.Id)),
-                        vehicleId,
-                        item.Title.Trim(),
-                        item.DueDate.Trim(),
-                        item.ReminderDays.Trim(),
-                        repeatMode,
-                        item.Note.Trim()));
-                    reminderKeys.Add(key);
-                    addedReminders++;
+                        GenerateLegacyId(_dataSet.Reminders.Select(entry => entry.Id)), vehicleId,
+                        item.Title, item.DueDate, item.ReminderDays, item.RepeatMode, item.Note));
                     break;
-                }
             }
         }
 
-        var addedCount = addedMaintenance + addedRecords + addedReminders;
-        if (addedCount == 0)
-        {
-            return LO("VehicleStarterBundle.Status.NoNewItems");
-        }
-
-        if (!await PersistDataAndRestoreSelectionAsync(
-                vehicleId,
-                DetailTabIndex,
-                rollbackDataSet: rollbackDataSet,
-                setFailureStatus: status => VehicleDetailWorkspace.VehicleEditorStatus = status,
-                failureFocus: DesktopFocusTarget.VehicleDetailPrimaryAction,
-                failurePrefix: LO("VehicleStarterBundle.Status.SaveFailedPrefix")))
-        {
-            return VehicleDetailWorkspace.VehicleEditorStatus;
-        }
-        SelectedVehicle = FindById(Vehicles, item => item.Id, vehicleId);
+        string? status = null;
+        var saved = await PersistDataAndRestoreSelectionAsync(
+            vehicleId, maintenanceOnly ? MaintenanceTabIndex : DetailTabIndex,
+            rollbackDataSet: rollback,
+            setFailureStatus: message => status = message,
+            setRefreshWarning: message => status = message,
+            failurePrefix: LO(maintenanceOnly ? "MaintenanceTemplates.Status.SaveFailedPrefix" : "VehicleStarterBundle.Status.SaveFailedPrefix"));
+        if (!saved) return new(false, status ?? LO("Persistence.GenericSaveFailed"));
+        if (status is not null) return new(true, status);
+        if (maintenanceOnly) return new(true, FormatPlural("MaintenanceTemplates.Status.Added", items.Count, items.Count));
 
         var parts = new List<string>();
-        if (addedMaintenance > 0)
+        foreach (var section in items.GroupBy(item => item.Section))
         {
-            parts.Add(FormatPlural("VehicleStarterBundle.Status.AddedPart.Maintenance", addedMaintenance, addedMaintenance));
-        }
-
-        if (addedRecords > 0)
-        {
-            parts.Add(FormatPlural("VehicleStarterBundle.Status.AddedPart.Record", addedRecords, addedRecords));
-        }
-
-        if (addedReminders > 0)
-        {
-            parts.Add(FormatPlural("VehicleStarterBundle.Status.AddedPart.Reminder", addedReminders, addedReminders));
-        }
-
-        return FormatPlural("VehicleStarterBundle.Status.Added", addedCount, addedCount, string.Join(", ", parts));
-    }
-
-    internal async Task<string> ApplyMaintenanceTemplatesAsync(string vehicleId, IReadOnlyList<VehicleStarterBundleTemplate> items)
-    {
-        if (BlockActionDuringWrite()) return ShellStatus;
-        if (_dataRoot is null)
-        {
-            return LO("MaintenanceTemplates.Status.NotLoaded");
-        }
-
-        if (SelectedVehicle?.Id != vehicleId || !_dataSet.Vehicles.Any(vehicle => vehicle.Id == vehicleId))
-            return LO("VehicleStarterBundle.Status.VehicleChanged");
-
-        var maintenanceItems = items
-            .Where(item => item.Section == VehicleStarterBundleSection.Maintenance)
-            .ToList();
-
-        if (maintenanceItems.Count == 0)
-        {
-            return LO("MaintenanceTemplates.Status.NoSelectedItems");
-        }
-
-        var maintenanceKeys = _dataSet.MaintenancePlans
-            .Where(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal))
-            .Select(item => NormalizeBundleKey(item.Title))
-            .Where(static item => !string.IsNullOrWhiteSpace(item))
-            .ToHashSet(StringComparer.Ordinal);
-
-        var rollbackDataSet = CloneDataSet(_dataSet);
-        var addedMaintenance = 0;
-        foreach (var item in maintenanceItems)
-        {
-            var titleVariants = VehicleStarterBundleService.GetKnownTemplateTitleVariants(item.Title);
-            var key = NormalizeBundleKey(item.Title);
-            if (string.IsNullOrWhiteSpace(key) || titleVariants.Any(title => maintenanceKeys.Contains(NormalizeBundleKey(title))))
+            var key = section.Key switch
             {
-                continue;
-            }
-
-            _dataSet.MaintenancePlans.Add(new MaintenancePlan(
-                GenerateLegacyId(_dataSet.MaintenancePlans.Select(entry => entry.Id)),
-                vehicleId,
-                item.Title.Trim(),
-                item.IntervalKm.Trim(),
-                item.IntervalMonths.Trim(),
-                string.Empty,
-                string.Empty,
-                true,
-                item.Note.Trim()));
-            maintenanceKeys.Add(key);
-            addedMaintenance++;
+                VehicleStarterBundleSection.Maintenance => "VehicleStarterBundle.Status.AddedPart.Maintenance",
+                VehicleStarterBundleSection.Record => "VehicleStarterBundle.Status.AddedPart.Record",
+                _ => "VehicleStarterBundle.Status.AddedPart.Reminder"
+            };
+            parts.Add(FormatPlural(key, section.Count(), section.Count()));
         }
-
-        if (addedMaintenance == 0)
-        {
-            return LO("MaintenanceTemplates.Status.NoNewItems");
-        }
-
-        if (!await PersistDataAndRestoreSelectionAsync(
-                vehicleId,
-                MaintenanceTabIndex,
-                rollbackDataSet: rollbackDataSet,
-                setFailureStatus: status => MaintenanceEditorStatus = status,
-                failureFocus: DesktopFocusTarget.MaintenanceList,
-                failurePrefix: LO("MaintenanceTemplates.Status.SaveFailedPrefix")))
-        {
-            return MaintenanceEditorStatus;
-        }
-        SelectedVehicle = FindById(Vehicles, item => item.Id, vehicleId);
-
-        return FormatPlural("MaintenanceTemplates.Status.Added", addedMaintenance, addedMaintenance);
+        return new(true, FormatPlural("VehicleStarterBundle.Status.Added", items.Count, items.Count, string.Join(", ", parts)));
     }
 
     internal void SetVehicleStarterBundleStatus(string message)
@@ -771,12 +628,4 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    private static string NormalizeBundleKey(string value) =>
-        string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim().ToUpperInvariant();
-
-    private static string BuildBundleRecordKey(string recordType, string title) =>
-        $"{NormalizeBundleKey(recordType)}|{NormalizeBundleKey(title)}";
-
-    private static string BuildBundleReminderKey(string title, string repeatMode) =>
-        $"{NormalizeBundleKey(title)}|{NormalizeBundleKey(KnownValueOptions.NormalizeReminderRepeatModeValue(repeatMode))}";
 }

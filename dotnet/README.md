@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Balíček pro vozidlo a doporučené šablony
+
+Nabídka po založení vozidla, menu Vozidlo, detail a doporučení v Údržbě sdílejí dialog. Kontrolují se jen zaškrtnuté položky. Celý výběr projde kontrolou před prvním zásahem do dat. Při kolizi nebo selhání zápisu se nic nepřidá. Po úspěšném zápisu se chyba následného obnovení přehledu hlásí jako varování, ne jako výzva k novému zápisu.
+
+Kontrola úložiště zahrnuje testy `Starter_bundle_`. S běžícím Appiem spusťte `pwsh -NoProfile -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Bundle`. Oba scénáře vyžadují izolovanou kopii aplikace, volnou klávesnici a schránku. [Ruční ověření](docs/ACCESSIBILITY.md#vehicle-bundle-and-recommended-templates).
+
 ## Dokončení údržby před betou
 
 Dokončení z Údržby i Dashboardu používá společný životní cyklus dialogových editorů. Plán a volitelný záznam historie se ukládají jedním zápisem. Selhání zápisu ponechá formulář otevřený, chyba při následné aktualizaci přehledů už nevyvolá nový zápis. Při opravě výchozích údajů použijte editor plánu.

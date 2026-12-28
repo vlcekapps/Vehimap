@@ -141,10 +141,8 @@ public sealed partial class MaintenanceWorkspaceViewModel : WorkspaceViewModelBa
             : Root.BuildMaintenanceTemplatePreview(Root.SelectedVehicle.Id);
     }
 
-    public Task<string> ApplyMaintenanceTemplatesAsync(string vehicleId, IReadOnlyList<VehicleStarterBundleTemplate> items) =>
-        Root.SelectedVehicle is null
-            ? Task.FromResult(L("MaintenanceWorkspace.Status.SelectVehicleFirst"))
-            : Root.ApplyMaintenanceTemplatesAsync(vehicleId, items);
+    internal VehicleStarterBundleDialogViewModel BuildTemplateDialog(VehicleStarterBundlePreview preview, Func<bool> isCurrent) =>
+        Root.BuildBundleDialog(preview, maintenanceOnly: true, isCurrent);
 
     public MaintenanceCompletionDialogViewModel? BuildMaintenanceCompletionDialogViewModel()
     {

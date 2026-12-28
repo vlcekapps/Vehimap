@@ -9,6 +9,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Změněno
 
+- Balíček pro vozidlo a doporučené šablony údržby se zavřou až po úspěšném zápisu. Chybná nebo duplicitní položka se označí a fokus přejde na pole k opravě. Při chybě zápisu se zachovají úpravy i zaškrtnutí.
+- U dokladů je uvedena měna a formát platnosti. Balíček respektuje nastavení čísel, vzdálenosti i jazyka a rozpoznává shodné šablony i po změně jazyka. V úzkém okně se seznam a formulář zobrazí pod sebou.
+
 - Při dokončení údržby se formulář zavře až po uložení. Pokud zápis selže, zůstanou v něm vyplněné údaje. U ceny je uvedená měna a čtečka má u data k dispozici název vozidla a úkonu.
 - Dokončení údržby už neposune poslední servis na dřívější datum ani nižší stav tachometru. Rozhoduje poslední provedení téhož úkonu, nikoli novější tankování. Z Dashboardu se po zavření formuláře vrátíte do seznamu termínů.
 - V přehledu závad jsou plánovaný termín a skutečné provedení opravy oddělené. Při propojení s historií lze zkontrolovat práci, tachometr, cenu i poznámku, aniž by vznikl další náklad.

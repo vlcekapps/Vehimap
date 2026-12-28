@@ -1339,15 +1339,21 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         Assert.Contains(preview.Items, item => item.Section == VehicleStarterBundleSection.Record && item.Title == "Povinné ručení");
         Assert.Contains(preview.Items, item => item.Section == VehicleStarterBundleSection.Reminder && item.Title.Contains("kontrola", StringComparison.CurrentCultureIgnoreCase));
 
-        var message = await viewModel.ApplyVehicleStarterBundleAsync("veh_1", preview.Items);
+        var dialog = viewModel.VehicleDetailWorkspace.BuildBundleDialog(preview, () => true);
+        await dialog.SaveCommand.ExecuteAsync(null);
+        var message = dialog.SavedMessage;
 
         Assert.Contains("Balíček pro vozidlo přidal", message);
         Assert.Contains(dataStore.CurrentDataSet.MaintenancePlans, item => item.VehicleId == "veh_1" && item.Title == "Motorový olej a filtr");
         Assert.Contains(dataStore.CurrentDataSet.Records, item => item.VehicleId == "veh_1" && item.Title == "Povinné ručení" && item.AttachmentMode == VehicleRecordAttachmentMode.Managed);
         Assert.Contains(dataStore.CurrentDataSet.Reminders, item => item.VehicleId == "veh_1" && item.Title.Contains("kontrola", StringComparison.CurrentCultureIgnoreCase));
 
-        var secondMessage = await viewModel.ApplyVehicleStarterBundleAsync("veh_1", preview.Items);
-        Assert.Equal("Balíček pro vozidlo už neměl žádné nové položky k doplnění.", secondMessage);
+        Assert.Empty(viewModel.BuildVehicleStarterBundlePreview("veh_1").Items);
+        var stale = viewModel.VehicleDetailWorkspace.BuildBundleDialog(preview, () => true);
+        await stale.SaveCommand.ExecuteAsync(null);
+        Assert.True(stale.IsEditing);
+        Assert.NotEmpty(stale.ErrorMessage);
+        Assert.Equal(1, dataStore.SaveCalls);
     }
 
     [Fact]
@@ -1393,7 +1399,9 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
                 string.Empty)
         };
 
-        var message = await viewModel.ApplyVehicleStarterBundleAsync("veh_1", items);
+        var dialog = viewModel.VehicleDetailWorkspace.BuildBundleDialog(new("veh_1", "Milena", "", items), () => true);
+        await dialog.SaveCommand.ExecuteAsync(null);
+        var message = dialog.SavedMessage;
 
         Assert.Contains("Balíček pro vozidlo přidal", message);
         var savedRecord = Assert.Single(dataStore.CurrentDataSet.Records);
@@ -1419,7 +1427,9 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         Assert.NotEmpty(preview.Items);
         Assert.All(preview.Items, item => Assert.Equal(VehicleStarterBundleSection.Maintenance, item.Section));
 
-        var message = await viewModel.ApplyMaintenanceTemplatesAsync("veh_1", preview.Items);
+        var dialog = viewModel.MaintenanceWorkspace.BuildTemplateDialog(preview, () => true);
+        await dialog.SaveCommand.ExecuteAsync(null);
+        var message = dialog.SavedMessage;
 
         Assert.Contains("doporučených servisních plánů", message, StringComparison.CurrentCulture);
         Assert.Contains(dataStore.CurrentDataSet.MaintenancePlans, item => item.VehicleId == "veh_1" && item.Title == "Motorový olej a filtr");
@@ -1427,8 +1437,12 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
         Assert.Empty(dataStore.CurrentDataSet.Reminders);
         Assert.Equal(DesktopTabIndexes.Maintenance, viewModel.SelectedVehicleTabIndex);
 
-        var secondMessage = await viewModel.ApplyMaintenanceTemplatesAsync("veh_1", preview.Items);
-        Assert.Equal("Doporučené šablony už neměly žádné nové servisní plány k doplnění.", secondMessage);
+        Assert.Empty(viewModel.BuildMaintenanceTemplatePreview("veh_1").Items);
+        var stale = viewModel.MaintenanceWorkspace.BuildTemplateDialog(preview, () => true);
+        await stale.SaveCommand.ExecuteAsync(null);
+        Assert.True(stale.IsEditing);
+        Assert.NotEmpty(stale.ErrorMessage);
+        Assert.Equal(1, dataStore.SaveCalls);
     }
 
     public void Dispose()

@@ -221,9 +221,11 @@ public sealed class DesktopAccessibilityLabelTests
                 string.Empty));
 
         Assert.Equal("Vlastní typ", recordItem.RecordType);
-        Assert.Equal("Vlastní typ", recordItem.ToTemplate().RecordType);
+        Assert.Null(recordItem.Validate(out var record));
+        Assert.Equal("Vlastní typ", record.RecordType);
         Assert.Equal("Každý rok", reminderItem.RepeatMode);
-        Assert.Equal("Každý rok", reminderItem.ToTemplate().RepeatMode);
+        Assert.Null(reminderItem.Validate(out var reminder));
+        Assert.Equal("Každý rok", reminder.RepeatMode);
     }
 
     [Fact]
@@ -252,7 +254,8 @@ public sealed class DesktopAccessibilityLabelTests
 
         item.IntervalDistance = "100";
 
-        Assert.Equal("161", item.ToTemplate().IntervalKm);
+        Assert.Null(item.Validate(out var plan));
+        Assert.Equal("161", plan.IntervalKm);
     }
 
     [Fact]
@@ -741,8 +744,9 @@ public sealed class DesktopAccessibilityLabelTests
         Assert.Contains("AutomationProperties.Name=\"{i18n:Loc VehicleStarterBundle.CloseName}\"", bundleXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"ApplyBundleButton\"", bundleXaml);
         Assert.DoesNotMatch("[ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž]", bundleXaml);
-        Assert.Contains("Key.Escape", bundleCodeBehind);
-        Assert.Contains("Key.S", bundleCodeBehind);
+        Assert.Contains("EditorDialogFocusHelpers.CreateLifecycle<VehicleStarterBundleDialogViewModel>", bundleCodeBehind);
+        Assert.Contains("_lifecycle.SaveAndCloseIfValidAsync()", bundleCodeBehind);
+        Assert.Contains("AutomationProperties.AutomationId=\"BundleStatusText\"", bundleXaml);
         Assert.Contains("Key.A", bundleCodeBehind);
         Assert.Contains("Key.Space", bundleCodeBehind);
         Assert.Contains("KeyboardAccessibilityHelper.ShouldSkipGlobalShortcut(e)", bundleCodeBehind);
@@ -1237,7 +1241,8 @@ public sealed class DesktopAccessibilityLabelTests
         Assert.Contains("dialog.ShowDialog<bool?>(owner)", code);
         Assert.Contains("dialog.ShowDialog<bool?>(_activeWorkspaceWindow ?? this)", code);
         Assert.Contains("OfferPendingVehicleStarterBundleAsync(owner)", code);
-        Assert.Contains("dialog.ShowDialog<VehicleStarterBundleDialogResult?>(owner)", code);
+        Assert.Contains("dialog.ShowDialog<bool>(owner)", code);
+        Assert.Contains("workspace.SetVehicleStarterBundleStatus(draft.SavedMessage)", code);
         Assert.Contains("_activeWorkspaceWindow = previousWorkspaceWindow;", code);
         Assert.Contains("workspace.TryRequestFocus(target)", code);
     }
@@ -1788,7 +1793,7 @@ public sealed class DesktopAccessibilityLabelTests
             ["DeleteMaintenanceButton"] = "odstraní vybraný servisní plán",
             ["DeleteRecordButton"] = "odstraní vybraný doklad",
             ["MoveRecordToManagedButton"] = "spravovanou přílohou",
-            ["ApplyBundleButton"] = "vybrané položky balíčku k aktuálnímu vozidlu"
+            ["ApplyBundleButton"] = "uloží všechny zaškrtnuté položky najednou"
         };
         var requiredBoundHelpText = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -1908,6 +1913,12 @@ public sealed class DesktopAccessibilityLabelTests
             ["MaintenanceCompletionDateBox"] = "True",
             ["MaintenanceCompletionOdometerBox"] = "{Binding RequiresOdometer}",
             ["MaintenanceEditorTitleBox"] = "True",
+            ["BundleMaintenanceTitleBox"] = "True",
+            ["BundleRecordTitleBox"] = "True",
+            ["BundleRecordTypeBox"] = "True",
+            ["BundleReminderTitleBox"] = "True",
+            ["BundleReminderDaysBox"] = "True",
+            ["BundleReminderDueDateBox"] = "True",
             ["RecordEditorTitleBox"] = "True",
             ["RecordEditorTypeBox"] = "True",
             ["ReminderEditorDaysBox"] = "True",

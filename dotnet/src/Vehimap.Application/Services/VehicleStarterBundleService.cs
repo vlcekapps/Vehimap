@@ -166,20 +166,57 @@ public sealed class VehicleStarterBundleService
             string.Equals(item.Title, value, StringComparison.Ordinal)
             || string.Equals(BuildMaintenanceTemplateDisplayName(item), value, StringComparison.Ordinal));
 
-    public static IReadOnlyList<string> GetKnownTemplateTitleVariants(string title)
-    {
-        var key = ResolveTemplateKeyByAnyLocalizedTitle(title);
-        if (key is null)
-        {
-            return [title];
-        }
+    // Do not concatenate user-editable fields: a title or a custom type can contain '|'.
+    private readonly record struct ItemKey(VehicleStarterBundleSection Section, string Title, string Qualifier);
 
-        return
-        [
-            title,
-            EnglishTemplateLocalizer.GetString(key),
-            CzechTemplateLocalizer.GetString(key)
-        ];
+    private static readonly IReadOnlyDictionary<string, string> KnownTitles = BuildTitleLookup();
+
+    private static IReadOnlyDictionary<string, string> BuildTitleLookup()
+    {
+        var titles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var legacy in MaintenanceTemplateKeys.Keys.Concat(RecordTemplateKeys.Keys).Concat(ReminderTemplateKeys.Keys))
+        {
+            if (ResolveTemplateKeyByLegacyTitle(legacy) is not { } key) continue;
+            titles[legacy] = legacy;
+            titles[EnglishTemplateLocalizer.GetString(key)] = legacy;
+            titles[CzechTemplateLocalizer.GetString(key)] = legacy;
+        }
+        return titles;
+    }
+
+    private static ItemKey Key(VehicleStarterBundleSection section, string title, string qualifier = "")
+    {
+        var normalized = title.Trim();
+        var value = section switch
+        {
+            VehicleStarterBundleSection.Record => LegacyKnownValueDisplayService.FormatRecordType(qualifier, CzechTemplateLocalizer),
+            VehicleStarterBundleSection.Reminder => LegacyKnownValueDisplayService.FormatReminderRepeatMode(qualifier, CzechTemplateLocalizer),
+            _ => string.Empty
+        };
+        return new(section, NormalizeKey(KnownTitles.GetValueOrDefault(normalized, normalized)), NormalizeKey(value));
+    }
+
+    private static ItemKey Key(VehicleStarterBundleTemplate item) =>
+        Key(item.Section, item.Title, item.Section == VehicleStarterBundleSection.Record ? item.RecordType : item.RepeatMode);
+
+    private static HashSet<ItemKey> ExistingKeys(VehimapDataSet data, string vehicleId)
+    {
+        var keys = new HashSet<ItemKey>();
+        foreach (var plan in data.MaintenancePlans.Where(plan => plan.VehicleId == vehicleId))
+            keys.Add(Key(VehicleStarterBundleSection.Maintenance, plan.Title));
+        foreach (var record in data.Records.Where(record => record.VehicleId == vehicleId))
+            keys.Add(Key(VehicleStarterBundleSection.Record, record.Title, record.RecordType));
+        foreach (var reminder in data.Reminders.Where(reminder => reminder.VehicleId == vehicleId))
+            keys.Add(Key(VehicleStarterBundleSection.Reminder, reminder.Title, reminder.RepeatMode));
+        return keys;
+    }
+
+    public static int? FindDuplicateIndex(VehimapDataSet data, string vehicleId, IReadOnlyList<VehicleStarterBundleTemplate> items)
+    {
+        var keys = ExistingKeys(data, vehicleId);
+        for (var index = 0; index < items.Count; index++)
+            if (!keys.Add(Key(items[index]))) return index;
+        return null;
     }
 
     public VehicleStarterBundlePreview BuildPreview(VehimapDataSet dataSet, string vehicleId, DateOnly today)
@@ -191,56 +228,16 @@ public sealed class VehicleStarterBundleService
         }
 
         var meta = dataSet.VehicleMetaEntries.FirstOrDefault(item => string.Equals(item.VehicleId, vehicleId, StringComparison.Ordinal));
-        var items = new List<VehicleStarterBundleTemplate>();
-        items.AddRange(GetMissingMaintenanceTemplates(dataSet, vehicle, meta));
-        items.AddRange(GetMissingRecordTemplates(dataSet, vehicle));
-        items.AddRange(GetMissingReminderTemplates(dataSet, vehicle, today));
+        var keys = ExistingKeys(dataSet, vehicleId);
+        var items = GetRecommendedMaintenanceTemplates(vehicle, meta)
+            .Concat(IsRoadVehicleCategory(vehicle.Category) ? RoadRecordTemplates : GenericRecordTemplates)
+            .Concat(GetReminderTemplates(vehicle, today))
+            .Where(item => keys.Add(Key(item)))
+            .Select(item => LocalizeTemplate(item, _localizer))
+            .ToList();
 
         return new VehicleStarterBundlePreview(
-            vehicle.Id,
-            vehicle.Name,
-            BuildProfileLabel(vehicle, meta, _localizer),
-            items.Select(item => LocalizeTemplate(item, _localizer)).ToList());
-    }
-
-    private static IReadOnlyList<VehicleStarterBundleTemplate> GetMissingMaintenanceTemplates(VehimapDataSet dataSet, Vehicle vehicle, VehicleMeta? meta)
-    {
-        var existingTitles = dataSet.MaintenancePlans
-            .Where(item => string.Equals(item.VehicleId, vehicle.Id, StringComparison.Ordinal))
-            .Select(item => NormalizeKey(item.Title))
-            .Where(static item => !string.IsNullOrWhiteSpace(item))
-            .ToHashSet(StringComparer.Ordinal);
-
-        return GetRecommendedMaintenanceTemplates(vehicle, meta)
-            .Where(template => !GetKnownTemplateTitleVariants(template.Title).Any(title => existingTitles.Contains(NormalizeKey(title))))
-            .ToList();
-    }
-
-    private static IReadOnlyList<VehicleStarterBundleTemplate> GetMissingRecordTemplates(VehimapDataSet dataSet, Vehicle vehicle)
-    {
-        var existingKeys = dataSet.Records
-            .Where(item => string.Equals(item.VehicleId, vehicle.Id, StringComparison.Ordinal))
-            .Select(item => BuildRecordKey(item.RecordType, item.Title))
-            .Where(static item => !string.IsNullOrWhiteSpace(item))
-            .ToHashSet(StringComparer.Ordinal);
-
-        var templates = IsRoadVehicleCategory(vehicle.Category) ? RoadRecordTemplates : GenericRecordTemplates;
-        return templates
-            .Where(template => !GetKnownTemplateTitleVariants(template.Title).Any(title => existingKeys.Contains(BuildRecordKey(template.RecordType, title))))
-            .ToList();
-    }
-
-    private static IReadOnlyList<VehicleStarterBundleTemplate> GetMissingReminderTemplates(VehimapDataSet dataSet, Vehicle vehicle, DateOnly today)
-    {
-        var existingKeys = dataSet.Reminders
-            .Where(item => string.Equals(item.VehicleId, vehicle.Id, StringComparison.Ordinal))
-            .Select(item => BuildReminderKey(item.Title, item.RepeatMode))
-            .Where(static item => !string.IsNullOrWhiteSpace(item))
-            .ToHashSet(StringComparer.Ordinal);
-
-        return GetReminderTemplates(vehicle, today)
-            .Where(template => !GetKnownTemplateTitleVariants(template.Title).Any(title => existingKeys.Contains(BuildReminderKey(title, template.RepeatMode))))
-            .ToList();
+            vehicle.Id, vehicle.Name, BuildProfileLabel(vehicle, meta, _localizer), items);
     }
 
     private static IReadOnlyList<VehicleStarterBundleTemplate> GetRecommendedMaintenanceTemplates(Vehicle vehicle, VehicleMeta? meta)
@@ -436,27 +433,6 @@ public sealed class VehicleStarterBundleService
             : null;
     }
 
-    private static string? ResolveTemplateKeyByAnyLocalizedTitle(string title)
-    {
-        var normalizedTitle = NormalizeKey(title);
-        foreach (var legacyTitle in MaintenanceTemplateKeys.Keys.Concat(RecordTemplateKeys.Keys).Concat(ReminderTemplateKeys.Keys))
-        {
-            var key = ResolveTemplateKeyByLegacyTitle(legacyTitle);
-            if (key is null)
-            {
-                continue;
-            }
-
-            if (NormalizeKey(legacyTitle) == normalizedTitle
-                || NormalizeKey(EnglishTemplateLocalizer.GetString(key)) == normalizedTitle
-                || NormalizeKey(CzechTemplateLocalizer.GetString(key)) == normalizedTitle)
-            {
-                return key;
-            }
-        }
-
-        return null;
-    }
 
     private static string LocalizeMaintenanceCategory(string value, IAppLocalizer localizer) =>
         value switch
@@ -791,25 +767,6 @@ public sealed class VehicleStarterBundleService
     private static string NormalizeKey(string? value) =>
         (value ?? string.Empty).Trim().ToLowerInvariant();
 
-    private static string BuildRecordKey(string? recordType, string? title)
-    {
-        var normalizedType = NormalizeKey(recordType);
-        var normalizedTitle = NormalizeKey(title);
-        return string.IsNullOrWhiteSpace(normalizedType) || string.IsNullOrWhiteSpace(normalizedTitle)
-            ? string.Empty
-            : $"{normalizedType}|{normalizedTitle}";
-    }
-
-    private static string BuildReminderKey(string? title, string? repeatMode)
-    {
-        var normalizedTitle = NormalizeKey(title);
-        if (string.IsNullOrWhiteSpace(normalizedTitle))
-        {
-            return string.Empty;
-        }
-
-        return $"{normalizedTitle}|{NormalizeKey(repeatMode)}";
-    }
 
     private static bool MatchesLocalizedValue(string? value, params string[] resourceKeys)
     {
