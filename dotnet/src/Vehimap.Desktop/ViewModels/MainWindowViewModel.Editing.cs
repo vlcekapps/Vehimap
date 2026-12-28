@@ -617,7 +617,8 @@ public sealed partial class MainWindowViewModel
         Action<string>? setFailureStatus = null,
         DesktopFocusTarget? failureFocus = null,
         bool requireVehicleSelection = true,
-        string? failurePrefix = null)
+        string? failurePrefix = null,
+        Action<string>? setRefreshWarning = null)
     {
         if (_dataRoot is null)
         {
@@ -656,6 +657,23 @@ public sealed partial class MainWindowViewModel
 
         // The transaction has committed. Refresh from that snapshot instead of
         // reopening storage and treating a failed read as a failed write.
+        try
+        {
+            RefreshCommittedEdit(vehicleId, tabIndex, requireVehicleSelection, historyId, fuelId, reminderId, maintenanceId, recordId);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Refresh after save failed: {0}", ex.GetType().Name);
+            _lastEditWriteStatus = null;
+            ShellStatus = LO("Persistence.SavedRefreshFailed");
+            setRefreshWarning?.Invoke(ShellStatus);
+        }
+        return true;
+    }
+
+    private void RefreshCommittedEdit(string vehicleId, int tabIndex, bool requireVehicleSelection,
+        string? historyId, string? fuelId, string? reminderId, string? maintenanceId, string? recordId)
+    {
         _session.RestoreDataSet(_dataSet);
         RefreshShellFromSessionState(vehicleId, tabIndex);
         if (_lastEditWriteStatus is not null && ShellStatus == _lastEditWriteStatus)
@@ -666,7 +684,7 @@ public sealed partial class MainWindowViewModel
         if (!requireVehicleSelection || SelectedVehicle?.Id != vehicleId)
         {
             RequestBackgroundRefresh();
-            return true;
+            return;
         }
 
         SelectedVehicleTabIndex = tabIndex;
@@ -684,7 +702,6 @@ public sealed partial class MainWindowViewModel
         });
 
         RequestBackgroundRefresh();
-        return true;
     }
 
     private static VehimapDataSet CloneDataSet(VehimapDataSet source) => source.Copy();

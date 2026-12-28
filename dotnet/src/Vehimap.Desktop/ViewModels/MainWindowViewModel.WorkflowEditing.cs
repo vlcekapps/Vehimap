@@ -278,6 +278,16 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        var linkedRepair = _editingHistoryId is null ? null : _dataSet.Repairs.FirstOrDefault(r =>
+            r.VehicleId == SelectedVehicle.Id && r.State == VehicleRepair.Repaired && r.HistoryEntryId == _editingHistoryId);
+        if (linkedRepair is not null && VehimapValueParser.TryParseEventDate(linkedRepair.ReportedDate, out var reported)
+            && VehimapValueParser.TryParseEventDate(eventDate, out var completed) && completed < reported)
+        {
+            HistoryEditorStatus = LWF("Repairs.Error.LinkedDate", linkedRepair.Title, FormatDateForDisplay(reported));
+            RequestFocus(DesktopFocusTarget.HistoryEditorDate);
+            return;
+        }
+
         if (eventType.Length == 0)
         {
             HistoryEditorStatus = LO(wasUnplannedRepair
@@ -323,6 +333,8 @@ public sealed partial class MainWindowViewModel
         var wasNew = _editingHistoryId is null;
         var rollbackDataSet = CloneDataSet(_dataSet);
         UpsertHistoryEntry(updatedEntry);
+        if (linkedRepair is not null)
+            _dataSet.Repairs[_dataSet.Repairs.IndexOf(linkedRepair)] = linkedRepair with { Resolution = eventType };
         if (!await PersistDataAndRestoreSelectionAsync(
                 SelectedVehicle.Id,
                 HistoryTabIndex,

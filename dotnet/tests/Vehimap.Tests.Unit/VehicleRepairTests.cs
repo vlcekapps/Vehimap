@@ -37,6 +37,24 @@ public sealed class VehicleRepairTests
         Assert.Equal(overdue, Assert.Single(service.BuildAudit(data, new DateOnly(2026, 9, 21))).Title);
     }
 
+    [Theory]
+    [InlineData(RepairAction.Edit)]
+    [InlineData(RepairAction.Reschedule)]
+    public void Unchanged_schedule_does_not_discard_reason_or_add_an_event(RepairAction action)
+    {
+        var data = Data();
+        var service = Service();
+        var original = service.Apply(data, Change(), Now);
+        var exception = Assert.Throws<RepairValidationException>(() =>
+            service.Apply(data, Change(action, original.Id) with { PlannedDate = "2026-09-20", Reason = "Parts delayed" }, Now));
+        Assert.Equal("Repairs.Error.UnchangedSchedule", exception.ResourceKey);
+        Assert.Same(original, Assert.Single(data.Repairs));
+        Assert.Empty(original.ScheduleChanges);
+        var edited = service.Apply(data, Change(RepairAction.Edit, original.Id) with { Reason = "", Title = "New title" }, Now);
+        Assert.Empty(edited.ScheduleChanges);
+        Assert.Equal("New title", edited.Title);
+    }
+
     [Fact]
     public void Reschedule_retains_dates_and_completion_before_due_creates_exactly_one_history()
     {
@@ -113,7 +131,7 @@ public sealed class VehicleRepairTests
             RepairChange? saved = null;
             var fail = true;
             var model = new RepairEditorViewModel(RepairAction.Complete, "v", repair, [], culture, new AppUnitPreferences(unit, "l"),
-                c => { saved = c; return Task.FromResult<string?>(fail ? "Test failure" : null); });
+                c => { saved = c; return Task.FromResult(fail ? RepairSaveResult.Failed("Test failure") : new RepairSaveResult(repair.Id, null)); });
             var requests = new List<DesktopFocusTarget>();
             model.FocusRequested += requests.Add;
             model.CompletedDate = date; model.Odometer = "100"; model.Cost = cost; model.Reason = "Moje oprava";

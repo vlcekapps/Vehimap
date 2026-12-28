@@ -1042,10 +1042,11 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [InlineData("detail")]
     public void Pending_repairs_support_modal_create_reschedule_and_complete_when_appium_is_available(string origin)
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason)) throw new InvalidOperationException(reason);
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true)) throw new InvalidOperationException(reason);
         using var session = startedSession!;
         var original = ReadPersistedData(session);
-        Assert.Equal("VehicleListBox", session.WaitForFocusedAutomationId(12, "VehicleListBox"));
+        session.WaitForMainWindowForeground();
+        session.WaitForPopulatedListFocus("VehicleListBox");
         if (origin == "menu") session.ClickMenuItem("VehicleMenuRoot", "OpenRepairsMenuItem");
         else
         {
@@ -1089,8 +1090,14 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         session.ClickByAccessibilityId("RescheduleRepairButton");
         session.WithinWindow("RepairEditorWindow");
         Assert.Equal("RepairPlannedDateBox", session.WaitForFocusedAutomationId(12, "RepairPlannedDateBox"));
-        session.ReplaceTextByAccessibilityId("RepairPlannedDateBox", "30.9.2026");
+        Assert.Equal("Nový termín opravy", session.GetNameByAccessibilityId("RepairPlannedDateBox"));
+        Assert.Contains("Appium: závada topení", session.GetNameByAccessibilityId("RepairContextText"));
         session.ReplaceTextByAccessibilityId("RepairReasonBox", "Čekání na náhradní díl");
+        session.SendKeysToActiveElement(Keys.Control + "s");
+        Assert.Equal("RepairPlannedDateBox", session.WaitForFocusedAutomationId(12, "RepairPlannedDateBox"));
+        Assert.Contains("nezměnil", session.GetNameByAccessibilityId("RepairEditorStatusText"));
+        Assert.Empty(Assert.Single(ReadPersistedData(session).Repairs).ScheduleChanges);
+        session.ReplaceTextByAccessibilityId("RepairPlannedDateBox", "30.9.2026");
         session.SendKeysToActiveElement(Keys.Control + "s");
         session.WaitForElementToDisappearByAccessibilityId("SaveRepairButton");
         session.WithinWindow("RepairsWindow");
@@ -1098,6 +1105,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         session.ClickByAccessibilityId("CompleteRepairButton");
         session.WithinWindow("RepairEditorWindow");
         Assert.Equal("RepairHistoryBox", session.WaitForFocusedAutomationId(12, "RepairHistoryBox"));
+        Assert.Contains("CZK", session.GetNameByAccessibilityId("RepairCostBox"));
         session.ReplaceTextByAccessibilityId("RepairCompletedDateBox", "21.9.2026");
         session.ReplaceTextByAccessibilityId("RepairCostBox", "2500,50");
         session.ReplaceTextByAccessibilityId("RepairReasonBox", "Appium: oprava topení");
@@ -1108,8 +1116,14 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         var repair = Assert.Single(persisted.Repairs);
         Assert.Equal("repaired", repair.State);
         Assert.Equal("30.09.2026", repair.PlannedDate);
-        Assert.Single(repair.ScheduleChanges);
+        Assert.Equal("Čekání na náhradní díl", Assert.Single(repair.ScheduleChanges).Reason);
         Assert.Equal("2500.5", persisted.HistoryEntries.Single(h => h.Id == repair.HistoryEntryId).Cost);
+        var detail = session.CopyTextByAccessibilityId("RepairDetailBox");
+        Assert.Contains("Appium: oprava topení", detail);
+        Assert.Contains("Kč", detail);
+        var compact = string.Concat(detail.Where(c => !char.IsWhiteSpace(c)));
+        Assert.Contains("21.9.2026", compact.Replace(".09.", ".9.", StringComparison.Ordinal));
+        Assert.Contains("30.9.2026", compact.Replace(".09.", ".9.", StringComparison.Ordinal));
         Assert.Equal(original.HistoryEntries.Count + 1, persisted.HistoryEntries.Count);
         Assert.Equal(original.MaintenancePlans, persisted.MaintenancePlans);
         session.ClickByAccessibilityId("NewRepairButton");

@@ -111,9 +111,15 @@ public sealed class VehicleRepairService(IAppLocalizer localizer)
             updated = original! with { State = VehicleRepair.Repaired, HistoryEntryId = history.Id, Resolution = history.EventType };
         }
         Require(updated is not null, "Repairs.Error.Missing");
-        if (original is not null && original.PlannedDate != updated!.PlannedDate)
-            updated = updated with { ScheduleChanges = [.. original.ScheduleChanges,
-                new RepairScheduleChange(now.ToString("O"), original.PlannedDate, updated.PlannedDate, change.Reason.Trim())] };
+        if (original is not null && change.Action is RepairAction.Edit or RepairAction.Reschedule)
+        {
+            var changed = !SameScheduleDate(original.PlannedDate, updated!.PlannedDate);
+            Require(changed || (change.Action == RepairAction.Edit && string.IsNullOrWhiteSpace(change.Reason)),
+                "Repairs.Error.UnchangedSchedule");
+            if (changed)
+                updated = updated with { ScheduleChanges = [.. original.ScheduleChanges,
+                    new RepairScheduleChange(now.ToString("O"), original.PlannedDate, updated.PlannedDate, change.Reason.Trim())] };
+        }
         // Only mutate the candidate dataset after every validation has succeeded.
         if (history is not null && string.IsNullOrEmpty(change.ExistingHistoryId)) data.HistoryEntries.Add(history);
         if (original is null) data.Repairs.Add(updated!);
@@ -148,6 +154,11 @@ public sealed class VehicleRepairService(IAppLocalizer localizer)
         }
         return result;
     }
+
+    public static bool SameScheduleDate(string first, string second) =>
+        string.IsNullOrWhiteSpace(first) && string.IsNullOrWhiteSpace(second)
+        || VehimapValueParser.TryParseEventDate(first, out var left)
+            && VehimapValueParser.TryParseEventDate(second, out var right) && left == right;
 
     private static string CanonicalDate(string value)
     {

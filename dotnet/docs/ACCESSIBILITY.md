@@ -71,6 +71,13 @@ fields, a heading, live validation status and scrollable forms. Only Shift+Tab
 from the first logical field cycles to Cancel; other fields keep their normal
 order. The detail entry has a short visible label and a full accessible name.
 
+On completion, the history selector describes the fault and original schedule.
+Existing entries have distinct numbered labels with the date, work, odometer
+and price when present. Tab reaches a read-only preview including the note;
+fields for a new history entry are hidden until that option is selected again.
+Rescheduling to the same date retains the draft and focuses the new date field.
+The history editor also targets the date if it precedes the fault's discovery.
+
 The [pending repairs evidence](accessibility-evidence/2026-09-09-pending-repairs.md)
 records two live Appium paths and their limits. Manual NVDA/Narrator speech,
 contrast and scaled-layout checks remain required; passing driver assertions

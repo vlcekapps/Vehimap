@@ -26,6 +26,10 @@ Regrese `ExportFileSafetyTests` jsou součástí `Test-DotnetStorageNightlyGate.
 
 ## Navigace a úpravy před betou
 
+Při otevření závady z auditu se při zobrazení okna znovu ověřuje vozidlo a ID závady. Záznam provedené práce se propojuje podle ID, ne podle přeloženého popisku. Uložený plánovaný termín se nepřepisuje skutečným datem. Popis opravy vychází z historie a při opravě historie se obě strany vazby uloží společně.
+
+Profil `pwsh -NoProfile -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile PendingRepairs` používá izolovanou aplikaci a testuje cesty z menu i detailu vozidla. Na rozdíl od profilu `Repairs` jde o závady čekající na opravu, ne o přímé zapsání neplánované opravy do historie.
+
 Potvrzení odstranění identifikuje vozidlo názvem, značkou, modelem a SPZ. Počet závad zahrnuje i uzavřené. Před zápisem se znovu kontroluje vlastník záznamu, náhledy šablon zachovávají ID vozidla a dokončení údržby ověřuje i původní plán.
 
 Zápisy nastavení a evidence nesmějí současně ukládat tutéž datovou sadu. Při chybě nastavení se vracejí jen jeho hodnoty. Úklid spravovaných příloh následuje až po zápisu; SQLite při něm porovnává uložené odkazy pod zámkem. Při konfliktu se soubory neodstraňují. Regrese pokrývá také `Test-DotnetStorageNightlyGate.ps1`.

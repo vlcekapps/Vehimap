@@ -170,6 +170,8 @@ Desktopová nightly 2.0 navíc nabízí **Vozidlo -> Zaznamenat neplánovanou op
 
 Pro závady čekající na servis má desktopová nightly 2.0 samostatné **Vozidlo -> Závady a plánované opravy**, dostupné také z detailu vozidla. Zadejte závadu, datum zjištění a případně termín opravy. Audit upozorní zvolený počet dní před termínem (výchozí hodnota je 7) i po jeho uplynutí, bez systémových oznámení. Termín můžete přesunout, zaznamenat provedení opravy nebo důvod, proč opravit nelze. Dokončenou opravu lze propojit s již existující historií místo druhého zápisu stejné ceny. Pravidelná údržba zůstává oddělená.
 
+Při volbě **Oprava provedena** můžete ze seznamu vybrat již zapsanou práci. Zkontrolujte datum, tachometr, cenu a v náhledu také poznámku. Nabízí se jen dosud nepropojené záznamy téhož vozidla od data zjištění závady. Skutečné datum a popis práce můžete později opravit v Historii. Datum nesmí předcházet zjištění závady.
+
 ### Tankování A Náklady
 
 Vehimap eviduje tankování, místo tankování, detail paliva, cenu a tachometr. Umí dopočítat spotřebu, cenu za litr a upozornit na podezřelé záznamy.

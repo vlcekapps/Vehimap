@@ -16,20 +16,36 @@ public sealed partial class RepairEditorViewModel : ObservableObject
     private readonly VehicleRepair? _repair;
     private readonly AppCulturePreferences _culture;
     private readonly AppUnitPreferences _units;
-    private readonly Func<RepairChange, Task<string?>> _save;
+    private readonly Func<RepairChange, Task<RepairSaveResult>> _save;
+    private readonly Dictionary<string, VehicleHistoryEntry> _entries = new(StringComparer.Ordinal);
+    private readonly RepairHistoryDisplay _historyDisplay;
     private readonly AppDateFormatService _dates = new();
     private readonly AppNumberFormatService _numbers = new();
     public event Action<DesktopFocusTarget>? FocusRequested;
     public bool IsEditing { get; private set; } = true;
-    public string? SavedRepairId { get; set; }
+    public string? SavedRepairId { get; private set; }
+    public string? SaveWarning { get; private set; }
     public bool IsDefinition => _action is RepairAction.Create or RepairAction.Edit;
     public bool IsReschedule => _action == RepairAction.Reschedule;
     public bool HasPlannedDate => IsDefinition || IsReschedule;
     public bool IsCompletion => _action == RepairAction.Complete;
-    public bool HasReason => !IsDefinition || _action == RepairAction.Edit;
+    public bool HasReason => NeedsNewHistory || IsReschedule || _action == RepairAction.CannotRepair
+        || _action == RepairAction.Edit && (!string.IsNullOrWhiteSpace(Reason) || ScheduleChanged);
+    private bool ScheduleChanged => _repair is not null &&
+        (string.IsNullOrWhiteSpace(PlannedDate) ? !string.IsNullOrWhiteSpace(_repair.PlannedDate)
+        : _dates.TryParseDate(PlannedDate, _culture, out var day)
+            && !VehicleRepairService.SameScheduleDate(_repair.PlannedDate, VehimapValueParser.FormatCanonicalEventDate(day)));
     public bool NeedsNewHistory => IsCompletion && string.IsNullOrEmpty(SelectedHistory?.Value);
+    public bool HasLinkedHistory => IsCompletion && !NeedsNewHistory;
+    public string LinkedHistoryDetail => HasLinkedHistory && _entries.TryGetValue(SelectedHistory.Value, out var entry)
+        ? _historyDisplay.Detail(entry) : string.Empty;
     public bool RequiresReason => NeedsNewHistory || _action == RepairAction.CannotRepair;
-    public string ReasonLabel => L(IsCompletion ? "Repairs.Work" : "Repairs.Reason");
+    public string ReasonLabel => L(IsCompletion ? "Repairs.Work" : _action == RepairAction.CannotRepair
+        ? "Repairs.Reason" : "Repairs.ScheduleReason");
+    public string PlannedDateLabel => L(IsReschedule ? "Repairs.NewDate" : "Repairs.PlannedDate");
+    public string CostLabel { get; }
+    public string Context { get; }
+    public bool HasContext => Context.Length > 0;
     public string Heading => L(_action switch
     {
         RepairAction.Create => "Repairs.Action.Create",
@@ -52,9 +68,9 @@ public sealed partial class RepairEditorViewModel : ObservableObject
     [ObservableProperty] private string repairTitle = "";
     [ObservableProperty] private string description = "";
     [ObservableProperty] private string reportedDate = "";
-    [ObservableProperty] private string plannedDate = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasReason))] private string plannedDate = "";
     [ObservableProperty] private string reminderDays = "7";
-    [ObservableProperty] private string reason = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasReason))] private string reason = "";
     [ObservableProperty] private string completedDate = "";
     [ObservableProperty] private string odometer = "";
     [ObservableProperty] private string cost = "";
@@ -62,20 +78,32 @@ public sealed partial class RepairEditorViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NeedsNewHistory))]
     [NotifyPropertyChangedFor(nameof(RequiresReason))]
+    [NotifyPropertyChangedFor(nameof(HasLinkedHistory), nameof(LinkedHistoryDetail), nameof(HasReason))]
     private LocalizedOptionViewModel selectedHistory;
 
     public RepairEditorViewModel(RepairAction action, string vehicleId, VehicleRepair? repair,
         IEnumerable<VehicleHistoryEntry> history, AppCulturePreferences culture, AppUnitPreferences units,
-        Func<RepairChange, Task<string?>> save)
+        Func<RepairChange, Task<RepairSaveResult>> save, string currency = AppCurrencyFormatService.DefaultCurrency)
     {
         _action = action; _vehicleId = vehicleId; _repair = repair; _culture = culture; _units = units; _save = save;
+        _historyDisplay = new RepairHistoryDisplay(culture, units, currency);
+        CostLabel = DesktopLocalization.LiveLocalizer.Format("Repairs.Cost", AppCurrencyFormatService.NormalizeCurrency(currency));
         RepairTitle = repair?.Title ?? ""; Description = repair?.Description ?? "";
         ReportedDate = DisplayDate(repair?.ReportedDate ?? VehimapValueParser.FormatCanonicalEventDate(DateOnly.FromDateTime(DateTime.Today)));
         PlannedDate = DisplayDate(repair?.PlannedDate ?? "");
+        Context = repair is null || IsDefinition ? "" :
+            DesktopLocalization.LiveLocalizer.Format("Repairs.Context", repair.Title, ReportedDate,
+                PlannedDate.Length == 0 ? L("Repairs.NoDate") : PlannedDate);
         ReminderDays = _numbers.FormatDecimal(repair?.ReminderDays ?? 7, _culture, 0);
         CompletedDate = _dates.FormatDate(DateOnly.FromDateTime(DateTime.Today), _culture);
-        HistoryOptions = new[] { new LocalizedOptionViewModel("", L("Repairs.NewHistory")) }
-            .Concat(history.Select(h => new LocalizedOptionViewModel(h.Id, $"{DisplayDate(h.EventDate)}: {h.EventType}"))).ToArray();
+        var options = new List<LocalizedOptionViewModel> { new("", L("Repairs.NewHistory")) };
+        foreach (var entry in history)
+        {
+            if (!_entries.TryAdd(entry.Id, entry)) continue;
+            options.Add(new LocalizedOptionViewModel(entry.Id, DesktopLocalization.LiveLocalizer.Format(
+                "Repairs.HistoryChoice", options.Count, _historyDisplay.Summary(entry))));
+        }
+        HistoryOptions = options;
         selectedHistory = HistoryOptions[0];
     }
 
@@ -98,6 +126,9 @@ public sealed partial class RepairEditorViewModel : ObservableObject
             if (!string.IsNullOrEmpty(planned) && VehimapValueParser.TryParseEventDate(planned, out var due)
                 && VehimapValueParser.TryParseEventDate(reported, out var start) && due < start)
                 throw new RepairInputException("Repairs.Error.PlannedDate", DesktopFocusTarget.RepairPlannedDate);
+            if ((IsReschedule || _action == RepairAction.Edit && !string.IsNullOrWhiteSpace(Reason))
+                && VehicleRepairService.SameScheduleDate(_repair!.PlannedDate, planned))
+                throw new RepairInputException("Repairs.Error.UnchangedSchedule", DesktopFocusTarget.RepairPlannedDate);
             var days = _repair?.ReminderDays ?? 7;
             if (IsDefinition)
             {
@@ -125,14 +156,16 @@ public sealed partial class RepairEditorViewModel : ObservableObject
                     throw new RepairInputException("Repairs.Error.Cost", DesktopFocusTarget.RepairCost);
                 amount = value.ToString("0.##", CultureInfo.InvariantCulture);
             }
-            var error = await _save(new RepairChange(_action, _vehicleId, _repair?.Id, RepairTitle, Description,
-                reported, planned, days, Reason, completed, km, amount, SelectedHistory?.Value ?? ""));
-            if (error is not null)
+            var result = await _save(new RepairChange(_action, _vehicleId, _repair?.Id, RepairTitle, Description,
+                reported, planned, days, HasReason ? Reason : "", completed, km, amount, SelectedHistory?.Value ?? ""));
+            if (result.RepairId is null)
             {
-                Status = error;
+                Status = result.Message ?? L("Repairs.Error.Save");
                 FocusRequested?.Invoke(FirstField);
                 return;
             }
+            SavedRepairId = result.RepairId;
+            SaveWarning = result.Message;
             IsEditing = false;
         }
         catch (RepairInputException ex)

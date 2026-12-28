@@ -9,6 +9,9 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Změněno
 
+- V přehledu závad jsou plánovaný termín a skutečné provedení opravy oddělené. Při propojení s historií lze zkontrolovat práci, tachometr, cenu i poznámku, aniž by vznikl další náklad.
+- Úprava historie už nemůže posunout provedenou opravu před zjištění závady. Změna popisu se uloží i k závadě. Přesun na stejný den vrátí fokus na termín a ponechá rozepsaný důvod.
+- Pokud se po úspěšném zápisu nepodaří obnovit přehled, Vehimap oznámí uložení a doporučí znovu načíst data místo opakování zápisu.
 - Před nahrazením spravované přílohy dokladu Vehimap zobrazí původní i novou cestu. Výchozí volbou je Zrušit. Klávesa Esc vrátí fokus na pole cesty a zachová rozpracované změny.
 - Nový externí odkaz musí vést k existujícímu souboru mimo spravované přílohy. Starší nedostupný odkaz nebrání změně údajů dokladu. Databázi, zálohu ani balíček Vehimapu už nelze vybrat jako novou spravovanou kopii.
 - Zavření nadřazeného okna už nezahodí rozpracované změny v editoru, nastavení, dokončení údržby ani výběr položek balíčku vozidla. Pokud se zavření editoru nepodaří, můžete dál upravovat a ukládat.

@@ -53,6 +53,8 @@ try {
         'Replacing_a_same_name_attachment'
         'Switching_to_external_path'
         'AttachmentReplacement_'
+        'Repair_workspace_'
+        'VehicleRepairTests'
         'Attachment_switch_to_empty_external_path'
         'Attachment_clear_external_path'
         'Deleting_a_vehicle_only_removes'

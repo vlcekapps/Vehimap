@@ -104,6 +104,13 @@ long names. Keep the original display settings and restore them after the run.
     liště` / `Ctrl+Shift+Y` as the supported screen-reader path.
 12. Export calendar, service book HTML, cost TSV/HTML and printable vehicle
     report; verify labels, units and user-entered data preservation.
+13. In Faults and planned repairs, reschedule to the same date. Check the
+    error, focus on the new date and preservation of the reason. Complete
+    a fault using one of two same-day history entries with similar names.
+    Listen for the fault context, item number, units and price. Tab to read
+    the note and Shift+Tab back. Switch to new work and back, checking the
+    tab order and retained draft. Verify actual and planned dates after save.
+    In History try a date before discovery; check the spoken error and focus.
 
 ## Destructive Actions And Failed Writes
 

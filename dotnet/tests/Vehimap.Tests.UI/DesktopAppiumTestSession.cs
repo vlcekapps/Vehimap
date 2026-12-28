@@ -104,6 +104,15 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         WaitUntil(() => _driver.FindElement(By.XPath(
             $"{WindowScope}//*[@AutomationId='{listId}']//ListItem[@IsSelected='True' or @IsSelected='true' or @IsSelected='1']")), 12);
 
+    public void WaitForPopulatedListFocus(string listId)
+    {
+        // Windows can expose focus on the list or its selected row, which has no AutomationId.
+        var list = WaitForElementByAccessibilityId(listId);
+        var row = GetSelectedListItem(listId);
+        WaitUntilCondition(() => IsElementFocused(list) || IsElementFocused(row),
+            $"Expected focus on {listId} or its selected item.");
+    }
+
     public IWebElement ClickSelectedListItem(string listId)
     {
         // A pointer click focuses a row, not necessarily its list. Keep the actual UIA

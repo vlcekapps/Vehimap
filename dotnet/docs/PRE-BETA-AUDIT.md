@@ -623,6 +623,15 @@ Windows verification, local build `2.0.0-nightly.local.20261227190935`:
 
 Windows verification, local `2.0.0-nightly.local.20261228100909`: 1,165 unit, 151 compatibility and 37 UI configuration tests passed. The solution skipped 74 opt-in UI cases. The separate storage gate passed 139 compatibility and 133 unit cases (overlap with the solution); MSBuild retried a copy while the first test host was finishing. The published license, installer checksum and metadata checks passed without installing the package. Live Appium Documents passed 1/1 on this build, including validation, Escape, Ctrl+S, confirmation, SQLite and file contents. No test app remained running. Local evidence: `dotnet/artifacts/windows-ui/ecfe53108cd04caca8275efe4b138fd4/windows-ui.trx`. NVDA, Narrator and native macOS/Linux runs are not covered by this result.
 
+## 28 December 2026: pending repairs and linked history
+
+- Completing a repair now identifies the original fault and lets the user inspect the selected work, including notes, before linking it. The preview is read-only. Switching back to a new history entry preserves the draft. The completed row uses the actual work date; the detail also retains the planned date and rescheduling reasons.
+- An equivalent date written differently is not a reschedule. Submitting an unchanged date in the reschedule dialog, or leaving a reason after reverting a date change in Edit, returns focus to the date instead of silently losing the reason.
+- Editing the linked history entry cannot move completion before discovery. Its description and the repair resolution are saved together and rolled back together on write failure. No existing records are rewritten on load. A refresh failure after a successful commit is a warning, not a reason to submit the same repair again. Delayed audit navigation and save check vehicle ownership again.
+- The first Windows UI run stopped at the initial focus check in both scenarios: the UIA snapshots showed the selected vehicle row with keyboard focus but no automation ID. The test now checks the foreground process and accepts either the populated vehicle list or its selected row, without activating the window or sending a corrective click.
+
+Windows verification, local `2.0.0-nightly.local.20261228103156`: 1,174 unit, 151 compatibility and 37 UI configuration tests passed; the solution skipped 74 opt-in UI cases. The storage gate repeated 139 compatibility and 154 unit cases. The published license, installer checksum and metadata checks passed without installation. After the test-only focus correction, the 37 UI configuration tests passed again and live Appium `PendingRepairs` passed 2/2 from vehicle detail and menu (local evidence: `dotnet/artifacts/windows-ui/9954ec7493974d468af677a92a79616b/windows-ui.trx`). These live cases create new work. Linking existing work is covered by SQLite and headless dialog tests; [manual speech checks](accessibility/manual-test-protocol.md) with NVDA and Narrator and native non-Windows testing remain pending.
+
 ## Remaining Validation Before Beta
 
 The archive/package follow-up and its 9-10 September verification are recorded in

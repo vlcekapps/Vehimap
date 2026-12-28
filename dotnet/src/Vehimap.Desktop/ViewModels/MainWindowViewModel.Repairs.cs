@@ -21,33 +21,38 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    internal RepairsWindowViewModel? BuildRepairsModel()
+    internal RepairsWindowViewModel? BuildRepairsModel(string? repairId = null)
     {
         if (SelectedVehicle is null || HasPendingEdits) return null;
         var vehicleId = SelectedVehicle.Id;
+        // The audit request is dispatched after selection and the target may have changed.
+        if (repairId is not null && !_dataSet.Repairs.Any(r => r.VehicleId == vehicleId && r.Id == repairId))
+        {
+            NavigationTargetMissing();
+            return null;
+        }
         return new RepairsWindowViewModel(vehicleId, SelectedVehicle.Name, () => _dataSet,
             async change =>
             {
-                if (BlockActionDuringWrite()) return ShellStatus;
+                if (BlockActionDuringWrite()) return RepairSaveResult.Failed(ShellStatus);
+                if (SelectedVehicle?.Id != vehicleId || change.VehicleId != vehicleId)
+                    return RepairSaveResult.Failed(LO("Repairs.Error.Vehicle"));
                 var rollback = CloneDataSet(_dataSet);
+                VehicleRepair saved;
                 try
                 {
-                    new VehicleRepairService(DesktopLocalization.LiveLocalizer).Apply(_dataSet, change, DateTimeOffset.UtcNow);
-                    string? error = null;
-                    var success = await PersistDataAndRestoreSelectionAsync(vehicleId, SelectedVehicleTabIndex,
-                        rollbackDataSet: rollback, setFailureStatus: text => error = text);
-                    return success ? null : error ?? LO("Repairs.Error.Save");
+                    saved = new VehicleRepairService(DesktopLocalization.LiveLocalizer).Apply(_dataSet, change, DateTimeOffset.UtcNow);
                 }
                 catch (RepairValidationException ex)
                 {
-                    _session.RestoreDataSet(rollback);
-                    return LO(ex.ResourceKey);
+                    return RepairSaveResult.Failed(LO(ex.ResourceKey));
                 }
-                catch (Exception)
-                {
-                    _session.RestoreDataSet(rollback);
-                    return LO("Repairs.Error.Save");
-                }
-            }, CurrentCulturePreferences, CurrentUnitPreferences);
+
+                string? error = null;
+                string? warning = null;
+                var success = await PersistDataAndRestoreSelectionAsync(vehicleId, SelectedVehicleTabIndex,
+                    rollbackDataSet: rollback, setFailureStatus: text => error = text, setRefreshWarning: text => warning = text);
+                return success ? new RepairSaveResult(saved.Id, warning) : RepairSaveResult.Failed(error ?? LO("Repairs.Error.Save"));
+            }, CurrentCulturePreferences, CurrentUnitPreferences, CurrentSupportedSettings.Currency, repairId);
     }
 }

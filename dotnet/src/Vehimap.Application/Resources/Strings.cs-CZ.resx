@@ -3044,6 +3044,17 @@ Navržená akce: {6}</value></data>
   <data name="UnplannedRepair.DescriptionExample" xml:space="preserve"><value>Například výměna prasklé pružiny</value></data>
   <data name="UnplannedRepair.DescriptionRequired" xml:space="preserve"><value>Popište, jaká oprava byla provedena.</value></data>
   <data name="UnplannedRepair.Created" xml:space="preserve"><value>Neplánovaná oprava byla uložena.</value></data>
+  <data name="Repairs.Context" xml:space="preserve"><value>Závada: {0}. Zjištěno: {1}. Původní termín: {2}.</value></data>
+  <data name="Repairs.NewDate" xml:space="preserve"><value>Nový termín opravy</value></data>
+  <data name="Repairs.ScheduleReason" xml:space="preserve"><value>Důvod změny termínu (nepovinný)</value></data>
+  <data name="Repairs.HistoryChoice" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="Repairs.HistoryPreview" xml:space="preserve"><value>Vybraný záznam historie (bez vytvoření dalšího nákladu)</value></data>
+  <data name="Repairs.CompletedItem" xml:space="preserve"><value>{0}; {1}; provedeno: {2}</value></data>
+  <data name="Repairs.CompletedDetail" xml:space="preserve"><value>Provedená oprava: {0}</value></data>
+  <data name="Repairs.Resolution" xml:space="preserve"><value>Výsledek: {0}</value></data>
+  <data name="Repairs.Error.LinkedDate" xml:space="preserve"><value>Záznam patří k opravě závady „{0}“. Zadejte datum {1} nebo pozdější.</value></data>
+  <data name="Repairs.Error.UnchangedSchedule" xml:space="preserve"><value>Termín se nezměnil. Zadejte jiný termín opravy.</value></data>
+  <data name="Persistence.SavedRefreshFailed" xml:space="preserve"><value>Změny jsou uložené, ale přehled se nepodařilo obnovit. Před další úpravou znovu načtěte data.</value></data>
   <data name="Repairs.Title" xml:space="preserve">
     <value>Závady a plánované opravy</value>
   </data>
@@ -3078,7 +3089,7 @@ Navržená akce: {6}</value></data>
     <value>Datum zjištění</value>
   </data>
   <data name="Repairs.PlannedDate" xml:space="preserve">
-    <value>Termín opravy (při založení závady nepovinný)</value>
+    <value>Plánovaný termín opravy (nepovinný)</value>
   </data>
   <data name="Repairs.ReminderDays" xml:space="preserve">
     <value>Zobrazit v auditu tolik dní před opravou</value>
@@ -3096,13 +3107,13 @@ Navržená akce: {6}</value></data>
     <value>Tachometr ({0})</value>
   </data>
   <data name="Repairs.Cost" xml:space="preserve">
-    <value>Skutečná cena opravy</value>
+    <value>Skutečná cena opravy ({0})</value>
   </data>
   <data name="Repairs.Work" xml:space="preserve">
-    <value>Provedená práce (povinná pro nový záznam historie)</value>
+    <value>Provedená práce</value>
   </data>
   <data name="Repairs.Reason" xml:space="preserve">
-    <value>Důvod / poznámka</value>
+    <value>Proč nelze závadu opravit</value>
   </data>
   <data name="Repairs.EditorHelp" xml:space="preserve">
     <value>Ctrl+S uloží. Esc zruší bez uložení. Data zadávejte podle nastaveného jazyka.</value>
@@ -3126,16 +3137,15 @@ Navržená akce: {6}</value></data>
     <value>Nenaplánováno</value>
   </data>
   <data name="Repairs.Item" xml:space="preserve">
-    <value>{0}; {1}; termín opravy: {2}</value>
+    <value>{0}; {1}; plánovaný termín: {2}</value>
   </data>
   <data name="Repairs.Detail" xml:space="preserve">
     <value>{0}
 {1}
 Zjištěno: {2}
-Termín opravy: {3}
+Plánovaný termín opravy: {3}
 Počet dní před opravou pro zobrazení v auditu: {4}
-Stav: {5}
-Výsledek: {6}</value>
+Stav: {5}</value>
   </data>
   <data name="Repairs.ScheduleChange" xml:space="preserve">
     <value>Přesunutí termínu: {0} -&gt; {1}. {2}</value>

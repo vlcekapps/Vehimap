@@ -42,8 +42,11 @@ public partial class RepairsWindow : Window
         try
         {
             var saved = await new RepairEditorWindow(editor).ShowDialog<bool>(this);
-            _model.Refresh(editor.SavedRepairId);
-            if (saved) _model.Status = DesktopLocalization.LiveLocalizer.GetString("Repairs.Saved");
+            if (saved)
+            {
+                _model.Refresh(editor.SavedRepairId);
+                _model.Status = editor.SaveWarning ?? DesktopLocalization.LiveLocalizer.GetString("Repairs.Saved");
+            }
         }
         finally
         {
@@ -53,9 +56,9 @@ public partial class RepairsWindow : Window
     }
     internal static async Task ShowAsync(Window owner, MainWindowViewModel root, string? repairId = null)
     {
-        var model = root.BuildRepairsModel();
+        if (!owner.IsVisible) return;
+        var model = root.BuildRepairsModel(repairId);
         if (model is null) return;
-        model.Refresh(repairId);
         var previous = owner.FocusManager?.GetFocusedElement() as Control;
         if (previous is MenuItem or Menu) previous = null;
         root.IsRepairsWindowOpen = true;

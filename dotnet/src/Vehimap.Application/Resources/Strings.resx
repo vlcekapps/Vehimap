@@ -3044,6 +3044,17 @@ Suggested action: {6}</value></data>
   <data name="UnplannedRepair.DescriptionExample" xml:space="preserve"><value>For example, replacement of a broken spring</value></data>
   <data name="UnplannedRepair.DescriptionRequired" xml:space="preserve"><value>Describe the repair that was carried out.</value></data>
   <data name="UnplannedRepair.Created" xml:space="preserve"><value>The unplanned repair was saved.</value></data>
+  <data name="Repairs.Context" xml:space="preserve"><value>Fault: {0}. Discovered: {1}. Previous planned date: {2}.</value></data>
+  <data name="Repairs.NewDate" xml:space="preserve"><value>New planned repair date</value></data>
+  <data name="Repairs.ScheduleReason" xml:space="preserve"><value>Reason for changing the planned date (optional)</value></data>
+  <data name="Repairs.HistoryChoice" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="Repairs.HistoryPreview" xml:space="preserve"><value>Selected history entry (no additional cost entry)</value></data>
+  <data name="Repairs.CompletedItem" xml:space="preserve"><value>{0}; {1}; completed on {2}</value></data>
+  <data name="Repairs.CompletedDetail" xml:space="preserve"><value>Completed repair: {0}</value></data>
+  <data name="Repairs.Resolution" xml:space="preserve"><value>Resolution: {0}</value></data>
+  <data name="Repairs.Error.LinkedDate" xml:space="preserve"><value>This entry is linked to the repair of “{0}”. Enter a date on or after {1}.</value></data>
+  <data name="Repairs.Error.UnchangedSchedule" xml:space="preserve"><value>The planned date has not changed. Enter a different repair date.</value></data>
+  <data name="Persistence.SavedRefreshFailed" xml:space="preserve"><value>Changes were saved but the view could not be refreshed. Reload the data before editing again.</value></data>
   <data name="Repairs.Title" xml:space="preserve">
     <value>Faults and planned repairs</value>
   </data>
@@ -3078,7 +3089,7 @@ Suggested action: {6}</value></data>
     <value>Date discovered</value>
   </data>
   <data name="Repairs.PlannedDate" xml:space="preserve">
-    <value>Repair date (optional when creating a fault)</value>
+    <value>Planned repair date (optional)</value>
   </data>
   <data name="Repairs.ReminderDays" xml:space="preserve">
     <value>Show in audit this many days before the repair</value>
@@ -3096,13 +3107,13 @@ Suggested action: {6}</value></data>
     <value>Odometer ({0})</value>
   </data>
   <data name="Repairs.Cost" xml:space="preserve">
-    <value>Actual repair cost</value>
+    <value>Actual repair cost ({0})</value>
   </data>
   <data name="Repairs.Work" xml:space="preserve">
-    <value>Work carried out (required for a new history entry)</value>
+    <value>Work carried out</value>
   </data>
   <data name="Repairs.Reason" xml:space="preserve">
-    <value>Reason / note</value>
+    <value>Why the fault cannot be repaired</value>
   </data>
   <data name="Repairs.EditorHelp" xml:space="preserve">
     <value>Ctrl+S saves. Esc cancels without saving. Dates follow your language settings.</value>
@@ -3126,16 +3137,15 @@ Suggested action: {6}</value></data>
     <value>Not scheduled</value>
   </data>
   <data name="Repairs.Item" xml:space="preserve">
-    <value>{0}; {1}; repair date: {2}</value>
+    <value>{0}; {1}; planned repair date: {2}</value>
   </data>
   <data name="Repairs.Detail" xml:space="preserve">
     <value>{0}
 {1}
 Discovered: {2}
-Repair date: {3}
+Planned repair date: {3}
 Days before the repair to show in audit: {4}
-State: {5}
-Resolution: {6}</value>
+State: {5}</value>
   </data>
   <data name="Repairs.ScheduleChange" xml:space="preserve">
     <value>Rescheduled: {0} -&gt; {1}. {2}</value>

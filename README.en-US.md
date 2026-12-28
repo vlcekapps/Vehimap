@@ -170,6 +170,8 @@ Desktop nightly 2.0 also offers **Vehicle -> Record an unplanned repair**, avail
 
 For faults awaiting service, desktop nightly 2.0 provides **Vehicle -> Faults and planned repairs**, also available in the vehicle detail. Enter the fault, discovery date and an optional repair date. The audit flags the repair the chosen number of days before its date (7 by default) and after it becomes overdue, without desktop notifications. You can reschedule it, record completion, or explain why it cannot be repaired. A completed repair can link to an existing history entry instead of recording the same cost twice. Recurring maintenance remains separate.
 
+When you select **Repair completed**, you can choose work already recorded in History. Check the date, odometer and cost in the list, then review the note in the preview. Only unlinked entries for this vehicle dated on or after the discovery date are available. You can later correct the date and description in History. The repair date cannot precede the discovery date.
+
 ### Fuel And Costs
 
 Vehimap records fuel entries, fuel location, fuel details, total price, and odometer values. It can calculate consumption, price per liter, and warn about suspicious records.
