@@ -136,8 +136,7 @@ public sealed partial class DashboardWorkspaceViewModel : WorkspaceViewModelBase
     public MaintenanceCompletionDialogViewModel? BuildDashboardMaintenanceCompletionDialogViewModel() =>
         Root.BuildMaintenanceCompletionDialogViewModel();
 
-    public Task<string> ApplyDashboardMaintenanceCompletionAsync(MaintenanceCompletionDialogResult result) =>
-        Root.ApplyMaintenanceCompletionAsync(result);
+    internal Action CaptureMaintenanceReturn() => Root.CaptureEditorReturn(DesktopFocusTarget.DashboardTimelineList);
 
     public void SetDashboardMaintenanceStatus(string message)
     {

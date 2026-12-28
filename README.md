@@ -166,6 +166,8 @@ Běžné dokumenty a obrázky, například PDF, JPG nebo PNG, lze otevřít př�
 
 K dispozici je plán údržby, servisní historie a servisní knížka. Užitečné je to pro běžný provoz, veterány i firemní nebo pracovní vozidla.
 
+V desktopové nightly 2.0 můžete servis zapsat i zpětně. Do dokončení úkonu patří datum a stav tachometru **v den servisu**, i když jste od té doby tankovali. Tyto údaje nesmějí být nižší než při posledním provedení téhož úkonu. Chybný výchozí údaj opravte v plánu údržby. Pokud zápis selže, okno zůstane otevřené a cena i poznámka se zachovají.
+
 Desktopová nightly 2.0 navíc nabízí **Vozidlo -> Zaznamenat neplánovanou opravu**, dostupné také tlačítkem v Historii. Zapište již provedenou opravu, datum a případně tachometr, cenu a poznámku. Záznam se objeví v historii, nákladech i servisní knížce, bez zakládání pravidelného servisního plánu. Dosud neopravené závady tato akce nesleduje.
 
 Pro závady čekající na servis má desktopová nightly 2.0 samostatné **Vozidlo -> Závady a plánované opravy**, dostupné také z detailu vozidla. Zadejte závadu, datum zjištění a případně termín opravy. Audit upozorní zvolený počet dní před termínem (výchozí hodnota je 7) i po jeho uplynutí, bez systémových oznámení. Termín můžete přesunout, zaznamenat provedení opravy nebo důvod, proč opravit nelze. Dokončenou opravu lze propojit s již existující historií místo druhého zápisu stejné ceny. Pravidelná údržba zůstává oddělená.

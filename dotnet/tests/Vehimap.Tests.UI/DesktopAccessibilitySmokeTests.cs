@@ -433,7 +433,7 @@ public sealed class DesktopAccessibilitySmokeTests
             session.WaitForFocusedAutomationId(12, "MaintenanceCompletionDateBox");
             Assert.Equal("Datum provedení servisního úkonu", session.GetNameByAccessibilityId("MaintenanceCompletionDateBox"));
             Assert.Equal("Tachometr při provedení servisního úkonu v km", session.GetNameByAccessibilityId("MaintenanceCompletionOdometerBox"));
-            Assert.Equal("Cena servisního úkonu do historie", session.GetNameByAccessibilityId("MaintenanceCompletionHistoryCostBox"));
+            Assert.Equal("Cena servisního úkonu v CZK", session.GetNameByAccessibilityId("MaintenanceCompletionHistoryCostBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionHistoryNoteBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("SaveMaintenanceCompletionButton"));
             session.ClickByAccessibilityId("CancelMaintenanceCompletionButton");

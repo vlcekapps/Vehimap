@@ -1548,7 +1548,9 @@ public sealed class I18nFoundationTests
         Assert.Contains("_localizer.Format(\"MaintenanceCompletion.CompletedOdometerLabel\"", maintenanceCompletionViewModel);
         Assert.Contains("_localizer.Format(\"MaintenanceCompletion.Validation.CompletedDate\"", maintenanceCompletionViewModel);
         Assert.Contains("PlaceholderText=\"{Binding CompletedDateExample}\"", maintenanceCompletionWindow);
-        Assert.Contains("AutomationProperties.HelpText=\"{Binding CompletedDateExample}\"", maintenanceCompletionWindow);
+        Assert.Contains("AutomationProperties.HelpText=\"{Binding CompletedDateHelp}\"", maintenanceCompletionWindow);
+        Assert.Contains("_localizer.Format(\"MaintenanceCompletion.Context\", VehicleName, PlanTitle, CompletedDateExample)", maintenanceCompletionViewModel);
+        Assert.Contains("_localizer.Format(\"MaintenanceCompletion.HistoryCostName\", code)", maintenanceCompletionViewModel);
         Assert.Contains("DesktopLocalization.Localizer.GetString(\"About.Status.DiagnosticsCopied\")", aboutCodeBehind);
         Assert.Contains("DesktopLocalization.Localizer.GetString(\"About.Status.DiagnosticsCopyFailed\")", aboutCodeBehind);
         Assert.DoesNotContain("About.Status.DiagnosticsCopyFailed\", ex.Message", aboutCodeBehind);

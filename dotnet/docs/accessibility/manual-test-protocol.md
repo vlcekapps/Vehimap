@@ -111,6 +111,13 @@ long names. Keep the original display settings and restore them after the run.
     the note and Shift+Tab back. Switch to new work and back, checking the
     tab order and retained draft. Verify actual and planned dates after save.
     In History try a date before discovery; check the spoken error and focus.
+14. Open a maintenance deadline from the dashboard with Ctrl+L. Check the
+    date field's vehicle and service context, odometer unit and price currency.
+    Try an earlier date and lower reading. Verify each spoken error and focus.
+    Cancel and check the same deadline. Then save and verify the same service
+    remains selected if still listed. With a simulated write failure on test
+    data, verify that the note and cost survive, focus returns to the date and
+    one retry creates exactly one history entry.
 
 ## Destructive Actions And Failed Writes
 

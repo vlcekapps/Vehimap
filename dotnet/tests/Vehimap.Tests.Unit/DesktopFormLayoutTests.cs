@@ -151,7 +151,7 @@ public sealed partial class MainWindowViewModelEditingTests
             var model = new MaintenanceCompletionDialogViewModel(new string('V', 300), new string('P', 300),
                 new string('S', 300), true, "invalid", "1234");
             var dialog = new MaintenanceCompletionWindow { DataContext = model, Width = 360, Height = 210 };
-            var result = dialog.ShowDialog<MaintenanceCompletionDialogResult?>(owner);
+            var result = dialog.ShowDialog<bool>(owner);
             await SettleForm();
             var field = dialog.FindControl<TextBox>("MaintenanceCompletionDateBox")!;
             Assert.True(field.IsFocused);
@@ -164,7 +164,7 @@ public sealed partial class MainWindowViewModelEditingTests
             Assert.NotEmpty(model.ErrorMessage);
             CheckFormBounds(dialog, field);
             SendChord(dialog, PhysicalKey.Escape, RawInputModifiers.None);
-            Assert.Null(await result);
+            Assert.False(await result);
         });
 
     [Theory]

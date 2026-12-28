@@ -127,13 +127,12 @@ public partial class MaintenanceWorkspaceView : WorkspaceViewBase<MaintenanceWor
             DataContext = dialogViewModel
         };
 
-        var result = await dialog.ShowDialog<MaintenanceCompletionDialogResult?>(owner);
-        if (result is null || !ReferenceEquals(workspace, ViewModel))
+        var saved = await dialog.ShowDialog<bool>(owner);
+        if (!saved || !ReferenceEquals(workspace, ViewModel))
         {
             return;
         }
 
-        var message = await workspace.ApplyMaintenanceCompletionAsync(result);
-        workspace.SetMaintenanceStatus(message);
+        RequestFocus(DesktopFocusTarget.MaintenanceList);
     }
 }

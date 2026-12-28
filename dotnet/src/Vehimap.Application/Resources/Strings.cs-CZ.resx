@@ -470,8 +470,11 @@ Vozidlo: {2}
   <data name="MaintenanceCompletion.Description" xml:space="preserve"><value>Potvrďte datum a tachometr, od kterých se má plán počítat znovu. Volitelně lze záznam rovnou uložit i do historie událostí.</value></data>
   <data name="MaintenanceCompletion.FieldsName" xml:space="preserve"><value>Pole dokončení servisního úkonu</value></data>
   <data name="MaintenanceCompletion.HelpText" xml:space="preserve"><value>Dialog pro potvrzení dokončeného servisního úkonu. Ctrl+S uloží, Escape zavře bez změn.</value></data>
-  <data name="MaintenanceCompletion.HistoryCost" xml:space="preserve"><value>Cena do historie</value></data>
-  <data name="MaintenanceCompletion.HistoryCostName" xml:space="preserve"><value>Cena servisního úkonu do historie</value></data>
+  <data name="MaintenanceCompletion.HistoryCost" xml:space="preserve"><value>Cena servisního úkonu ({0})</value></data>
+  <data name="MaintenanceCompletion.HistoryCostName" xml:space="preserve"><value>Cena servisního úkonu v {0}</value></data>
+  <data name="MaintenanceCompletion.Context" xml:space="preserve"><value>Vozidlo: {0}. Servisní úkon: {1}. {2}</value></data>
+  <data name="MaintenanceCompletion.Validation.BeforeLastDate" xml:space="preserve"><value>Poslední provedení tohoto úkonu: {0}. Zadejte stejné nebo pozdější datum. Předchozí datum můžete opravit v plánu údržby.</value></data>
+  <data name="MaintenanceCompletion.Validation.BeforeLastOdometer" xml:space="preserve"><value>Při posledním provedení tohoto úkonu byl stav tachometru {0}. Zadejte stejný nebo vyšší stav. Předchozí údaj můžete opravit v plánu údržby.</value></data>
   <data name="MaintenanceCompletion.HistoryNote" xml:space="preserve"><value>Poznámka do historie</value></data>
   <data name="MaintenanceCompletion.HistoryNoteName" xml:space="preserve"><value>Poznámka servisního úkonu do historie</value></data>
   <data name="MaintenanceCompletion.SaveName" xml:space="preserve"><value>Uložit dokončení servisního úkonu</value></data>

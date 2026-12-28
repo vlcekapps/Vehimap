@@ -54,6 +54,7 @@ try {
         'Switching_to_external_path'
         'AttachmentReplacement_'
         'Repair_workspace_'
+        'Maintenance_completion_'
         'VehicleRepairTests'
         'Attachment_switch_to_empty_external_path'
         'Attachment_clear_external_path'

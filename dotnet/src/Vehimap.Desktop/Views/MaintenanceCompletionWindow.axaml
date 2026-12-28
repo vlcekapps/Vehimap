@@ -41,10 +41,10 @@
                   AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.FieldsName}"
                   AutomationProperties.AutomationId="MaintenanceCompletionFieldsScrollViewer">
       <StackPanel Spacing="8">
-        <TextBlock Text="{Binding VehicleName}"
+        <TextBlock Text="{Binding VehicleName}" TextWrapping="Wrap"
                    AutomationProperties.Name="{Binding VehicleName}"
                    AutomationProperties.AutomationId="MaintenanceCompletionVehicleText" />
-        <TextBlock FontWeight="SemiBold"
+        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"
                    Text="{Binding PlanTitle}"
                    AutomationProperties.Name="{Binding PlanTitle}"
                    AutomationProperties.AutomationId="MaintenanceCompletionPlanText" />
@@ -67,11 +67,11 @@
                    Text="{Binding CompletedDate}"
                    PlaceholderText="{Binding CompletedDateExample}"
                    AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.CompletedDateName}"
-                   AutomationProperties.HelpText="{Binding CompletedDateExample}"
+                   AutomationProperties.HelpText="{Binding CompletedDateHelp}"
                    AutomationProperties.AutomationId="MaintenanceCompletionDateBox"
                    AutomationProperties.IsRequiredForForm="True" />
 
-          <TextBlock Grid.Row="2" Margin="0,14,0,0" FontWeight="SemiBold" Text="{Binding CompletedOdometerLabel}" />
+          <TextBlock Grid.Row="2" Margin="0,14,0,0" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding CompletedOdometerLabel}" />
           <TextBox x:Name="MaintenanceCompletionOdometerBox"
                    Grid.Row="3"
                    Margin="0,6,0,0"
@@ -88,12 +88,12 @@
                     AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.AddHistoryName}"
                     AutomationProperties.AutomationId="MaintenanceCompletionAddHistoryCheckBox" />
 
-          <TextBlock IsVisible="{Binding AddHistory}" Grid.Row="5" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.HistoryCost}" />
+          <TextBlock IsVisible="{Binding AddHistory}" Grid.Row="5" Margin="0,14,0,0" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding HistoryCostLabel}" />
           <TextBox IsVisible="{Binding AddHistory}" x:Name="MaintenanceCompletionHistoryCostBox"
                    Grid.Row="6"
                    Margin="0,6,0,0"
                    Text="{Binding HistoryCost}"
-                   AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.HistoryCostName}"
+                   AutomationProperties.Name="{Binding HistoryCostName}"
                    AutomationProperties.AutomationId="MaintenanceCompletionHistoryCostBox" />
 
           <TextBlock IsVisible="{Binding AddHistory}" Grid.Row="7" Margin="0,14,0,0" FontWeight="SemiBold" Text="{i18n:Loc MaintenanceCompletion.HistoryNote}" />
@@ -121,7 +121,7 @@
               Content="{i18n:Loc Common.Save}"
               AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.SaveName}"
               AutomationProperties.AutomationId="SaveMaintenanceCompletionButton" />
-      <Button MinWidth="120"
+      <Button x:Name="CancelMaintenanceCompletionButton" MinWidth="120"
               Click="OnCancelClick"
               Content="{i18n:Loc Common.Cancel}"
               AutomationProperties.Name="{i18n:Loc MaintenanceCompletion.CancelName}"

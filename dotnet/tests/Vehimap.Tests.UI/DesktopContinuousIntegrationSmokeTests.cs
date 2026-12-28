@@ -431,7 +431,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [AppiumFact]
     public void Maintenance_workspace_opens_completion_dialog_when_appium_is_available()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
         {
             throw new InvalidOperationException(reason);
         }
@@ -450,10 +450,18 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             session.WaitForFocusedAutomationId(12, "MaintenanceCompletionDateBox");
             Assert.Equal("Datum provedení servisního úkonu", session.GetNameByAccessibilityId("MaintenanceCompletionDateBox"));
             Assert.Equal("Tachometr při provedení servisního úkonu v km", session.GetNameByAccessibilityId("MaintenanceCompletionOdometerBox"));
-            Assert.Equal("Cena servisního úkonu do historie", session.GetNameByAccessibilityId("MaintenanceCompletionHistoryCostBox"));
+            Assert.Equal("Cena servisního úkonu v CZK", session.GetNameByAccessibilityId("MaintenanceCompletionHistoryCostBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionHistoryNoteBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("SaveMaintenanceCompletionButton"));
 
+            session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "CancelMaintenanceCompletionButton");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionDateBox");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionOdometerBox");
+            session.SendKeysToActiveElement(Keys.Shift + Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionDateBox");
             session.SendKeysToActiveElement(Keys.Tab);
             session.WaitForFocusedAutomationId(12, "MaintenanceCompletionOdometerBox");
             session.SendKeysToActiveElement(Keys.Tab);
@@ -472,6 +480,36 @@ public sealed class DesktopContinuousIntegrationSmokeTests
             session.WaitForElementToDisappearByAccessibilityId("CancelMaintenanceCompletionButton");
             session.WithinWindow("MaintenanceWindow");
             session.WaitForFocusedAutomationId(12, "CompleteMaintenanceButton");
+            var before = ReadPersistedData(session);
+            session.ClickByAccessibilityId("CompleteMaintenanceButton");
+            session.WithinWindow("MaintenanceCompletionWindow");
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionDateBox");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.ReplaceFocusedText("MaintenanceCompletionOdometerBox", "122999");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.ReplaceFocusedText("MaintenanceCompletionHistoryCostBox", "2150,50");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.ReplaceFocusedText("MaintenanceCompletionHistoryNoteBox", "Appium: provedený servis");
+            session.SendKeysToActiveElement(Keys.Control + "s");
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionOdometerBox");
+            Assert.Contains("123000", string.Concat(session.GetNameByAccessibilityId("MaintenanceCompletionStatusText")
+                .Where(c => !char.IsWhiteSpace(c))));
+            Assert.Equal(before.HistoryEntries, ReadPersistedData(session).HistoryEntries);
+            session.ReplaceFocusedText("MaintenanceCompletionOdometerBox", "123400");
+            session.SendKeysToActiveElement(Keys.Control + "s");
+            session.WaitForElementToDisappearByAccessibilityId("SaveMaintenanceCompletionButton");
+            session.WithinWindow("MaintenanceWindow");
+            session.WaitForPopulatedListFocus("MaintenanceListBox");
+            var after = ReadPersistedData(session);
+            Assert.Equal(before.HistoryEntries.Count + 1, after.HistoryEntries.Count);
+            var history = Assert.Single(after.HistoryEntries, item => item.Note == "Appium: provedený servis");
+            var plan = Assert.Single(after.MaintenancePlans);
+            Assert.Equal("2150.5", history.Cost);
+            Assert.Equal("123400", history.Odometer);
+            Assert.Equal(history.VehicleId, plan.VehicleId);
+            Assert.Equal(history.EventDate, plan.LastServiceDate);
+            Assert.Equal(history.Odometer, plan.LastServiceOdometer);
             session.ClickByAccessibilityId("CloseMaintenanceWindowButton");
         }
     }
@@ -479,7 +517,7 @@ public sealed class DesktopContinuousIntegrationSmokeTests
     [AppiumFact]
     public void Dashboard_opens_maintenance_completion_dialog_when_maintenance_term_is_selected()
     {
-        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason))
+        if (!DesktopAppiumTestSession.TryStart(out var startedSession, out var reason, requireIsolation: true))
         {
             throw new InvalidOperationException(reason);
         }
@@ -487,24 +525,33 @@ public sealed class DesktopContinuousIntegrationSmokeTests
         var session = startedSession!;
         using (session)
         {
+            session.WaitForMainWindowForeground();
+            var original = ReadPersistedData(session);
             session.ClickByAccessibilityId("DashboardTabButton");
-
             Assert.NotNull(session.WaitForElementByAccessibilityId("DashboardTimelineListBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("DashboardCompleteMaintenanceButton"));
 
-            session.ClickByAccessibilityId("DashboardTimelineListBox");
-            session.SendKeysByAccessibilityId("DashboardTimelineListBox", Keys.Home);
+            // This list is in a scrolling column. The first row can be below the
+            // viewport even when Windows reports it as visible to automation.
+            for (var step = 0; step < 30 && session.GetFocusedAutomationId() != "DashboardTimelineOpenButton"; step++)
+                session.SendKeysToActiveElement(Keys.Tab);
+            session.WaitForFocusedAutomationId(12, "DashboardTimelineOpenButton");
+            session.SendKeysToActiveElement(Keys.Tab);
+            session.WaitForPopulatedListFocus("DashboardTimelineListBox");
+            session.SendKeysToActiveElement(Keys.Home);
 
             for (var attempt = 0; attempt < 12 && !session.IsEnabledByAccessibilityId("DashboardCompleteMaintenanceButton", 2); attempt++)
             {
-                session.SendKeysByAccessibilityId("DashboardTimelineListBox", Keys.ArrowDown, 2);
+                session.SendKeysToActiveElement(Keys.ArrowDown);
             }
 
             Assert.True(session.IsEnabledByAccessibilityId("DashboardCompleteMaintenanceButton"));
 
-            session.ClickByAccessibilityId("DashboardCompleteMaintenanceButton");
-
-            Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionWindow"));
+            var selected = session.GetSelectedListItem("DashboardTimelineListBox").GetAttribute("Name");
+            Assert.Contains("Motorový olej", selected);
+            session.SendKeysToActiveElement(Keys.Control + "l");
+            session.WithinWindow("MaintenanceCompletionWindow");
+            session.WaitForFocusedAutomationId(12, "MaintenanceCompletionDateBox");
             Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionDateBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionOdometerBox"));
             Assert.NotNull(session.WaitForElementByAccessibilityId("MaintenanceCompletionAddHistoryCheckBox"));
@@ -513,6 +560,11 @@ public sealed class DesktopContinuousIntegrationSmokeTests
 
             session.ClickByAccessibilityId("CancelMaintenanceCompletionButton");
             session.WaitForElementToDisappearByAccessibilityId("MaintenanceCompletionWindow");
+            session.WithinWindow("MainWindow");
+            session.WaitForPopulatedListFocus("DashboardTimelineListBox");
+            Assert.Equal(selected, session.GetSelectedListItem("DashboardTimelineListBox").GetAttribute("Name"));
+            Assert.Equal(original.MaintenancePlans, ReadPersistedData(session).MaintenancePlans);
+            Assert.Equal(original.HistoryEntries, ReadPersistedData(session).HistoryEntries);
         }
     }
 

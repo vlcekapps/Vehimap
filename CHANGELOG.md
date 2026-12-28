@@ -9,6 +9,8 @@ a projekt používá [Semantic Versioning](https://semver.org/lang/cs/).
 
 ### Změněno
 
+- Při dokončení údržby se formulář zavře až po uložení. Pokud zápis selže, zůstanou v něm vyplněné údaje. U ceny je uvedená měna a čtečka má u data k dispozici název vozidla a úkonu.
+- Dokončení údržby už neposune poslední servis na dřívější datum ani nižší stav tachometru. Rozhoduje poslední provedení téhož úkonu, nikoli novější tankování. Z Dashboardu se po zavření formuláře vrátíte do seznamu termínů.
 - V přehledu závad jsou plánovaný termín a skutečné provedení opravy oddělené. Při propojení s historií lze zkontrolovat práci, tachometr, cenu i poznámku, aniž by vznikl další náklad.
 - Úprava historie už nemůže posunout provedenou opravu před zjištění závady. Změna popisu se uloží i k závadě. Přesun na stejný den vrátí fokus na termín a ponechá rozepsaný důvod.
 - Pokud se po úspěšném zápisu nepodaří obnovit přehled, Vehimap oznámí uložení a doporučí znovu načíst data místo opakování zápisu.

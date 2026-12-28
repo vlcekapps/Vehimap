@@ -1,5 +1,11 @@
 # Vehimap Developer README
 
+## Dokončení údržby před betou
+
+Dokončení z Údržby i Dashboardu používá společný životní cyklus dialogových editorů. Plán a volitelný záznam historie se ukládají jedním zápisem. Selhání zápisu ponechá formulář otevřený, chyba při následné aktualizaci přehledů už nevyvolá nový zápis. Při opravě výchozích údajů použijte editor plánu.
+
+Testy `Maintenance_completion_` jsou součástí kontroly SQLite. S běžícím Appiem spusťte `pwsh -NoProfile -File dotnet/build/Test-DotnetWindowsUi.ps1 -Profile Maintenance`. Oba scénáře vyžadují izolovanou kopii aplikace, volnou klávesnici a schránku. [Ruční ověření přístupnosti](docs/ACCESSIBILITY.md#maintenance-completion).
+
 ## Přílohy dokladů před betou
 
 Režim přílohy určuje hodnota výčtu, ne překlad popisku. Náhrada spravované kopie vyžaduje potvrzení v editoru dokladu a následnou kontrolu zdroje. Původní soubor lze uvolnit až po úspěšném zápisu, pokud už není odkazovaný. Nový externí odkaz nesmí směřovat do stromu `attachments`, který při obnově nahrazuje záloha. Úprava ostatních údajů nemění starší odkazy.

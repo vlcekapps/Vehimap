@@ -678,8 +678,10 @@ public sealed class DesktopAccessibilityLabelTests
         Assert.Contains("Content=\"{i18n:Loc Common.Save}\"", maintenanceCompletionXaml);
         Assert.Contains("AutomationProperties.Name=\"{i18n:Loc MaintenanceCompletion.CancelName}\"", maintenanceCompletionXaml);
         Assert.DoesNotMatch("[ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽáčďéěíňóřšťúůýž]", maintenanceCompletionXaml);
-        Assert.Contains("Key.Escape", maintenanceCompletionCodeBehind);
-        Assert.Contains("Key.S", maintenanceCompletionCodeBehind);
+        Assert.Contains("EditorDialogFocusHelpers.CreateLifecycle<MaintenanceCompletionDialogViewModel>", maintenanceCompletionCodeBehind);
+        Assert.Contains("vm => vm.SaveCommand, vm => vm.CancelCommand", maintenanceCompletionCodeBehind);
+        Assert.Contains("AutomationProperties.Name=\"{Binding HistoryCostName}\"", maintenanceCompletionXaml);
+        Assert.Contains("AutomationProperties.HelpText=\"{Binding CompletedDateHelp}\"", maintenanceCompletionXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"CloseVehicleDetailWindowButton\"", vehicleDetailXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"CloseHistoryWindowButton\"", historyXaml);
         Assert.Contains("AutomationProperties.AutomationId=\"CloseFuelWindowButton\"", fuelXaml);
@@ -2313,7 +2315,6 @@ public sealed class DesktopAccessibilityLabelTests
             ["EditorDialogFocusHelpers.cs"] = 2,
             ["KeyboardAccessibilityHelper.cs"] = 1,
             ["MainWindow.axaml.cs"] = 4,
-            ["MaintenanceCompletionWindow.axaml.cs"] = 1,
             ["ModalWorkspaceWindowHelpers.cs"] = 1,
             ["NotificationWindow.axaml.cs"] = 1,
             ["ServiceBookWindow.axaml.cs"] = 1,

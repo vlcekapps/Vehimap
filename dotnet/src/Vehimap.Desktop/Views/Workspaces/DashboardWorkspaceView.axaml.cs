@@ -75,18 +75,15 @@ public partial class DashboardWorkspaceView : WorkspaceViewBase<DashboardWorkspa
             return;
         }
 
+        var returnToTimeline = workspace.CaptureMaintenanceReturn();
         var dialog = new MaintenanceCompletionWindow
         {
             DataContext = dialogViewModel
         };
 
-        var result = await dialog.ShowDialog<MaintenanceCompletionDialogResult?>(owner);
-        if (result is null || !ReferenceEquals(workspace, ViewModel))
-        {
-            return;
-        }
-
-        var message = await workspace.ApplyDashboardMaintenanceCompletionAsync(result);
-        workspace.SetDashboardMaintenanceStatus(message);
+        var saved = await dialog.ShowDialog<bool>(owner);
+        if (!ReferenceEquals(workspace, ViewModel)) return;
+        if (saved) workspace.SetDashboardMaintenanceStatus(dialogViewModel.SavedMessage);
+        returnToTimeline();
     }
 }

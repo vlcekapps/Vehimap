@@ -36,6 +36,9 @@ With an isolated unreadable dataset, open File with F10 and choose Data loading 
 ### Maintenance completion
 
 - The active window owns the request even when the shell and a separate workspace share the view model. Opening the dashboard action can change the selected tab before the dialog is shown.
+- Completion uses the shared editor lifecycle, not its own key handler. The first field's help identifies the vehicle and service. Shift+Tab reaches Cancel from the date and returns to the date from the odometer. The cost label and accessible name include the currency.
+- Earlier service dates and lower readings are compared with the same plan's previous service, not later fuel entries. On validation failure check the announced minimum and focus. On write failure check the live error, retained values and focus on the date. Duplicate submissions and cancellation are blocked during a pending write. A committed save followed by a refresh warning must not invite another save.
+- On the dashboard use Tab to reach upcoming dates, select a service and press Ctrl+L. After Cancel or Save check focus on the deadlines list and the same plan if still present, not the former row number.
 - Start at the completion date. Check the odometer name includes its display unit. With history off, Tab from the checkbox goes to Save and Shift+Tab returns to the checkbox. No hidden price error should remain. Re-enable history: Tab should reach the cost again, with any draft intact. Escape returns to the originating action in the separate Maintenance window.
 - Run the live Windows profile `Maintenance` and also verify speech with NVDA/Narrator. UI Automation focus and names alone are not evidence of speech output.
 

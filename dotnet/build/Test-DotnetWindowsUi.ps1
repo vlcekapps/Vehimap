@@ -45,6 +45,10 @@ $core = @(
     'Vehicle_detail_editor_keeps_standard_textbox_cursor_navigation_when_appium_is_available',
     'Vehicle_detail_editor_opens_combobox_with_arrow_key_when_appium_is_available'
 )
+$maintenance = @(
+    'Maintenance_workspace_opens_completion_dialog_when_appium_is_available',
+    'Dashboard_opens_maintenance_completion_dialog_when_maintenance_term_is_selected'
+)
 $filter = switch ($Profile) {
     'Startup' { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$startup" }
     'Dialogs' { 'FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.App_shell_dialogs_open_and_close_from_menu_when_appium_is_available' }
@@ -57,7 +61,7 @@ $filter = switch ($Profile) {
     'Editors' { 'FullyQualifiedName~DesktopContinuousIntegrationSmokeTests&FullyQualifiedName~editor_runs_in_standalone_window|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Editor_dialog_shift_tab|FullyQualifiedName~DesktopContinuousIntegrationSmokeTests.Cancelling_modal_editor' }
     'Repairs' { 'FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.Unplanned_repair_dialog_saves_once_and_restores_focus_when_appium_is_available' }
     'PendingRepairs' { 'FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.Pending_repairs_support_modal_create_reschedule_and_complete_when_appium_is_available' }
-    'Maintenance' { 'FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.Maintenance_workspace_opens_completion_dialog_when_appium_is_available' }
+    'Maintenance' { ($maintenance | ForEach-Object { "FullyQualifiedName=Vehimap.Tests.UI.DesktopContinuousIntegrationSmokeTests.$_" }) -join '|' }
     'All' { 'FullyQualifiedName~DesktopContinuousIntegrationSmokeTests|FullyQualifiedName~DesktopAccessibilitySmokeTests' }
 }
 
@@ -99,7 +103,7 @@ if ($testExitCode -ne 0) { throw "Live UI tests failed. No Vehimap process remai
 
 [xml]$results = Get-Content -LiteralPath (Join-Path $runRoot 'windows-ui.trx') -Raw
 $counters = $results.TestRun.ResultSummary.Counters
-$expected = switch ($Profile) { 'Startup' { 1 } 'Dialogs' { 1 } 'Shell' { $shell.Count } 'Settings' { 4 } 'Recovery' { $recovery.Count } 'Core' { $core.Count } 'Editors' { 12 } 'Documents' { 1 } 'VehicleWrite' { 2 } 'Repairs' { 3 } 'PendingRepairs' { 2 } 'Maintenance' { 1 } 'All' { [int]$counters.total } }
+$expected = switch ($Profile) { 'Startup' { 1 } 'Dialogs' { 1 } 'Shell' { $shell.Count } 'Settings' { 4 } 'Recovery' { $recovery.Count } 'Core' { $core.Count } 'Editors' { 12 } 'Documents' { 1 } 'VehicleWrite' { 2 } 'Repairs' { 3 } 'PendingRepairs' { 2 } 'Maintenance' { $maintenance.Count } 'All' { [int]$counters.total } }
 if ($expected -lt 1 -or [int]$counters.total -ne $expected -or [int]$counters.passed -ne $expected -or [int]$counters.executed -ne $expected) {
     throw 'The live UI gate did not execute and pass every expected scenario.'
 }

@@ -203,6 +203,11 @@ internal sealed class DesktopAppiumTestSession : IDisposable
     {
         var element = WaitForElementByAccessibilityId(automationId, timeoutSeconds);
         element.Click();
+        ReplaceFocusedText(automationId, text, timeoutSeconds);
+    }
+
+    public void ReplaceFocusedText(string automationId, string text, int timeoutSeconds = 12)
+    {
         WaitForFocusedAutomationId(timeoutSeconds, automationId);
         // WinAppDriver maps digits through the active keyboard layout (15000
         // becomes punctuation/accented letters on Czech keyboards). Paste fixture
@@ -211,7 +216,7 @@ internal sealed class DesktopAppiumTestSession : IDisposable
         SendKeysToActiveElement(Keys.Control + "a");
         SendKeysToActiveElement(Keys.Control + "v");
         Thread.Sleep(150); // Allow clipboard paste before CopyText clears the clipboard for verification.
-        var actual = CopyTextByAccessibilityId(automationId, timeoutSeconds);
+        var actual = CopyFocusedText(automationId, timeoutSeconds);
         if (!string.Equals(actual, text, StringComparison.Ordinal))
         {
             CaptureDiagnostics($"Keyboard input mismatch in {automationId}: expected '{text}', received '{actual}'");
@@ -222,9 +227,14 @@ internal sealed class DesktopAppiumTestSession : IDisposable
     public string CopyTextByAccessibilityId(string automationId, int timeoutSeconds = 12)
     {
         var element = WaitForElementByAccessibilityId(automationId, timeoutSeconds);
-        SetWindowsClipboardText(string.Empty);
         element.Click();
+        return CopyFocusedText(automationId, timeoutSeconds);
+    }
+
+    private string CopyFocusedText(string automationId, int timeoutSeconds)
+    {
         WaitForFocusedAutomationId(timeoutSeconds, automationId);
+        SetWindowsClipboardText(string.Empty);
         SendKeysToActiveElement(Keys.Control + "a");
         SendKeysToActiveElement(Keys.Control + "c");
         Thread.Sleep(150);

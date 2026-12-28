@@ -965,13 +965,13 @@ public sealed partial class MainWindowViewModelEditingTests : IDisposable
 
         Assert.False(dialog.TryBuildResult(out var missingOdometerResult));
         Assert.Null(missingOdometerResult);
-        Assert.Equal("MaintenanceCompletionOdometerBox", dialog.ErrorFocusTarget);
+        Assert.Equal(DesktopFocusTarget.MaintenanceCompletionOdometer, dialog.ErrorFocusTarget);
 
         dialog.CompletedOdometer = "123456";
         dialog.HistoryCost = "abc";
         Assert.False(dialog.TryBuildResult(out var invalidCostResult));
         Assert.Null(invalidCostResult);
-        Assert.Equal("MaintenanceCompletionHistoryCostBox", dialog.ErrorFocusTarget);
+        Assert.Equal(DesktopFocusTarget.MaintenanceCompletionCost, dialog.ErrorFocusTarget);
 
         dialog.HistoryCost = "2500,50";
         Assert.True(dialog.TryBuildResult(out var result));

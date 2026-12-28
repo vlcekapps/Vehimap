@@ -12,3 +12,5 @@ public sealed record MaintenanceCompletionDialogResult(
 {
     internal MaintenancePlan? SourcePlan { get; init; }
 }
+
+internal sealed record MaintenanceCompletionOutcome(bool Saved, string Message);

@@ -807,43 +807,62 @@ public sealed partial class MainWindowViewModel
             FormatCanonicalOdometerForEditor(completedOdometer),
             CurrentCulturePreferences,
             CurrentUnitPreferences,
-            DesktopLocalization.LiveLocalizer) { SourcePlan = plan };
+            DesktopLocalization.LiveLocalizer, currency: CurrentSupportedSettings.Currency)
+        {
+            SourcePlan = plan,
+            CommitAsync = CommitMaintenanceCompletionAsync
+        };
     }
 
     internal async Task<string> ApplyMaintenanceCompletionAsync(MaintenanceCompletionDialogResult completion)
     {
-        if (BlockActionDuringWrite()) return ShellStatus;
+        var outcome = await CommitMaintenanceCompletionAsync(completion);
+        if (outcome.Saved) RequestFocus(DesktopFocusTarget.MaintenanceList);
+        return outcome.Message;
+    }
+
+    private async Task<MaintenanceCompletionOutcome> CommitMaintenanceCompletionAsync(MaintenanceCompletionDialogResult completion)
+    {
+        if (BlockActionDuringWrite()) return new(false, ShellStatus);
         var plan = GetSelectedMaintenanceModel();
-        if (completion.SourcePlan is not null && plan != completion.SourcePlan)
-            return LO("MaintenanceCompletion.Status.PlanChanged");
+        if (IsWorkspaceNavigationLocked || _dataRoot is null ||
+            completion.SourcePlan is not null && !ReferenceEquals(plan, completion.SourcePlan))
+            return new(false, LO("MaintenanceCompletion.Status.PlanChanged"));
         if (SelectedVehicle is null || plan is null)
         {
-            return LO("MaintenanceCompletion.Status.SelectPlanFirst");
+            return new(false, LO("MaintenanceCompletion.Status.SelectPlanFirst"));
         }
 
         if (!plan.IsActive)
         {
-            return LO("MaintenanceCompletion.Status.ReactivateFirst");
+            return new(false, LO("MaintenanceCompletion.Status.ReactivateFirst"));
         }
 
         if (!VehimapValueParser.TryParseEventDate(completion.CompletedDate, out var completedDate))
         {
-            return LWF("MaintenanceCompletion.Validation.CompletedDate", CurrentDateExample);
+            return new(false, LWF("MaintenanceCompletion.Validation.CompletedDate", CurrentDateExample));
         }
+
+        if (VehimapValueParser.TryParseEventDate(plan.LastServiceDate, out var previousDate) && completedDate < previousDate)
+            return new(false, LWF("MaintenanceCompletion.Validation.BeforeLastDate", FormatDateForDisplay(previousDate)));
 
         var completedOdometer = (completion.CompletedOdometer ?? string.Empty).Trim();
         if (!string.IsNullOrWhiteSpace(completedOdometer))
         {
             if (!VehimapValueParser.TryParseOdometer(completedOdometer, out var parsedOdometer))
             {
-                return LWF("MaintenanceCompletion.Validation.CompletedOdometerNumber", CurrentDistanceUnitLabel);
+                return new(false, LWF("MaintenanceCompletion.Validation.CompletedOdometerNumber", CurrentDistanceUnitLabel));
             }
+
+            if (VehimapValueParser.TryParseOdometer(plan.LastServiceOdometer, out var previousKm) && parsedOdometer < previousKm)
+                return new(false, LWF("MaintenanceCompletion.Validation.BeforeLastOdometer",
+                    $"{FormatCanonicalOdometerForEditor(plan.LastServiceOdometer)} {CurrentDistanceUnitLabel}"));
 
             completedOdometer = parsedOdometer.ToString(CultureInfo.InvariantCulture);
         }
         else if (!string.IsNullOrWhiteSpace(plan.IntervalKm))
         {
-            return LO("MaintenanceCompletion.Validation.CompletedOdometerRequired");
+            return new(false, LO("MaintenanceCompletion.Validation.CompletedOdometerRequired"));
         }
 
         var historyCost = completion.AddHistory ? (completion.HistoryCost ?? string.Empty).Trim() : string.Empty;
@@ -851,7 +870,7 @@ public sealed partial class MainWindowViewModel
         {
             if (!VehimapValueParser.TryParseMoney(historyCost, out var parsedCost) || parsedCost < 0m)
             {
-                return LO("MaintenanceCompletion.Validation.HistoryCost");
+                return new(false, LO("MaintenanceCompletion.Validation.HistoryCost"));
             }
 
             historyCost = parsedCost.ToString("0.##", CultureInfo.InvariantCulture);
@@ -883,16 +902,17 @@ public sealed partial class MainWindowViewModel
                 historyNote));
         }
 
+        string? refreshWarning = null;
         if (!await PersistDataAndRestoreSelectionAsync(
                 updatedPlan.VehicleId,
                 MaintenanceTabIndex,
                 maintenanceId: updatedPlan.Id,
                 rollbackDataSet: rollbackDataSet,
                 setFailureStatus: status => MaintenanceEditorStatus = status,
-                failureFocus: DesktopFocusTarget.MaintenanceList,
+                setRefreshWarning: warning => refreshWarning = warning,
                 failurePrefix: LO("MaintenanceCompletion.Persistence.SaveFailed")))
         {
-            return MaintenanceEditorStatus;
+            return new(false, MaintenanceEditorStatus);
         }
 
         var odometerMessage = string.IsNullOrWhiteSpace(updatedPlan.LastServiceOdometer)
@@ -901,10 +921,9 @@ public sealed partial class MainWindowViewModel
         var historyMessage = completion.AddHistory
             ? LO("MaintenanceCompletion.Status.HistoryAddedSuffix")
             : string.Empty;
-        var message = LWF("MaintenanceCompletion.Status.Completed", FormatDateForDisplay(completedDate), odometerMessage, historyMessage);
+        var message = refreshWarning ?? LWF("MaintenanceCompletion.Status.Completed", FormatDateForDisplay(completedDate), odometerMessage, historyMessage);
         MaintenanceEditorStatus = message;
-        RequestFocus(DesktopFocusTarget.MaintenanceList);
-        return message;
+        return new(true, message);
     }
 
     private VehicleHistoryEntry? GetSelectedHistoryModel()

@@ -1,67 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
-using Avalonia.Threading;
 using Vehimap.Desktop.ViewModels;
 
 namespace Vehimap.Desktop.Views;
 
 public partial class MaintenanceCompletionWindow : Window
 {
+    private readonly EditorDialogLifecycle<MaintenanceCompletionDialogViewModel> _lifecycle;
+
     public MaintenanceCompletionWindow()
     {
         AvaloniaXamlLoader.Load(this);
-        KeyboardAccessibilityHelper.RegisterWindow(this);
-        DialogLayout.RegisterForm(this);
-        AddHandler(InputElement.KeyDownEvent, OnMaintenanceCompletionKeyDown, RoutingStrategies.Tunnel);
-        Opened += (_, _) => Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("MaintenanceCompletionDateBox")?.Focus());
+        _lifecycle = EditorDialogFocusHelpers.CreateLifecycle<MaintenanceCompletionDialogViewModel>(this,
+            "MaintenanceCompletionDateBox", "CancelMaintenanceCompletionButton",
+            vm => vm.SaveCommand, vm => vm.CancelCommand, vm => vm.IsEditing,
+            (vm, handler) => vm.FocusRequested += handler, (vm, handler) => vm.FocusRequested -= handler,
+            target => target switch
+            {
+                DesktopFocusTarget.MaintenanceCompletionDate => "MaintenanceCompletionDateBox",
+                DesktopFocusTarget.MaintenanceCompletionOdometer => "MaintenanceCompletionOdometerBox",
+                DesktopFocusTarget.MaintenanceCompletionCost => "MaintenanceCompletionHistoryCostBox",
+                _ => null
+            });
     }
 
-    private void OnSaveClick(object? sender, RoutedEventArgs e)
-    {
-        SaveAndCloseIfValid();
-    }
-
-    private void OnCancelClick(object? sender, RoutedEventArgs e) => Close(null);
-
-    private void OnMaintenanceCompletionKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (KeyboardAccessibilityHelper.ShouldSkipGlobalShortcut(e))
-        {
-            return;
-        }
-
-        if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
-        {
-            e.Handled = true;
-            Close(null);
-            return;
-        }
-
-        if (e.Key == Key.S && e.KeyModifiers == KeyModifiers.Control)
-        {
-            e.Handled = true;
-            SaveAndCloseIfValid();
-        }
-    }
-
-    private void SaveAndCloseIfValid()
-    {
-        if (DataContext is not MaintenanceCompletionDialogViewModel viewModel)
-        {
-            Close(null);
-            return;
-        }
-
-        if (viewModel.TryBuildResult(out var result) && result is not null)
-        {
-            Close(result);
-            return;
-        }
-
-        if (viewModel.ErrorFocusTarget is { } target)
-            EditorDialogFocusHelpers.FocusControl(this, target);
-    }
+    private async void OnSaveClick(object? sender, RoutedEventArgs e) => await _lifecycle.SaveAndCloseIfValidAsync();
+    private void OnCancelClick(object? sender, RoutedEventArgs e) => _lifecycle.CancelAndClose();
 }
